@@ -7337,7 +7337,7 @@
               .filter(op => Boolean(op && !(op.status === 'pending' && (op.action === 'update' || op.action === 'delete') && !op.externalId)))
           : [];
         const syncAcks = Array.isArray(data.syncAcks)
-          ? data.syncAcks.filter(a => a && typeof a === 'object')
+          ? data.syncAcks.filter(a => (a && typeof a === 'object') || (typeof a === 'string' && a.trim()))
           : [];
         const syncHistory = Array.isArray(data.syncHistory)
           ? data.syncHistory.map(normalizeSyncOutboxItem).filter(Boolean).slice(0, 50)
@@ -8282,12 +8282,13 @@
         try {
           const file = await syncState.handle.getFile();
           const text = await file.text();
-          if (!text.trim()) {
+          const cleanText = text.replace(/^\uFEFF/, '');
+          if (!cleanText.trim()) {
             console.warn('Archivo remoto vacío (posible sincronización en curso de OneDrive). Lectura omitida.');
             if (notify) showToast('El archivo está vacío o sincronizándose. Intenta recargar en unos segundos.', 'warning');
             return;
           }
-          const parsed = JSON.parse(text);
+          const parsed = JSON.parse(cleanText);
           const valid = validateAndNormalizeSchema(parsed);
           if (!valid) {
             showToast('El archivo JSON de OneDrive no tiene un formato Kanban válido.', 'error');
@@ -8336,7 +8337,8 @@
           console.error('Error leyendo archivo vinculado:', err);
           syncState.status = 'error';
           updateSyncUI();
-          showToast('Error al leer el archivo de OneDrive.', 'error');
+          const detail = err && (err.message || err.name) ? ` (${err.message || err.name})` : '';
+          showToast(`Error al leer el archivo de OneDrive${detail}.`, 'error');
         }
       }
 
@@ -9116,7 +9118,11 @@
         // 1. Procesar syncAcks explícitos escritos por Power Automate
         const ackedOpIds = new Set();
         if (targetState.syncAcks.length > 0) {
-          targetState.syncAcks.forEach(ack => {
+          targetState.syncAcks.forEach(rawAck => {
+            let ack = rawAck;
+            if (typeof ack === 'string') {
+              try { ack = JSON.parse(ack); } catch (_) { return; }
+            }
             if (!ack || typeof ack !== 'object') return;
             const opIdx = targetState.syncOutbox.findIndex(op => op.opId === ack.opId);
             const matchedOp = opIdx !== -1 ? targetState.syncOutbox[opIdx] : null;
@@ -14298,7 +14304,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v5';
+const CACHE_NAME = 'nexus-pwa-v6';
 const APP_SHELL = [
   './',
   './${currentFile}',
