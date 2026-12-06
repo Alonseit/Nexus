@@ -207,7 +207,7 @@ setProperty(
     setProperty(
       body('Parse_JSON'),
       'syncAcks',
-      union(coalesce(body('Parse_JSON')?['syncAcks'], createArray()), variables('varAcks'))
+      union(coalesce(body('Parse_JSON')?['syncAcks'], json('[]')), variables('varAcks'))
     ),
     'syncMeta',
     json(concat(
@@ -219,7 +219,7 @@ setProperty(
     ))
   ),
   'syncOutbox',
-  createArray()
+  json('[]')
 )
 ```
 2. **Action:** `OneDrive for Business` → **Update file** sobre `onenote-kanban.json` con contenido `outputs('Nuevo_JSON')`.
