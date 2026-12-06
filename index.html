@@ -7332,7 +7332,9 @@
         const tags = normalizeTagCatalog(data.tags, cards);
         const syncConfig = normalizeSyncConfig(data.syncConfig);
         const syncOutbox = Array.isArray(data.syncOutbox)
-          ? data.syncOutbox.map(normalizeSyncOutboxItem).filter(Boolean)
+          ? data.syncOutbox
+              .map(normalizeSyncOutboxItem)
+              .filter(op => Boolean(op && !(op.status === 'pending' && (op.action === 'update' || op.action === 'delete') && !op.externalId)))
           : [];
         const syncAcks = Array.isArray(data.syncAcks)
           ? data.syncAcks.filter(a => a && typeof a === 'object')
@@ -8945,7 +8947,7 @@
           const pageId = extractOneNotePageId(nextCard);
           const hasOneNoteLink = Boolean(pageId || (nextCard.onenote && (nextCard.onenote.desktopUri || nextCard.onenote.webUrl)));
           const wantsCreate = Boolean(!hasOneNoteLink && syncStruct.onenote.pendingCreate && cfg.onenote.allowCreatePage);
-          const wantsUpdate = Boolean(hasOneNoteLink && syncStruct.onenote.enabled && (cfg.onenote.syncTitle || cfg.onenote.syncStatusBlock));
+          const wantsUpdate = Boolean(pageId && syncStruct.onenote.enabled && (cfg.onenote.syncTitle || cfg.onenote.syncStatusBlock));
 
           if (wantsCreate) {
             syncStruct.onenote.enabled = true;
@@ -9022,14 +9024,10 @@
         // Outlook: nunca borramos eventos de Outlook (solo cancelamos ops pendientes sin enviar)
         removePendingOutboxOpsForCard(card.id, 'outlook');
 
-        // OneNote: si estaba pendiente de crear y no se envió, coalesceOutboxOperation la cancela;
-        // si ya existía en OneNote y deleteOnCardDelete está activo, encola borrado.
-        if (cfg.enabled && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete && isOneNoteLinkedCard(card)) {
+        // OneNote: solo podemos enviar delete si existe un Page ID real de la API
+        if (cfg.enabled && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete) {
           const pageId = extractOneNotePageId(card);
-          const hasExistingCreate = (state.syncOutbox || []).some(
-            op => op.cardId === card.id && op.target === 'onenote' && op.action === 'create' && op.status !== 'synced'
-          );
-          if (hasExistingCreate && !pageId && !(card.onenote && (card.onenote.desktopUri || card.onenote.webUrl))) {
+          if (!pageId) {
             removePendingOutboxOpsForCard(card.id, 'onenote');
           } else {
             const now = new Date().toISOString();
@@ -13443,6 +13441,10 @@
           } else if (!onChecked) {
             dom.cardOneNoteSyncStatus.className = 'bisync-status-chip';
             dom.cardOneNoteSyncStatus.textContent = hasExistingOneNote ? 'Solo lectura' : 'Sin vincular';
+          } else if (hasExistingOneNote && !oneNotePageId) {
+            dom.cardOneNoteSyncStatus.className = 'bisync-status-chip is-warning';
+            dom.cardOneNoteSyncStatus.textContent = 'Sin Page ID (solo lectura)';
+            dom.cardOneNoteSyncStatus.title = 'Los enlaces pegados manualmente no incluyen el Page ID de la API. Solo las páginas creadas desde NEXUS o importadas con prefijo on_ se actualizan en OneNote.';
           } else if (hasExistingOneNote) {
             const st = existingCard && existingCard.sync && existingCard.sync.onenote ? existingCard.sync.onenote.status : 'synced';
             if (st === 'error') {
@@ -14296,7 +14298,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v4';
+const CACHE_NAME = 'nexus-pwa-v5';
 const APP_SHELL = [
   './',
   './${currentFile}',
