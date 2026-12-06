@@ -13,6 +13,7 @@ Aplicación web progresiva (PWA) sin servidor intermedio que unifica **tablero K
 - **Tablero Kanban personalizable:** columnas editables con límites WIP, prioridades, etiquetas por categoría, agrupación, filtros y edición en lote.
 - **Vista de calendario integrada:** semanas ISO, vista mensual/semanal y código de colores automático por categoría.
 - **Integración con OneNote y Outlook:** pegado inteligente de vínculos de escritorio (`onenote:...`) y web, compatible con flujos de Power Automate.
+- **Sincronización bidireccional (Outbox en JSON + Power Automate):** cualquier cambio hecho en NEXUS (título, fecha/hora, todo el día, etiquetas/categorías, columna, prioridad, completada, archivada, creación o borrado en OneNote) se encola automáticamente en `syncOutbox` con protección anti-bucle (`syncMeta.lastWriter`), sin necesidad de licencia Premium ni apps de Azure/Entra ID. Consulta [`POWER_AUTOMATE_SYNC.md`](./POWER_AUTOMATE_SYNC.md).
 - **Sincronización sin servidor (OneDrive / File System Access API):** autoguardado en tu propio archivo JSON en OneDrive, recarga silenciosa y resolución de conflictos.
 - **Instalable como PWA:** funciona en ventana propia en Chrome, Edge, Android e iOS con soporte offline gracias a `manifest.json` y `sw.js`.
 
@@ -21,10 +22,12 @@ Aplicación web progresiva (PWA) sin servidor intermedio que unifica **tablero K
 1. Abre **https://alonseit.github.io/Nexus/** en Chrome, Edge o Brave.
 2. *(Opcional)* Pulsa **Instalar App** en la barra superior para añadir **NEXUS** como aplicación de escritorio o móvil.
 3. Pulsa **Abrir JSON (OneDrive)** o **Crear JSON (OneDrive)** para vincular tu archivo `onenote-kanban.json`.
+4. Abre **OneDrive → Bidireccional (Outlook / OneNote)** para consultar la cola de cambios, configurar tus secciones de OneNote y copiar los flujos de Power Automate.
 
 ## Estructura del proyecto
 
 - `index.html` — Aplicación completa autocontenida (HTML, CSS y JavaScript).
+- `POWER_AUTOMATE_SYNC.md` — Guía completa paso a paso y esquema JSON para sincronización bidireccional con Power Automate.
 - `manifest.json` — Metadatos e iconos de la Progressive Web App.
 - `sw.js` — Service Worker para caché offline y carga rápida.
 - `nexus-icon.png` / `nexus-icon-192.png` — Iconos de la aplicación (512×512 y 192×192).

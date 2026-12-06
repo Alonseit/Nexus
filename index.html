@@ -3893,6 +3893,579 @@
     }
 
     /* ==========================================================================
+       Sincronización Bidireccional (Outbox Power Automate · Outlook / OneNote)
+       ========================================================================== */
+    .sync-outbox-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1;
+      background-color: var(--accent-onenote-bg);
+      color: var(--accent-onenote);
+      border: 1px solid var(--accent-onenote-border);
+      margin-left: 2px;
+    }
+
+    .sync-outbox-count.has-error {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .sync-menu-badge {
+      margin-left: auto;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background-color: var(--accent-onenote-bg);
+      color: var(--accent-onenote);
+      border: 1px solid var(--accent-onenote-border);
+    }
+
+    .sync-menu-badge.is-clean {
+      background-color: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .sync-menu-badge.has-error {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    /* Insignias de estado de sincronización en tarjetas */
+    .badge-sync-pending {
+      background-color: #eef2ff;
+      color: #4338ca;
+      border: 1px solid #c7d2fe;
+      cursor: pointer;
+    }
+
+    .badge-sync-pending:hover {
+      background-color: #e0e7ff;
+    }
+
+    .badge-sync-error {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      cursor: pointer;
+    }
+
+    .badge-sync-error:hover {
+      background-color: #fee2e2;
+    }
+
+    /* Bloque de sincronización bidireccional en modal de tarjeta */
+    .bisync-card-box {
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bisync-card-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-card-box-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .bisync-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bisync-card-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .bisync-card-toggle input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent-onenote);
+      cursor: pointer;
+    }
+
+    .bisync-status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background-color: var(--bg-muted);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bisync-status-chip.is-synced {
+      background-color: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .bisync-status-chip.is-pending {
+      background-color: #eef2ff;
+      color: #4338ca;
+      border-color: #c7d2fe;
+    }
+
+    .bisync-status-chip.is-warning {
+      background-color: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+
+    .bisync-status-chip.is-error {
+      background-color: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .bisync-onenote-section-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+
+    /* Modal Centro de Sincronización Bidireccional */
+    .modal.modal-bisync {
+      max-width: 780px;
+      width: 96%;
+    }
+
+    .bisync-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: var(--bg-subtle);
+    }
+
+    .bisync-tab-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .bisync-tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .bisync-tab-btn.active {
+      color: var(--accent-onenote);
+      border-bottom-color: var(--accent-onenote);
+    }
+
+    .bisync-tab-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background-color: var(--bg-muted);
+      color: var(--text-secondary);
+    }
+
+    .bisync-tab-btn.active .bisync-tab-badge {
+      background-color: var(--accent-onenote-bg);
+      color: var(--accent-onenote);
+    }
+
+    .bisync-tab-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bisync-tab-panel[hidden] {
+      display: none !important;
+    }
+
+    .bisync-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .bisync-metric-card {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .bisync-metric-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .bisync-metric-value.is-pending { color: #4338ca; }
+    .bisync-metric-value.is-synced { color: #047857; }
+    .bisync-metric-value.is-error { color: #b91c1c; }
+
+    .bisync-metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .bisync-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-toolbar-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-op-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .bisync-op-item {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bisync-op-item.status-error {
+      border-color: #fecaca;
+      background-color: #fffafa;
+    }
+
+    .bisync-op-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-op-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-target-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .bisync-target-pill.target-outlook {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .bisync-target-pill.target-onenote {
+      background-color: var(--accent-onenote-bg);
+      color: var(--accent-onenote);
+      border: 1px solid var(--accent-onenote-border);
+    }
+
+    .bisync-action-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background-color: var(--bg-muted);
+      color: var(--text-primary);
+    }
+
+    .bisync-action-pill.action-create { background-color: #ecfdf5; color: #047857; }
+    .bisync-action-pill.action-update { background-color: #eff6ff; color: #1d4ed8; }
+    .bisync-action-pill.action-delete { background-color: #fef2f2; color: #b91c1c; }
+
+    .bisync-op-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .bisync-op-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-op-error {
+      font-size: 11.5px;
+      color: #b91c1c;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+    }
+
+    .bisync-op-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-payload-details summary {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .bisync-code-block {
+      position: relative;
+      margin: 6px 0 0 0;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre;
+    }
+
+    .bisync-config-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bisync-config-card h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bisync-switch-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .bisync-switch-row:first-of-type {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .bisync-switch-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    .bisync-switch-text strong {
+      font-weight: 600;
+    }
+
+    .bisync-switch-text span {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .bisync-switch-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--accent-onenote);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .bisync-sections-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bisync-section-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .bisync-section-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .bisync-section-item-id {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-tertiary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 420px;
+    }
+
+    .bisync-section-add-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.3fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .bisync-guide-step {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bisync-guide-step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bisync-guide-step-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .bisync-guide-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .bisync-empty {
+      text-align: center;
+      padding: 24px 16px;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-subtle);
+    }
+
+    @media (max-width: 640px) {
+      .bisync-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bisync-section-add-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ==========================================================================
        Responsive
        ========================================================================== */
     @media (max-width: 1240px) {
@@ -4345,6 +4918,7 @@
               <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
             </svg>
             <span id="syncStatusText">Local</span>
+            <span id="syncOutboxPillBadge" class="sync-outbox-count" hidden>0</span>
             <svg class="multi-filter-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
@@ -4355,6 +4929,17 @@
             </div>
             <div id="syncMenuStatusDetail" class="toolbar-menu-status">Modo local (sin archivo OneDrive vinculado)</div>
             <div class="toolbar-menu-actions">
+              <button type="button" id="openBiSyncBtn" class="toolbar-menu-item item-accent">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="17 1 21 5 17 9"></polyline>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                  <polyline points="7 23 3 19 7 15"></polyline>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                </svg>
+                <span>Bidireccional (Outlook / OneNote)</span>
+                <span id="biSyncMenuBadge" class="sync-menu-badge is-clean">0</span>
+              </button>
+              <div class="toolbar-menu-divider"></div>
               <button type="button" id="reconnectSyncBtn" class="toolbar-menu-item item-warning" hidden>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="23 4 23 10 17 10"></polyline>
@@ -4805,8 +5390,49 @@
             <div id="cardTagPicker" class="tag-picker"></div>
           </div>
 
+          <!-- Sincronización bidireccional (Outlook y OneNote vía Power Automate) -->
+          <div class="bisync-card-box">
+            <div class="bisync-card-box-header">
+              <span class="bisync-card-box-title">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="17 1 21 5 17 9"></polyline>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                  <polyline points="7 23 3 19 7 15"></polyline>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                </svg>
+                <span>Sincronizar con Outlook / OneNote</span>
+              </span>
+              <button type="button" id="cardOpenBiSyncBtn" class="multi-filter-clear">Configurar flujos</button>
+            </div>
+
+            <div class="bisync-card-row">
+              <label class="bisync-card-toggle" for="cardSyncOutlookInput">
+                <input type="checkbox" id="cardSyncOutlookInput">
+                <span>Sincronizar con calendario de Outlook</span>
+              </label>
+              <span id="cardOutlookSyncStatus" class="bisync-status-chip">Sin vincular</span>
+            </div>
+
+            <div class="bisync-card-row">
+              <label class="bisync-card-toggle" for="cardSyncOneNoteInput">
+                <input type="checkbox" id="cardSyncOneNoteInput">
+                <span id="cardSyncOneNoteLabel">Crear nueva página en OneNote</span>
+              </label>
+              <span id="cardOneNoteSyncStatus" class="bisync-status-chip">Sin vincular</span>
+
+              <div id="cardOneNoteSectionRow" class="bisync-onenote-section-row" hidden>
+                <label for="cardOneNoteSectionSelect" class="form-label" style="margin:0;">
+                  <span>Sección destino en OneNote</span>
+                  <span class="form-hint">Se enviará a Power Automate para crear la página</span>
+                </label>
+                <select id="cardOneNoteSectionSelect" class="select-control"></select>
+                <input type="text" id="cardOneNoteCustomSectionInput" class="input-control" placeholder="O escribe el nombre / Section ID de la sección de OneNote..." hidden>
+              </div>
+            </div>
+          </div>
+
           <details id="manualLinksDetails" class="manual-links">
-            <summary>Editar enlaces de OneNote manualmente</summary>
+            <summary>Editar enlaces de OneNote e IDs de sincronización manualmente</summary>
             <div class="manual-links-content">
               <div class="form-group">
                 <label for="desktopUriInput" class="form-label">Desktop URI (onenote:...)</label>
@@ -4822,6 +5448,16 @@
                   <option value="page">Página</option>
                   <option value="paragraph">Párrafo</option>
                 </select>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="cardOutlookEventIdInput" class="form-label">Outlook Event ID <span class="form-hint">(opcional)</span></label>
+                  <input type="text" id="cardOutlookEventIdInput" class="input-control" placeholder="AAMk... (autodetectado en out_)">
+                </div>
+                <div class="form-group">
+                  <label for="cardOneNotePageIdInput" class="form-label">OneNote Page ID <span class="form-hint">(opcional)</span></label>
+                  <input type="text" id="cardOneNotePageIdInput" class="input-control" placeholder="0-... (autodetectado en on_)">
+                </div>
               </div>
             </div>
           </details>
@@ -5289,6 +5925,7 @@
                 <li><strong>Autoguardado y recarga silenciosa:</strong> Cada cambio se guarda en local y en OneDrive. Además, al volver a la pestaña o cada 25 segundos, si Power Automate actualizó el JSON y no tienes ediciones pendientes ni un modal abierto, los cambios se cargan solos.</li>
                 <li><strong>Resolución de conflictos:</strong> Si el JSON cambia externamente mientras editas, el autoguardado se pausa y aparece un aviso para elegir entre cargar la versión de OneDrive o sobrescribirla.</li>
                 <li><strong>Flujos de Power Automate y enrutado automático de Outlook:</strong> Compatible con los flujos de <em>Outlook</em> (eventos nuevos, actualizados o próximos 30 días, prefijo <span class="pwa-code-inline">out_</span>; las categorías de Outlook en <span class="pwa-code-inline">categories</span> o <span class="pwa-code-inline">tags</span> se importan automáticamente como etiquetas y colorean el evento) y de <em>OneNote</em> (importación por sección, prefijo <span class="pwa-code-inline">on_</span>) sin crear duplicados. Además, cualquier tarjeta pendiente que tenga la etiqueta <span class="pwa-code-inline">outlook</span> se mueve automáticamente al bloque <strong>Eventos</strong>, columna <strong>Agenda</strong> (creándolos si aún no existen).</li>
+                <li><strong>Sincronización bidireccional (Outbox en JSON):</strong> Cada modificación que haces en NEXUS sobre tarjetas vinculadas (o nuevas marcadas para Outlook/OneNote) se encola automáticamente en <span class="pwa-code-inline">syncOutbox</span> dentro de <span class="pwa-code-inline">onenote-kanban.json</span> con protección anti-bucle (<span class="pwa-code-inline">syncMeta.lastWriter</span>). Abre <em>OneDrive → Bidireccional (Outlook / OneNote)</em> para ver la cola de cambios, configurar secciones de OneNote y copiar los flujos de Power Automate listos para usar.</li>
                 <li><strong>Copia de seguridad:</strong> Puedes usar <em>Exportar JSON</em> e <em>Importar JSON</em> en cualquier momento.</li>
               </ul>
             </div>
@@ -5319,6 +5956,251 @@
       <div class="modal-footer">
         <span class="form-hint">Esta guía se mantiene actualizada con cada nueva función de la aplicación.</span>
         <button type="button" id="closeHelpFooterBtn" class="btn btn-primary">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Centro de Sincronización Bidireccional (Power Automate Outbox) -->
+  <div id="biSyncModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="biSyncModalTitle">
+    <div class="modal modal-bisync">
+      <div class="modal-header">
+        <h2 id="biSyncModalTitle" class="modal-title">Sincronización bidireccional · Outlook y OneNote</h2>
+        <button type="button" id="closeBiSyncModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="bisync-tabs" role="tablist" aria-label="Secciones de sincronización bidireccional">
+        <button type="button" id="biSyncTabOutboxBtn" class="bisync-tab-btn active" role="tab" aria-selected="true" data-bisync-tab="outbox">
+          <span>Cola de salida (Outbox)</span>
+          <span id="biSyncTabOutboxBadge" class="bisync-tab-badge">0</span>
+        </button>
+        <button type="button" id="biSyncTabConfigBtn" class="bisync-tab-btn" role="tab" aria-selected="false" data-bisync-tab="config">
+          <span>Configuración</span>
+        </button>
+        <button type="button" id="biSyncTabGuideBtn" class="bisync-tab-btn" role="tab" aria-selected="false" data-bisync-tab="guide">
+          <span>Flujos Power Automate</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: Cola de cambios (Outbox) -->
+        <div id="biSyncPanelOutbox" class="bisync-tab-panel" role="tabpanel">
+          <div class="bisync-metrics-grid">
+            <div class="bisync-metric-card">
+              <span id="biSyncMetricPending" class="bisync-metric-value is-pending">0</span>
+              <span class="bisync-metric-label">Pendientes de enviar</span>
+            </div>
+            <div class="bisync-metric-card">
+              <span id="biSyncMetricError" class="bisync-metric-value is-error">0</span>
+              <span class="bisync-metric-label">Con error</span>
+            </div>
+            <div class="bisync-metric-card">
+              <span id="biSyncMetricSynced" class="bisync-metric-value is-synced">0</span>
+              <span class="bisync-metric-label">Sincronizadas (hist.)</span>
+            </div>
+            <div class="bisync-metric-card">
+              <span id="biSyncMetricWriter" class="bisync-metric-value" style="font-size:14px; padding-top:4px;">nexus</span>
+              <span class="bisync-metric-label">Último escritor JSON</span>
+            </div>
+          </div>
+
+          <div class="bisync-toolbar">
+            <div class="bisync-toolbar-group">
+              <button type="button" id="biSyncPushAllBtn" class="btn btn-sm" title="Encolar actualización de todas las tarjetas vinculadas a Outlook o OneNote">Encolar todas las vinculadas</button>
+              <button type="button" id="biSyncRetryErrorsBtn" class="btn btn-sm" hidden>Reintentar errores</button>
+              <button type="button" id="biSyncReloadRemoteBtn" class="btn btn-sm" hidden>Comprobar respuestas de OneDrive</button>
+            </div>
+            <div class="bisync-toolbar-group">
+              <button type="button" id="biSyncCopyOutboxBtn" class="btn btn-sm">Copiar JSON outbox</button>
+              <button type="button" id="biSyncClearHistoryBtn" class="btn btn-sm">Limpiar historial</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="form-label" style="margin-bottom:6px;">
+              <span>Operaciones activas en <span class="pwa-code-inline">syncOutbox</span></span>
+              <span class="form-hint">Se agrupan automáticamente por tarjeta y destino para evitar duplicados</span>
+            </div>
+            <div id="biSyncOutboxList" class="bisync-op-list"></div>
+          </div>
+
+          <details id="biSyncHistoryDetails" class="manual-links">
+            <summary id="biSyncHistorySummary">Historial reciente de sincronizaciones (0)</summary>
+            <div class="manual-links-content">
+              <div id="biSyncHistoryList" class="bisync-op-list" style="max-height:220px;"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- TAB 2: Configuración -->
+        <div id="biSyncPanelConfig" class="bisync-tab-panel" role="tabpanel" hidden>
+          <div class="bisync-config-card">
+            <h3>General</h3>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Activar sincronización bidireccional (Outbox en JSON)</strong>
+                <span>Registra cada cambio en <span class="pwa-code-inline">syncOutbox</span> dentro de <span class="pwa-code-inline">onenote-kanban.json</span> para que Power Automate lo aplique en Outlook y OneNote.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgEnabled">
+            </label>
+
+            <div class="form-row" style="margin-top:4px;">
+              <div class="form-group">
+                <label for="biSyncCfgTimeZone" class="form-label">Zona horaria IANA / Windows</label>
+                <input type="text" id="biSyncCfgTimeZone" class="input-control" placeholder="Ej. Europe/Madrid">
+              </div>
+              <div class="form-group">
+                <label for="biSyncCfgDuration" class="form-label">Duración por defecto Outlook (min)</label>
+                <input type="number" id="biSyncCfgDuration" class="input-control" min="15" max="480" step="15" value="60">
+              </div>
+            </div>
+          </div>
+
+          <div class="bisync-config-card">
+            <h3>Outlook (Calendario)</h3>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Habilitar salida hacia Outlook</strong>
+                <span>Envía cambios de calendario desde NEXUS a tu calendario de Outlook.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOutlookEnabled">
+            </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Actualizar eventos existentes</strong>
+                <span>Refleja título, fecha, hora inicio/fin, todo el día y categorías/etiquetas en eventos vinculados (<span class="pwa-code-inline">out_</span> o con Event ID).</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOutlookSyncExisting">
+            </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Crear nuevos eventos en Outlook desde NEXUS</strong>
+                <span>Al activar Outlook o añadir la etiqueta <span class="pwa-code-inline">outlook</span> en una tarjeta con fecha, crea automáticamente el evento en Outlook.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOutlookCreateOnTag">
+            </label>
+            <p class="bisync-guide-note" style="padding-top:4px;">
+              <strong>Seguridad de calendario:</strong> Al eliminar o archivar una tarjeta en NEXUS, el evento de Outlook <em>no</em> se borra automáticamente.
+            </p>
+          </div>
+
+          <div class="bisync-config-card">
+            <h3>OneNote</h3>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Habilitar salida hacia OneNote</strong>
+                <span>Envía cambios de tus tarjetas vinculadas hacia tus páginas de OneNote.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOneNoteEnabled">
+            </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Cambiar título de la página al editar la tarjeta</strong>
+                <span>Envía el nuevo título para actualizar el encabezado de la página en OneNote.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOneNoteSyncTitle">
+            </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Reflejar estado de NEXUS dentro de la página</strong>
+                <span>Actualiza un bloque visual con columna, prioridad, fecha/semana límite, etiquetas y estado (Hecho / Archivado).</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOneNoteSyncStatus">
+            </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Permitir crear nuevas páginas en OneNote desde NEXUS</strong>
+                <span>Habilita el selector de sección en el formulario de tarjeta para crear notas directamente en OneNote.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOneNoteAllowCreate">
+            </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Eliminar página en OneNote al borrar tarjeta definitivamente</strong>
+                <span>Encola una operación de borrado para OneNote cuando eliminas permanentemente una tarjeta vinculada (no al archivar).</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOneNoteDeleteOnDelete">
+            </label>
+
+            <div class="form-group" style="margin-top:6px;">
+              <label for="biSyncCfgDefaultSection" class="form-label">Sección por defecto para nuevas páginas de OneNote</label>
+              <select id="biSyncCfgDefaultSection" class="select-control"></select>
+            </div>
+
+            <div class="form-group" style="margin-top:4px;">
+              <label class="form-label">
+                <span>Secciones de OneNote configuradas</span>
+                <span class="form-hint">Puedes añadirlas aquí o rellenar <span class="pwa-code-inline">syncConfig.onenote.sections</span> desde Power Automate</span>
+              </label>
+              <div id="biSyncSectionsList" class="bisync-sections-list"></div>
+              <div class="bisync-section-add-grid" style="margin-top:6px;">
+                <input type="text" id="biSyncSecNotebookInput" class="input-control" placeholder="Bloc (ej. Trabajo)">
+                <input type="text" id="biSyncSecNameInput" class="input-control" placeholder="Sección (ej. Proyectos)">
+                <input type="text" id="biSyncSecIdInput" class="input-control" placeholder="Section ID (de Power Automate / OneNote)">
+                <button type="button" id="biSyncAddSectionBtn" class="btn btn-sm btn-primary">Añadir</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: Guía de Flujos Power Automate -->
+        <div id="biSyncPanelGuide" class="bisync-tab-panel" role="tabpanel" hidden>
+          <div class="bisync-toolbar">
+            <span class="form-hint">Flujo único sin licencia Premium (OneDrive + Office 365 Outlook + OneNote Business) con protección anti-bucle.</span>
+            <div class="bisync-toolbar-group">
+              <button type="button" id="biSyncDownloadSchemaBtn" class="btn btn-sm">Descargar Parse JSON (.json)</button>
+              <button type="button" id="biSyncDownloadGuideBtn" class="btn btn-sm btn-primary">Descargar guía completa (.md)</button>
+            </div>
+          </div>
+
+          <div class="bisync-guide-step">
+            <div class="bisync-guide-step-header">
+              <span class="bisync-guide-step-title">1. Disparador anti-bucle en OneDrive</span>
+              <button type="button" class="btn btn-sm" data-copy-snippet="triggerCondition">Copiar condición</button>
+            </div>
+            <p class="bisync-guide-note">
+              Usa el disparador estándar <strong>OneDrive for Business → When a file is modified</strong> apuntando a <span class="pwa-code-inline">onenote-kanban.json</span>, seguido de <strong>Get file content</strong> y <strong>Parse JSON</strong>. Después, añade una <strong>Condition</strong> para salir al instante si el último escritor fue Power Automate o no hay pendientes (evita bucles infinitos):
+            </p>
+            <pre id="biSyncSnippetTrigger" class="bisync-code-block"></pre>
+          </div>
+
+          <div class="bisync-guide-step">
+            <div class="bisync-guide-step-header">
+              <span class="bisync-guide-step-title">2. Filtrar operaciones pendientes y ramificar por destino</span>
+              <button type="button" class="btn btn-sm" data-copy-snippet="filterPending">Copiar expresión</button>
+            </div>
+            <p class="bisync-guide-note">
+              Usa <strong>Filter array</strong> sobre <span class="pwa-code-inline">body('Parse_JSON')?['syncOutbox']</span> filtrando <span class="pwa-code-inline">item()?['status']</span> igual a <span class="pwa-code-inline">pending</span>. Luego recorre cada elemento con <strong>Apply to each</strong> y usa un <strong>Switch</strong> con esta clave:
+            </p>
+            <pre id="biSyncSnippetSwitch" class="bisync-code-block"></pre>
+          </div>
+
+          <div class="bisync-guide-step">
+            <div class="bisync-guide-step-header">
+              <span class="bisync-guide-step-title">3. Casos del Switch (Outlook y OneNote)</span>
+              <button type="button" class="btn btn-sm" data-copy-snippet="switchCases">Copiar referencia</button>
+            </div>
+            <p class="bisync-guide-note">
+              NEXUS ya precalcula <span class="pwa-code-inline">startDateTime</span>, <span class="pwa-code-inline">endDateTime</span> (incluyendo +1 día en todo el día), <span class="pwa-code-inline">categories</span>, <span class="pwa-code-inline">createPageHtml</span>, <span class="pwa-code-inline">statusHtml</span> y <span class="pwa-code-inline">graphPatchCommands</span>:
+            </p>
+            <pre id="biSyncSnippetCases" class="bisync-code-block"></pre>
+          </div>
+
+          <div class="bisync-guide-step">
+            <div class="bisync-guide-step-header">
+              <span class="bisync-guide-step-title">4. Confirmación (ACK) de vuelta a NEXUS sin bucles</span>
+              <button type="button" class="btn btn-sm" data-copy-snippet="ackFormat">Copiar formato ACK</button>
+            </div>
+            <p class="bisync-guide-note">
+              Al terminar el bucle, añade el resultado en <span class="pwa-code-inline">syncAcks</span> (o marca el item de <span class="pwa-code-inline">syncOutbox</span> como <span class="pwa-code-inline">"synced"</span>), fija <span class="pwa-code-inline">syncMeta.lastWriter = "power_automate"</span> y <span class="pwa-code-inline">syncMeta.pendingCount = 0</span>, y guarda con <strong>OneDrive → Update file</strong>. NEXUS recargará solo y enlazará los nuevos IDs y enlaces de OneNote/Outlook.
+            </p>
+            <pre id="biSyncSnippetAck" class="bisync-code-block"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span id="biSyncFooterHint" class="form-hint">Los cambios en configuración se guardan automáticamente en onenote-kanban.json.</span>
+        <button type="button" id="closeBiSyncFooterBtn" class="btn btn-primary">Cerrar</button>
       </div>
     </div>
   </div>
@@ -5358,10 +6240,55 @@
         return formatDateISO(d);
       }
 
+      function detectBrowserTimeZone() {
+        try {
+          return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
+        } catch (_) {
+          return 'Europe/Madrid';
+        }
+      }
+
+      function createDefaultSyncConfig() {
+        return {
+          enabled: true,
+          timeZone: detectBrowserTimeZone(),
+          defaultEventDurationMin: 60,
+          outlook: {
+            enabled: true,
+            syncExisting: true,
+            createOnTag: true
+          },
+          onenote: {
+            enabled: true,
+            syncTitle: true,
+            syncStatusBlock: true,
+            allowCreatePage: true,
+            deleteOnCardDelete: true,
+            defaultSectionId: '',
+            sections: []
+          }
+        };
+      }
+
+      function createDefaultSyncMeta() {
+        return {
+          protocolVersion: '1.0',
+          lastWriter: 'nexus',
+          lastWriteAt: new Date().toISOString(),
+          revision: 1,
+          pendingCount: 0
+        };
+      }
+
       function createDefaultState() {
         const now = new Date().toISOString();
         return {
           version: '1.0',
+          syncMeta: createDefaultSyncMeta(),
+          syncConfig: createDefaultSyncConfig(),
+          syncOutbox: [],
+          syncAcks: [],
+          syncHistory: [],
           columnGroups: [],
           columns: [
             { id: 'col_backlog', title: 'Pendiente', order: 0, wipLimit: null, groupId: null },
@@ -5446,6 +6373,7 @@
       let calWeeklyShowAll = false;
       let calWeeklyHideDone = false;
       let cardDueMode = 'day'; // 'day' | 'week'
+      let biSyncActiveTab = 'outbox'; // 'outbox' | 'config' | 'guide'
 
       // Estado de sincronización con OneDrive
       const syncState = {
@@ -5546,7 +6474,10 @@
         syncMenuWrap: document.getElementById('syncMenuWrap'),
         syncStatusPill: document.getElementById('syncStatusPill'),
         syncStatusText: document.getElementById('syncStatusText'),
+        syncOutboxPillBadge: document.getElementById('syncOutboxPillBadge'),
         syncMenuStatusDetail: document.getElementById('syncMenuStatusDetail'),
+        openBiSyncBtn: document.getElementById('openBiSyncBtn'),
+        biSyncMenuBadge: document.getElementById('biSyncMenuBadge'),
         reconnectSyncBtn: document.getElementById('reconnectSyncBtn'),
         openOneDriveBtn: document.getElementById('openOneDriveBtn'),
         createOneDriveBtn: document.getElementById('createOneDriveBtn'),
@@ -5592,10 +6523,21 @@
         cardDueWeekPreview: document.getElementById('cardDueWeekPreview'),
         cardTagPicker: document.getElementById('cardTagPicker'),
         cardManageTagsBtn: document.getElementById('cardManageTagsBtn'),
+        cardOpenBiSyncBtn: document.getElementById('cardOpenBiSyncBtn'),
+        cardSyncOutlookInput: document.getElementById('cardSyncOutlookInput'),
+        cardOutlookSyncStatus: document.getElementById('cardOutlookSyncStatus'),
+        cardSyncOneNoteInput: document.getElementById('cardSyncOneNoteInput'),
+        cardSyncOneNoteLabel: document.getElementById('cardSyncOneNoteLabel'),
+        cardOneNoteSyncStatus: document.getElementById('cardOneNoteSyncStatus'),
+        cardOneNoteSectionRow: document.getElementById('cardOneNoteSectionRow'),
+        cardOneNoteSectionSelect: document.getElementById('cardOneNoteSectionSelect'),
+        cardOneNoteCustomSectionInput: document.getElementById('cardOneNoteCustomSectionInput'),
         manualLinksDetails: document.getElementById('manualLinksDetails'),
         desktopUriInput: document.getElementById('desktopUriInput'),
         webUrlInput: document.getElementById('webUrlInput'),
         targetTypeInput: document.getElementById('targetTypeInput'),
+        cardOutlookEventIdInput: document.getElementById('cardOutlookEventIdInput'),
+        cardOneNotePageIdInput: document.getElementById('cardOneNotePageIdInput'),
         archiveFromModalBtn: document.getElementById('archiveFromModalBtn'),
         deleteFromModalBtn: document.getElementById('deleteFromModalBtn'),
 
@@ -5691,6 +6633,54 @@
         helpModalBackdrop: document.getElementById('helpModalBackdrop'),
         closeHelpModalBtn: document.getElementById('closeHelpModalBtn'),
         closeHelpFooterBtn: document.getElementById('closeHelpFooterBtn'),
+
+        // Modal Centro de Sincronización Bidireccional
+        biSyncModalBackdrop: document.getElementById('biSyncModalBackdrop'),
+        closeBiSyncModalBtn: document.getElementById('closeBiSyncModalBtn'),
+        closeBiSyncFooterBtn: document.getElementById('closeBiSyncFooterBtn'),
+        biSyncTabOutboxBtn: document.getElementById('biSyncTabOutboxBtn'),
+        biSyncTabConfigBtn: document.getElementById('biSyncTabConfigBtn'),
+        biSyncTabGuideBtn: document.getElementById('biSyncTabGuideBtn'),
+        biSyncTabOutboxBadge: document.getElementById('biSyncTabOutboxBadge'),
+        biSyncPanelOutbox: document.getElementById('biSyncPanelOutbox'),
+        biSyncPanelConfig: document.getElementById('biSyncPanelConfig'),
+        biSyncPanelGuide: document.getElementById('biSyncPanelGuide'),
+        biSyncMetricPending: document.getElementById('biSyncMetricPending'),
+        biSyncMetricError: document.getElementById('biSyncMetricError'),
+        biSyncMetricSynced: document.getElementById('biSyncMetricSynced'),
+        biSyncMetricWriter: document.getElementById('biSyncMetricWriter'),
+        biSyncPushAllBtn: document.getElementById('biSyncPushAllBtn'),
+        biSyncRetryErrorsBtn: document.getElementById('biSyncRetryErrorsBtn'),
+        biSyncReloadRemoteBtn: document.getElementById('biSyncReloadRemoteBtn'),
+        biSyncCopyOutboxBtn: document.getElementById('biSyncCopyOutboxBtn'),
+        biSyncClearHistoryBtn: document.getElementById('biSyncClearHistoryBtn'),
+        biSyncOutboxList: document.getElementById('biSyncOutboxList'),
+        biSyncHistoryDetails: document.getElementById('biSyncHistoryDetails'),
+        biSyncHistorySummary: document.getElementById('biSyncHistorySummary'),
+        biSyncHistoryList: document.getElementById('biSyncHistoryList'),
+        biSyncCfgEnabled: document.getElementById('biSyncCfgEnabled'),
+        biSyncCfgTimeZone: document.getElementById('biSyncCfgTimeZone'),
+        biSyncCfgDuration: document.getElementById('biSyncCfgDuration'),
+        biSyncCfgOutlookEnabled: document.getElementById('biSyncCfgOutlookEnabled'),
+        biSyncCfgOutlookSyncExisting: document.getElementById('biSyncCfgOutlookSyncExisting'),
+        biSyncCfgOutlookCreateOnTag: document.getElementById('biSyncCfgOutlookCreateOnTag'),
+        biSyncCfgOneNoteEnabled: document.getElementById('biSyncCfgOneNoteEnabled'),
+        biSyncCfgOneNoteSyncTitle: document.getElementById('biSyncCfgOneNoteSyncTitle'),
+        biSyncCfgOneNoteSyncStatus: document.getElementById('biSyncCfgOneNoteSyncStatus'),
+        biSyncCfgOneNoteAllowCreate: document.getElementById('biSyncCfgOneNoteAllowCreate'),
+        biSyncCfgOneNoteDeleteOnDelete: document.getElementById('biSyncCfgOneNoteDeleteOnDelete'),
+        biSyncCfgDefaultSection: document.getElementById('biSyncCfgDefaultSection'),
+        biSyncSectionsList: document.getElementById('biSyncSectionsList'),
+        biSyncSecNotebookInput: document.getElementById('biSyncSecNotebookInput'),
+        biSyncSecNameInput: document.getElementById('biSyncSecNameInput'),
+        biSyncSecIdInput: document.getElementById('biSyncSecIdInput'),
+        biSyncAddSectionBtn: document.getElementById('biSyncAddSectionBtn'),
+        biSyncDownloadSchemaBtn: document.getElementById('biSyncDownloadSchemaBtn'),
+        biSyncDownloadGuideBtn: document.getElementById('biSyncDownloadGuideBtn'),
+        biSyncSnippetTrigger: document.getElementById('biSyncSnippetTrigger'),
+        biSyncSnippetSwitch: document.getElementById('biSyncSnippetSwitch'),
+        biSyncSnippetCases: document.getElementById('biSyncSnippetCases'),
+        biSyncSnippetAck: document.getElementById('biSyncSnippetAck'),
 
         toastContainer: document.getElementById('toastContainer')
       };
@@ -6061,6 +7051,160 @@
         return card.dueTime;
       }
 
+      function extractDesktopPageGuid(desktopUri) {
+        if (typeof desktopUri !== 'string' || !desktopUri) return '';
+        const m = desktopUri.match(/page-id=\{?([0-9a-fA-F-]+)\}?/i);
+        return m ? m[1] : '';
+      }
+
+      function normalizeCardSync(safeCard, normalizedId, normalizedOnenote, normalizedTags) {
+        const rawSync = safeCard.sync && typeof safeCard.sync === 'object' ? safeCard.sync : {};
+        const rawOut = rawSync.outlook && typeof rawSync.outlook === 'object' ? rawSync.outlook : {};
+        const rawOn = rawSync.onenote && typeof rawSync.onenote === 'object' ? rawSync.onenote : {};
+
+        const hasOutTag = normalizedTags.some(t => t.toLowerCase() === 'outlook');
+        const prefixOutId = typeof normalizedId === 'string' && normalizedId.startsWith('out_')
+          ? normalizedId.slice(4).trim()
+          : '';
+        const eventId = [
+          rawOut.eventId,
+          safeCard.outlookEventId,
+          (hasOutTag || prefixOutId) ? safeCard.externalId : '',
+          prefixOutId
+        ].find(v => typeof v === 'string' && v.trim()) || '';
+
+        const prefixOnId = typeof normalizedId === 'string' && normalizedId.startsWith('on_')
+          ? normalizedId.slice(3).trim()
+          : '';
+        const pageId = [
+          rawOn.pageId,
+          normalizedOnenote.pageId,
+          safeCard.onenotePageId,
+          prefixOnId
+        ].find(v => typeof v === 'string' && v.trim()) || '';
+
+        const hasOneNoteLink = Boolean(
+          pageId ||
+          normalizedOnenote.desktopUri ||
+          normalizedOnenote.webUrl
+        );
+
+        const validStatuses = ['idle', 'pending', 'synced', 'error'];
+        return {
+          outlook: {
+            enabled: typeof rawOut.enabled === 'boolean' ? rawOut.enabled : Boolean(eventId || hasOutTag),
+            eventId: eventId.trim(),
+            status: validStatuses.includes(rawOut.status) ? rawOut.status : (eventId ? 'synced' : 'idle'),
+            lastSyncedAt: typeof rawOut.lastSyncedAt === 'string' ? rawOut.lastSyncedAt : '',
+            lastError: typeof rawOut.lastError === 'string' ? rawOut.lastError : ''
+          },
+          onenote: {
+            enabled: typeof rawOn.enabled === 'boolean' ? rawOn.enabled : hasOneNoteLink,
+            pageId: pageId.trim(),
+            sectionId: typeof rawOn.sectionId === 'string'
+              ? rawOn.sectionId.trim()
+              : (typeof normalizedOnenote.sectionId === 'string' ? normalizedOnenote.sectionId.trim() : ''),
+            sectionName: typeof rawOn.sectionName === 'string'
+              ? rawOn.sectionName.trim()
+              : (typeof normalizedOnenote.sectionName === 'string' ? normalizedOnenote.sectionName.trim() : ''),
+            notebookName: typeof rawOn.notebookName === 'string'
+              ? rawOn.notebookName.trim()
+              : (typeof normalizedOnenote.notebookName === 'string' ? normalizedOnenote.notebookName.trim() : ''),
+            pendingCreate: Boolean(rawOn.pendingCreate && !pageId),
+            status: validStatuses.includes(rawOn.status) ? rawOn.status : (hasOneNoteLink ? 'synced' : 'idle'),
+            lastSyncedAt: typeof rawOn.lastSyncedAt === 'string' ? rawOn.lastSyncedAt : '',
+            lastError: typeof rawOn.lastError === 'string' ? rawOn.lastError : ''
+          }
+        };
+      }
+
+      function normalizeSyncConfig(raw) {
+        const def = createDefaultSyncConfig();
+        if (!raw || typeof raw !== 'object') return def;
+        const rawOut = raw.outlook && typeof raw.outlook === 'object' ? raw.outlook : {};
+        const rawOn = raw.onenote && typeof raw.onenote === 'object' ? raw.onenote : {};
+        const seenSec = new Set();
+        const sections = Array.isArray(rawOn.sections)
+          ? rawOn.sections
+              .filter(s => s && typeof s === 'object')
+              .map(s => ({
+                id: typeof s.id === 'string' ? s.id.trim() : '',
+                name: typeof s.name === 'string' ? s.name.trim() : '',
+                notebookName: typeof s.notebookName === 'string' ? s.notebookName.trim() : ''
+              }))
+              .filter(s => {
+                if (!s.id && !s.name) return false;
+                const key = (s.id || `${s.notebookName}::${s.name}`).toLowerCase();
+                if (seenSec.has(key)) return false;
+                seenSec.add(key);
+                return true;
+              })
+          : [];
+        const dur = Number(raw.defaultEventDurationMin);
+        return {
+          enabled: typeof raw.enabled === 'boolean' ? raw.enabled : def.enabled,
+          timeZone: typeof raw.timeZone === 'string' && raw.timeZone.trim() ? raw.timeZone.trim() : def.timeZone,
+          defaultEventDurationMin: Number.isFinite(dur) && dur >= 15 && dur <= 480 ? Math.round(dur) : def.defaultEventDurationMin,
+          outlook: {
+            enabled: typeof rawOut.enabled === 'boolean' ? rawOut.enabled : def.outlook.enabled,
+            syncExisting: typeof rawOut.syncExisting === 'boolean' ? rawOut.syncExisting : def.outlook.syncExisting,
+            createOnTag: typeof rawOut.createOnTag === 'boolean' ? rawOut.createOnTag : def.outlook.createOnTag
+          },
+          onenote: {
+            enabled: typeof rawOn.enabled === 'boolean' ? rawOn.enabled : def.onenote.enabled,
+            syncTitle: typeof rawOn.syncTitle === 'boolean' ? rawOn.syncTitle : def.onenote.syncTitle,
+            syncStatusBlock: typeof rawOn.syncStatusBlock === 'boolean' ? rawOn.syncStatusBlock : def.onenote.syncStatusBlock,
+            allowCreatePage: typeof rawOn.allowCreatePage === 'boolean' ? rawOn.allowCreatePage : def.onenote.allowCreatePage,
+            deleteOnCardDelete: typeof rawOn.deleteOnCardDelete === 'boolean' ? rawOn.deleteOnCardDelete : def.onenote.deleteOnCardDelete,
+            defaultSectionId: typeof rawOn.defaultSectionId === 'string' ? rawOn.defaultSectionId.trim() : '',
+            sections
+          }
+        };
+      }
+
+      function normalizeSyncOutboxItem(item) {
+        if (!item || typeof item !== 'object') return null;
+        const target = item.target === 'outlook' || item.target === 'onenote' ? item.target : null;
+        const action = ['create', 'update', 'delete'].includes(item.action) ? item.action : null;
+        if (!target || !action) return null;
+        const status = ['pending', 'synced', 'error'].includes(item.status) ? item.status : 'pending';
+        const now = new Date().toISOString();
+        return {
+          ...item,
+          opId: typeof item.opId === 'string' && item.opId.trim() ? item.opId.trim() : generateId('op'),
+          target,
+          action,
+          status,
+          cardId: typeof item.cardId === 'string' ? item.cardId.trim() : '',
+          cardTitle: typeof item.cardTitle === 'string'
+            ? item.cardTitle
+            : (item.payload && (item.payload.subject || item.payload.title) ? String(item.payload.subject || item.payload.title) : ''),
+          externalId: typeof item.externalId === 'string' ? item.externalId.trim() : '',
+          changedFields: Array.isArray(item.changedFields)
+            ? item.changedFields.map(f => String(f)).filter(Boolean)
+            : [],
+          createdAt: typeof item.createdAt === 'string' ? item.createdAt : now,
+          updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : now,
+          attempts: typeof item.attempts === 'number' && Number.isFinite(item.attempts) ? item.attempts : 0,
+          lastError: typeof item.lastError === 'string' ? item.lastError : '',
+          payload: item.payload && typeof item.payload === 'object' ? item.payload : {}
+        };
+      }
+
+      function normalizeSyncMeta(raw, pendingCount = 0) {
+        const def = createDefaultSyncMeta();
+        if (!raw || typeof raw !== 'object') {
+          return { ...def, pendingCount };
+        }
+        return {
+          protocolVersion: typeof raw.protocolVersion === 'string' ? raw.protocolVersion : '1.0',
+          lastWriter: typeof raw.lastWriter === 'string' && raw.lastWriter.trim() ? raw.lastWriter.trim() : 'nexus',
+          lastWriteAt: typeof raw.lastWriteAt === 'string' ? raw.lastWriteAt : def.lastWriteAt,
+          revision: typeof raw.revision === 'number' && Number.isFinite(raw.revision) ? raw.revision : 1,
+          pendingCount
+        };
+      }
+
       function normalizeCard(card, fallbackColumnId, index) {
         const now = new Date().toISOString();
         const safeCard = card && typeof card === 'object' ? card : {};
@@ -6072,30 +7216,39 @@
           ? parseISOWeekCode(safeCard.dueWeek)
           : null;
         const normalizedDueWeek = parsedDueWeek ? parsedDueWeek.code : '';
+        const normalizedId = typeof safeCard.id === 'string' && safeCard.id.trim() ? safeCard.id.trim() : generateId('crd');
+        const normalizedTags = (() => {
+          const baseTags = Array.isArray(safeCard.tags)
+            ? safeCard.tags.map(t => String(t).trim()).filter(Boolean)
+            : [];
+          const rawCats = Array.isArray(safeCard.categories)
+            ? safeCard.categories
+            : (typeof safeCard.categories === 'string' ? safeCard.categories.split(/[,;]/) : []);
+          const seen = new Set(baseTags.map(t => t.toLowerCase()));
+          rawCats.forEach(c => {
+            const trimmed = String(c).trim();
+            if (trimmed && !seen.has(trimmed.toLowerCase())) {
+              seen.add(trimmed.toLowerCase());
+              baseTags.push(trimmed);
+            }
+          });
+          return baseTags;
+        })();
+        const normalizedOnenote = {
+          ...onenote,
+          desktopUri: typeof onenote.desktopUri === 'string' ? onenote.desktopUri.trim() : '',
+          webUrl: typeof onenote.webUrl === 'string' ? onenote.webUrl.trim() : '',
+          targetType: onenote.targetType === 'paragraph' ? 'paragraph' : 'page'
+        };
+        const normalizedSync = normalizeCardSync(safeCard, normalizedId, normalizedOnenote, normalizedTags);
         const normalized = {
           ...safeCard,
-          id: typeof safeCard.id === 'string' && safeCard.id.trim() ? safeCard.id.trim() : generateId('crd'),
+          id: normalizedId,
           columnId: typeof safeCard.columnId === 'string' && safeCard.columnId.trim() ? safeCard.columnId.trim() : fallbackColumnId,
           order: typeof safeCard.order === 'number' && Number.isFinite(safeCard.order) ? safeCard.order : index,
           title: typeof safeCard.title === 'string' && safeCard.title.trim() ? safeCard.title.trim() : 'Sin título',
           priority: ['high', 'medium', 'low'].includes(safeCard.priority) ? safeCard.priority : 'medium',
-          tags: (() => {
-            const baseTags = Array.isArray(safeCard.tags)
-              ? safeCard.tags.map(t => String(t).trim()).filter(Boolean)
-              : [];
-            const rawCats = Array.isArray(safeCard.categories)
-              ? safeCard.categories
-              : (typeof safeCard.categories === 'string' ? safeCard.categories.split(/[,;]/) : []);
-            const seen = new Set(baseTags.map(t => t.toLowerCase()));
-            rawCats.forEach(c => {
-              const trimmed = String(c).trim();
-              if (trimmed && !seen.has(trimmed.toLowerCase())) {
-                seen.add(trimmed.toLowerCase());
-                baseTags.push(trimmed);
-              }
-            });
-            return baseTags;
-          })(),
+          tags: normalizedTags,
           dueDate: normalizedDueDate,
           dueWeek: normalizedDueWeek,
           dueTime: normalizedDueDate && typeof safeCard.dueTime === 'string' && /^\d{2}:\d{2}$/.test(safeCard.dueTime.trim())
@@ -6104,12 +7257,8 @@
           dueEndTime: normalizedDueDate && typeof safeCard.dueEndTime === 'string' && /^\d{2}:\d{2}$/.test(safeCard.dueEndTime.trim())
             ? safeCard.dueEndTime.trim()
             : '',
-          onenote: {
-            ...onenote,
-            desktopUri: typeof onenote.desktopUri === 'string' ? onenote.desktopUri.trim() : '',
-            webUrl: typeof onenote.webUrl === 'string' ? onenote.webUrl.trim() : '',
-            targetType: onenote.targetType === 'paragraph' ? 'paragraph' : 'page'
-          },
+          onenote: normalizedOnenote,
+          sync: normalizedSync,
           createdAt: typeof safeCard.createdAt === 'string' ? safeCard.createdAt : now,
           updatedAt: typeof safeCard.updatedAt === 'string' ? safeCard.updatedAt : now
         };
@@ -6181,10 +7330,27 @@
           : [];
 
         const tags = normalizeTagCatalog(data.tags, cards);
+        const syncConfig = normalizeSyncConfig(data.syncConfig);
+        const syncOutbox = Array.isArray(data.syncOutbox)
+          ? data.syncOutbox.map(normalizeSyncOutboxItem).filter(Boolean)
+          : [];
+        const syncAcks = Array.isArray(data.syncAcks)
+          ? data.syncAcks.filter(a => a && typeof a === 'object')
+          : [];
+        const syncHistory = Array.isArray(data.syncHistory)
+          ? data.syncHistory.map(normalizeSyncOutboxItem).filter(Boolean).slice(0, 50)
+          : [];
+        const pendingCount = syncOutbox.filter(op => op.status === 'pending').length;
+        const syncMeta = normalizeSyncMeta(data.syncMeta, pendingCount);
 
         return {
           ...data,
           version: typeof data.version === 'string' ? data.version : '1.0',
+          syncMeta,
+          syncConfig,
+          syncOutbox,
+          syncAcks,
+          syncHistory,
           tags,
           columnGroups: activeColumnGroups,
           columns,
@@ -6215,8 +7381,10 @@
       }
 
       function persistState() {
+        refreshSyncMeta('nexus');
         saveLocalState();
         updateArchiveCounter();
+        updateBiSyncIndicators();
         scheduleAutoSave();
       }
 
@@ -6982,6 +8150,7 @@
         if (syncState.hasConflict) {
           dom.syncStatusPill.classList.add('warning');
           setStatusLabels('Conflicto', `Conflicto en ${syncState.fileName} (autoguardado en pausa)`);
+          updateBiSyncIndicators();
           return;
         }
 
@@ -7006,6 +8175,7 @@
             setStatusLabels('Local', 'Modo local (sin archivo OneDrive vinculado)');
             break;
         }
+        updateBiSyncIndicators();
       }
 
       async function initSyncOnStartup() {
@@ -7122,6 +8292,7 @@
             return;
           }
           state = valid;
+          const ackSummary = reconcileRemoteSyncAcks(state);
           const routedRemote = routeOutlookCardsInState(state);
           saveLocalState();
           syncState.lastKnownModified = file.lastModified;
@@ -7129,7 +8300,7 @@
           syncState.hasPendingLocalChanges = false;
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (routedRemote.movedCount > 0) {
+          if (routedRemote.movedCount > 0 || ackSummary.mutated) {
             scheduleAutoSave();
           }
           updateArchiveCounter();
@@ -7137,8 +8308,21 @@
           if (dom.archiveModalBackdrop.classList.contains('open')) {
             renderArchiveList();
           }
+          if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
+            renderBiSyncModal();
+          }
           updateSyncUI();
-          if (routedRemote.movedCount > 0) {
+          if (ackSummary.errorCount > 0) {
+            showToast(
+              `Power Automate devolvió ${ackSummary.errorCount} error(es) de sincronización. Revisa el Centro Bidireccional.`,
+              'error'
+            );
+          } else if (ackSummary.ackedCount > 0) {
+            showToast(
+              `Sincronización confirmada: ${ackSummary.ackedCount} cambio(s) aplicado(s) en Outlook/OneNote.`,
+              'success'
+            );
+          } else if (routedRemote.movedCount > 0) {
             showToast(
               `${routedRemote.movedCount} tarjeta(s) de Outlook movidas automáticamente a «Eventos › Agenda».`,
               'success'
@@ -7159,7 +8343,8 @@
           dom.columnModalBackdrop.classList.contains('open') ||
           dom.columnGroupModalBackdrop.classList.contains('open') ||
           dom.bulkEditModalBackdrop.classList.contains('open') ||
-          dom.tagManagerModalBackdrop.classList.contains('open');
+          dom.tagManagerModalBackdrop.classList.contains('open') ||
+          (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open') && biSyncActiveTab === 'config');
       }
 
       async function checkRemoteConflict({ allowAutoReload = false, ignoreWritingLock = false } = {}) {
@@ -7215,6 +8400,7 @@
           syncState.status = 'saving';
           updateSyncUI();
 
+          refreshSyncMeta('nexus');
           writable = await syncState.handle.createWritable();
           await writable.write(JSON.stringify(state, null, 2));
           await writable.close();
@@ -7271,6 +8457,1220 @@
       }
 
       /* ========================================================================
+         5B. Sincronización Bidireccional (Outbox Power Automate · Outlook/OneNote)
+         ======================================================================== */
+      function escapeHtmlForOneNote(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function addDaysToISODate(isoDate, deltaDays) {
+        if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return '';
+        const [y, m, d] = isoDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + deltaDays);
+        return formatDateISO(dt);
+      }
+
+      function getSyncConfig() {
+        if (!state) return createDefaultSyncConfig();
+        if (!state.syncConfig) state.syncConfig = createDefaultSyncConfig();
+        return state.syncConfig;
+      }
+
+      function ensureCardSyncStruct(card) {
+        if (!card) return null;
+        if (!card.sync || typeof card.sync !== 'object') {
+          card.sync = normalizeCardSync(card, card.id, card.onenote || {}, card.tags || []);
+        }
+        return card.sync;
+      }
+
+      function extractOutlookEventId(card) {
+        if (!card) return '';
+        if (card.sync && card.sync.outlook && card.sync.outlook.eventId) {
+          return card.sync.outlook.eventId.trim();
+        }
+        if (typeof card.outlookEventId === 'string' && card.outlookEventId.trim()) {
+          return card.outlookEventId.trim();
+        }
+        if (typeof card.id === 'string' && card.id.startsWith('out_') && card.id.length > 4) {
+          return card.id.slice(4).trim();
+        }
+        return '';
+      }
+
+      function extractOneNotePageId(card) {
+        if (!card) return '';
+        if (card.sync && card.sync.onenote && card.sync.onenote.pageId) {
+          return card.sync.onenote.pageId.trim();
+        }
+        if (card.onenote && typeof card.onenote.pageId === 'string' && card.onenote.pageId.trim()) {
+          return card.onenote.pageId.trim();
+        }
+        if (typeof card.onenotePageId === 'string' && card.onenotePageId.trim()) {
+          return card.onenotePageId.trim();
+        }
+        if (typeof card.id === 'string' && card.id.startsWith('on_') && card.id.length > 3) {
+          return card.id.slice(3).trim();
+        }
+        return '';
+      }
+
+      function isOutlookLinkedCard(card) {
+        if (!card) return false;
+        return Boolean(
+          extractOutlookEventId(card) ||
+          (card.sync && card.sync.outlook && card.sync.outlook.enabled) ||
+          hasOutlookTag(card)
+        );
+      }
+
+      function isOneNoteLinkedCard(card) {
+        if (!card) return false;
+        return Boolean(
+          extractOneNotePageId(card) ||
+          (card.onenote && (card.onenote.desktopUri || card.onenote.webUrl)) ||
+          (card.sync && card.sync.onenote && (card.sync.onenote.enabled || card.sync.onenote.pendingCreate))
+        );
+      }
+
+      function getCardOutboxOps(cardId) {
+        if (!state || !Array.isArray(state.syncOutbox)) return [];
+        return state.syncOutbox.filter(op => op.cardId === cardId && (op.status === 'pending' || op.status === 'error'));
+      }
+
+      function refreshSyncMeta(writer = 'nexus') {
+        if (!state) return;
+        if (!Array.isArray(state.syncOutbox)) state.syncOutbox = [];
+        if (!Array.isArray(state.syncAcks)) state.syncAcks = [];
+        if (!Array.isArray(state.syncHistory)) state.syncHistory = [];
+        const pendingCount = state.syncOutbox.filter(op => op.status === 'pending').length;
+        const prevRev = state.syncMeta && typeof state.syncMeta.revision === 'number' ? state.syncMeta.revision : 0;
+        state.syncMeta = {
+          protocolVersion: '1.0',
+          lastWriter: writer,
+          lastWriteAt: new Date().toISOString(),
+          revision: writer === 'nexus' ? prevRev + 1 : prevRev,
+          pendingCount
+        };
+      }
+
+      function updateBiSyncIndicators() {
+        const outbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
+        const pendingCount = outbox.filter(op => op.status === 'pending').length;
+        const errorCount = outbox.filter(op => op.status === 'error').length;
+
+        if (dom.syncOutboxPillBadge) {
+          if (errorCount > 0) {
+            dom.syncOutboxPillBadge.hidden = false;
+            dom.syncOutboxPillBadge.className = 'sync-outbox-count has-error';
+            dom.syncOutboxPillBadge.textContent = `!${errorCount}`;
+            dom.syncOutboxPillBadge.title = `${errorCount} error(es) en la cola de sincronización`;
+          } else if (pendingCount > 0) {
+            dom.syncOutboxPillBadge.hidden = false;
+            dom.syncOutboxPillBadge.className = 'sync-outbox-count';
+            dom.syncOutboxPillBadge.textContent = `${pendingCount}↑`;
+            dom.syncOutboxPillBadge.title = `${pendingCount} cambio(s) pendiente(s) de enviar a Outlook/OneNote`;
+          } else {
+            dom.syncOutboxPillBadge.hidden = true;
+          }
+        }
+
+        if (dom.biSyncMenuBadge) {
+          if (errorCount > 0) {
+            dom.biSyncMenuBadge.className = 'sync-menu-badge has-error';
+            dom.biSyncMenuBadge.textContent = `${errorCount} err`;
+          } else if (pendingCount > 0) {
+            dom.biSyncMenuBadge.className = 'sync-menu-badge';
+            dom.biSyncMenuBadge.textContent = `${pendingCount}↑`;
+          } else {
+            dom.biSyncMenuBadge.className = 'sync-menu-badge is-clean';
+            dom.biSyncMenuBadge.textContent = 'Al día';
+          }
+        }
+
+        if (dom.biSyncTabOutboxBadge) {
+          dom.biSyncTabOutboxBadge.textContent = String(pendingCount + errorCount);
+        }
+      }
+
+      function buildOutlookPayload(card) {
+        const cfg = getSyncConfig();
+        const dueDate = card.dueDate || '';
+        const isAllDay = Boolean(dueDate && !card.dueTime && !card.dueEndTime);
+        let startDateTime = '';
+        let endDateTime = '';
+
+        if (dueDate) {
+          if (isAllDay) {
+            startDateTime = `${dueDate}T00:00:00`;
+            endDateTime = `${addDaysToISODate(dueDate, 1)}T00:00:00`;
+          } else {
+            const startMin = timeToMinutes(card.dueTime || '09:00') ?? (9 * 60);
+            const explicitEnd = card.dueEndTime ? timeToMinutes(card.dueEndTime) : null;
+            const duration = Math.max(15, Number(cfg.defaultEventDurationMin) || 60);
+            let endMin = explicitEnd !== null && explicitEnd > startMin
+              ? explicitEnd
+              : startMin + duration;
+            let endDate = dueDate;
+            if (endMin >= 24 * 60) {
+              endDate = addDaysToISODate(dueDate, 1);
+              endMin = endMin - (24 * 60);
+            }
+            startDateTime = `${dueDate}T${minutesToTime(startMin)}:00`;
+            endDateTime = `${endDate}T${minutesToTime(endMin)}:00`;
+          }
+        }
+
+        const categories = (Array.isArray(card.tags) ? card.tags : [])
+          .filter(t => typeof t === 'string' && t.trim() && t.trim().toLowerCase() !== OUTLOOK_AUTO_TAG);
+
+        return {
+          subject: card.title || 'Sin título',
+          dueDate,
+          dueTime: card.dueTime || '',
+          dueEndTime: card.dueEndTime || '',
+          isAllDay,
+          startDateTime,
+          endDateTime,
+          timeZone: cfg.timeZone || detectBrowserTimeZone(),
+          categories,
+          columnTitle: getColumnTitleById(card.columnId),
+          priority: card.priority || 'medium',
+          isDone: isCardDone(card)
+        };
+      }
+
+      function buildOneNoteStatusHtml(card, { isArchived = false, isDeleted = false } = {}) {
+        const colTitle = getColumnTitleById(card.columnId);
+        const done = isCardDone(card);
+        const statusText = isDeleted
+          ? 'Eliminada en NEXUS'
+          : (isArchived ? 'Archivada' : (done ? 'Completada' : colTitle));
+        const prioLabel = getPriorityLabel(card.priority || 'medium');
+        let dueLabel = 'Sin fecha';
+        if (card.dueDate) {
+          const tr = formatCardTimeRange(card);
+          dueLabel = tr ? `${card.dueDate} (${tr})` : `${card.dueDate} (Todo el día)`;
+        } else if (card.dueWeek) {
+          dueLabel = formatISOWeekShort(card.dueWeek);
+        }
+        const tagsText = Array.isArray(card.tags) && card.tags.length > 0
+          ? card.tags.join(', ')
+          : 'Sin etiquetas';
+        const stamp = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+        const borderColor = isDeleted ? '#dc2626' : (done || isArchived ? '#059669' : '#7719aa');
+        const bgColor = isDeleted ? '#fef2f2' : (done || isArchived ? '#ecfdf5' : '#f5ebfb');
+
+        return (
+          `<div data-id="nexus-meta" style="border-left:4px solid ${borderColor};background-color:${bgColor};padding:8px 12px;margin:8px 0;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;">` +
+          `<p style="margin:0 0 4px 0;"><strong>NEXUS · Tarea:</strong> ${escapeHtmlForOneNote(card.title || 'Sin título')}</p>` +
+          `<p style="margin:0 0 4px 0;"><strong>Estado:</strong> ${escapeHtmlForOneNote(statusText)} &#160;|&#160; <strong>Columna:</strong> ${escapeHtmlForOneNote(colTitle)} &#160;|&#160; <strong>Prioridad:</strong> ${escapeHtmlForOneNote(prioLabel)}</p>` +
+          `<p style="margin:0 0 4px 0;"><strong>Fecha límite:</strong> ${escapeHtmlForOneNote(dueLabel)} &#160;|&#160; <strong>Etiquetas:</strong> ${escapeHtmlForOneNote(tagsText)}</p>` +
+          `<p style="margin:0;color:#64748b;font-size:9pt;">Actualizado desde NEXUS (${escapeHtmlForOneNote(stamp)}) · ID: ${escapeHtmlForOneNote(card.id)}</p>` +
+          `</div>`
+        );
+      }
+
+      function buildOneNoteCreatePageHtml(card, statusHtml) {
+        const safeTitle = escapeHtmlForOneNote(card.title || 'Sin título');
+        const createdIso = new Date().toISOString();
+        return (
+          `<!DOCTYPE html><html><head><title>${safeTitle}</title>` +
+          `<meta name="created" content="${createdIso}" /></head>` +
+          `<body>${statusHtml}<p><br /></p></body></html>`
+        );
+      }
+
+      function buildOneNotePayload(card, action, changedFields = [], { isArchived = false } = {}) {
+        const cfg = getSyncConfig();
+        const pageId = extractOneNotePageId(card);
+        const desktopUri = card.onenote ? (card.onenote.desktopUri || '') : '';
+        const webUrl = card.onenote ? (card.onenote.webUrl || '') : '';
+        const desktopPageGuid = extractDesktopPageGuid(desktopUri);
+        const secId = (card.sync && card.sync.onenote && card.sync.onenote.sectionId) || cfg.onenote.defaultSectionId || '';
+        const secDef = (cfg.onenote.sections || []).find(s => s.id === secId) || null;
+        const sectionName = (card.sync && card.sync.onenote && card.sync.onenote.sectionName) || (secDef ? secDef.name : '');
+        const notebookName = (card.sync && card.sync.onenote && card.sync.onenote.notebookName) || (secDef ? secDef.notebookName : '');
+        const colTitle = getColumnTitleById(card.columnId);
+        const done = isCardDone(card);
+        let dueLabel = '';
+        if (card.dueDate) {
+          const tr = formatCardTimeRange(card);
+          dueLabel = tr ? `${card.dueDate} ${tr}` : card.dueDate;
+        } else if (card.dueWeek) {
+          dueLabel = formatISOWeekShort(card.dueWeek);
+        }
+
+        const isDeleted = action === 'delete';
+        const statusHtml = buildOneNoteStatusHtml(card, { isArchived, isDeleted });
+        const createPageHtml = action === 'create' ? buildOneNoteCreatePageHtml(card, statusHtml) : '';
+
+        const graphPatchCommands = [];
+        if (action === 'update') {
+          if (cfg.onenote.syncTitle && (changedFields.includes('title') || changedFields.includes('force'))) {
+            graphPatchCommands.push({
+              target: 'title',
+              action: 'replace',
+              content: card.title || 'Sin título'
+            });
+          }
+          if (cfg.onenote.syncStatusBlock) {
+            graphPatchCommands.push({
+              target: 'nexus-meta',
+              action: 'replace',
+              content: statusHtml
+            });
+          }
+        }
+
+        return {
+          title: card.title || 'Sin título',
+          pageId,
+          desktopPageGuid,
+          desktopUri,
+          webUrl,
+          sectionId: secId,
+          sectionName,
+          notebookName,
+          columnId: card.columnId,
+          columnTitle: colTitle,
+          priority: card.priority || 'medium',
+          priorityLabel: getPriorityLabel(card.priority || 'medium'),
+          dueDate: card.dueDate || '',
+          dueWeek: card.dueWeek || '',
+          dueTime: card.dueTime || '',
+          dueEndTime: card.dueEndTime || '',
+          dueLabel,
+          tags: Array.isArray(card.tags) ? [...card.tags] : [],
+          isDone: done,
+          isArchived: Boolean(isArchived || card.archivedAt),
+          syncTitle: Boolean(cfg.onenote.syncTitle),
+          syncStatusBlock: Boolean(cfg.onenote.syncStatusBlock),
+          statusHtml,
+          createPageHtml,
+          graphPatchCommands
+        };
+      }
+
+      function coalesceOutboxOperation(newOp) {
+        if (!state) return;
+        if (!Array.isArray(state.syncOutbox)) state.syncOutbox = [];
+        const existingIdx = state.syncOutbox.findIndex(
+          op => op.cardId === newOp.cardId && op.target === newOp.target && (op.status === 'pending' || op.status === 'error')
+        );
+        const now = new Date().toISOString();
+
+        if (existingIdx !== -1) {
+          const existing = state.syncOutbox[existingIdx];
+          if (existing.action === 'create' && newOp.action === 'delete') {
+            // Nunca se llegó a crear en destino -> cancelar creación pendiente
+            state.syncOutbox.splice(existingIdx, 1);
+            refreshSyncMeta('nexus');
+            return;
+          }
+          if (existing.action === 'create' && newOp.action === 'update') {
+            // Mantener acción 'create' pero actualizar payload con los últimos datos
+            const mergedFields = [...new Set([...(existing.changedFields || []), ...(newOp.changedFields || [])])];
+            existing.cardTitle = newOp.cardTitle;
+            existing.changedFields = mergedFields;
+            existing.updatedAt = now;
+            existing.status = 'pending';
+            existing.lastError = '';
+            const cardObj = state.cards.find(c => c.id === newOp.cardId) || state.archivedCards.find(c => c.id === newOp.cardId);
+            existing.payload = newOp.target === 'onenote' && cardObj
+              ? buildOneNotePayload(cardObj, 'create', mergedFields, { isArchived: Boolean(cardObj.archivedAt) })
+              : newOp.payload;
+            refreshSyncMeta('nexus');
+            return;
+          }
+          if (newOp.action === 'delete') {
+            state.syncOutbox[existingIdx] = {
+              ...newOp,
+              opId: existing.opId,
+              createdAt: existing.createdAt,
+              updatedAt: now
+            };
+            refreshSyncMeta('nexus');
+            return;
+          }
+          // update + update -> fusionar
+          const mergedFields = [...new Set([...(existing.changedFields || []), ...(newOp.changedFields || [])])];
+          state.syncOutbox[existingIdx] = {
+            ...existing,
+            action: newOp.action,
+            status: 'pending',
+            cardTitle: newOp.cardTitle,
+            externalId: newOp.externalId || existing.externalId,
+            changedFields: mergedFields,
+            payload: newOp.payload,
+            updatedAt: now,
+            lastError: ''
+          };
+          refreshSyncMeta('nexus');
+          return;
+        }
+
+        state.syncOutbox.push(newOp);
+        refreshSyncMeta('nexus');
+      }
+
+      function removePendingOutboxOpsForCard(cardId, target = null) {
+        if (!state || !Array.isArray(state.syncOutbox)) return;
+        state.syncOutbox = state.syncOutbox.filter(op => {
+          if (op.cardId !== cardId) return true;
+          if (target && op.target !== target) return true;
+          return op.status === 'synced';
+        });
+        refreshSyncMeta('nexus');
+      }
+
+      function cloneCardForSyncDiff(card) {
+        if (!card) return null;
+        return {
+          id: card.id,
+          title: card.title,
+          columnId: card.columnId,
+          priority: card.priority,
+          dueDate: card.dueDate || '',
+          dueWeek: card.dueWeek || '',
+          dueTime: card.dueTime || '',
+          dueEndTime: card.dueEndTime || '',
+          tags: Array.isArray(card.tags) ? [...card.tags] : [],
+          archivedAt: card.archivedAt || '',
+          onenote: card.onenote ? { ...card.onenote } : {},
+          sync: card.sync ? {
+            outlook: card.sync.outlook ? { ...card.sync.outlook } : {},
+            onenote: card.sync.onenote ? { ...card.sync.onenote } : {}
+          } : null
+        };
+      }
+
+      function arraysEqualCaseInsensitive(a, b) {
+        const normA = (Array.isArray(a) ? a : []).map(x => String(x).trim().toLowerCase()).filter(Boolean).sort();
+        const normB = (Array.isArray(b) ? b : []).map(x => String(x).trim().toLowerCase()).filter(Boolean).sort();
+        if (normA.length !== normB.length) return false;
+        return normA.every((v, i) => v === normB[i]);
+      }
+
+      function enqueueSyncForCardChange(prevCard, nextCard, { force = false, isArchived = false } = {}) {
+        const cfg = getSyncConfig();
+        if (!cfg.enabled || !nextCard) return { outlookQueued: false, onenoteQueued: false };
+        const syncStruct = ensureCardSyncStruct(nextCard);
+        const now = new Date().toISOString();
+        let outlookQueued = false;
+        let onenoteQueued = false;
+
+        // 1. OUTLOOK (Actualizar existente o Crear nuevo; nunca borrar)
+        if (cfg.outlook.enabled) {
+          const eventId = extractOutlookEventId(nextCard);
+          const wantsOutlook = Boolean(
+            eventId ||
+            syncStruct.outlook.enabled ||
+            (cfg.outlook.createOnTag && hasOutlookTag(nextCard))
+          );
+
+          if (wantsOutlook && nextCard.dueDate) {
+            const prevCats = (prevCard && Array.isArray(prevCard.tags) ? prevCard.tags : []).filter(t => t.toLowerCase() !== OUTLOOK_AUTO_TAG);
+            const nextCats = (Array.isArray(nextCard.tags) ? nextCard.tags : []).filter(t => t.toLowerCase() !== OUTLOOK_AUTO_TAG);
+            const changedOutlookFields = [];
+            if (force || !prevCard) {
+              changedOutlookFields.push(force ? 'force' : 'create');
+            } else {
+              if (prevCard.title !== nextCard.title) changedOutlookFields.push('title');
+              if ((prevCard.dueDate || '') !== (nextCard.dueDate || '')) changedOutlookFields.push('dueDate');
+              if ((prevCard.dueTime || '') !== (nextCard.dueTime || '')) changedOutlookFields.push('dueTime');
+              if ((prevCard.dueEndTime || '') !== (nextCard.dueEndTime || '')) changedOutlookFields.push('dueEndTime');
+              if (!arraysEqualCaseInsensitive(prevCats, nextCats)) changedOutlookFields.push('categories');
+              const wasOutlookEnabled = Boolean(
+                extractOutlookEventId(prevCard) ||
+                (prevCard.sync && prevCard.sync.outlook && prevCard.sync.outlook.enabled) ||
+                hasOutlookTag(prevCard)
+              );
+              if (!wasOutlookEnabled) changedOutlookFields.push('enabled');
+            }
+
+            if (eventId && cfg.outlook.syncExisting && changedOutlookFields.length > 0) {
+              syncStruct.outlook.enabled = true;
+              syncStruct.outlook.eventId = eventId;
+              syncStruct.outlook.status = 'pending';
+              syncStruct.outlook.lastError = '';
+              coalesceOutboxOperation({
+                opId: generateId('op'),
+                target: 'outlook',
+                action: 'update',
+                status: 'pending',
+                cardId: nextCard.id,
+                cardTitle: nextCard.title,
+                externalId: eventId,
+                changedFields: changedOutlookFields,
+                createdAt: now,
+                updatedAt: now,
+                attempts: 0,
+                lastError: '',
+                payload: buildOutlookPayload(nextCard)
+              });
+              outlookQueued = true;
+            } else if (!eventId && cfg.outlook.createOnTag && changedOutlookFields.length > 0) {
+              syncStruct.outlook.enabled = true;
+              syncStruct.outlook.status = 'pending';
+              syncStruct.outlook.lastError = '';
+              coalesceOutboxOperation({
+                opId: generateId('op'),
+                target: 'outlook',
+                action: 'create',
+                status: 'pending',
+                cardId: nextCard.id,
+                cardTitle: nextCard.title,
+                externalId: '',
+                changedFields: changedOutlookFields,
+                createdAt: now,
+                updatedAt: now,
+                attempts: 0,
+                lastError: '',
+                payload: buildOutlookPayload(nextCard)
+              });
+              outlookQueued = true;
+            }
+          }
+        }
+
+        // 2. ONENOTE (Crear página, Renombrar título, Reflejar estado)
+        if (cfg.onenote.enabled) {
+          const pageId = extractOneNotePageId(nextCard);
+          const hasOneNoteLink = Boolean(pageId || (nextCard.onenote && (nextCard.onenote.desktopUri || nextCard.onenote.webUrl)));
+          const wantsCreate = Boolean(!hasOneNoteLink && syncStruct.onenote.pendingCreate && cfg.onenote.allowCreatePage);
+          const wantsUpdate = Boolean(hasOneNoteLink && syncStruct.onenote.enabled && (cfg.onenote.syncTitle || cfg.onenote.syncStatusBlock));
+
+          if (wantsCreate) {
+            syncStruct.onenote.enabled = true;
+            syncStruct.onenote.status = 'pending';
+            syncStruct.onenote.lastError = '';
+            coalesceOutboxOperation({
+              opId: generateId('op'),
+              target: 'onenote',
+              action: 'create',
+              status: 'pending',
+              cardId: nextCard.id,
+              cardTitle: nextCard.title,
+              externalId: '',
+              changedFields: ['create'],
+              createdAt: now,
+              updatedAt: now,
+              attempts: 0,
+              lastError: '',
+              payload: buildOneNotePayload(nextCard, 'create', ['create'], { isArchived })
+            });
+            onenoteQueued = true;
+          } else if (wantsUpdate) {
+            const changedOneNoteFields = [];
+            if (force) {
+              changedOneNoteFields.push('force');
+            } else if (!prevCard) {
+              if (cfg.onenote.syncStatusBlock) changedOneNoteFields.push('status');
+            } else {
+              if (cfg.onenote.syncTitle && prevCard.title !== nextCard.title) changedOneNoteFields.push('title');
+              if (cfg.onenote.syncStatusBlock) {
+                if (prevCard.columnId !== nextCard.columnId) changedOneNoteFields.push('column');
+                if (prevCard.priority !== nextCard.priority) changedOneNoteFields.push('priority');
+                if ((prevCard.dueDate || '') !== (nextCard.dueDate || '') || (prevCard.dueWeek || '') !== (nextCard.dueWeek || '') || (prevCard.dueTime || '') !== (nextCard.dueTime || '') || (prevCard.dueEndTime || '') !== (nextCard.dueEndTime || '')) {
+                  changedOneNoteFields.push('due');
+                }
+                if (!arraysEqualCaseInsensitive(prevCard.tags, nextCard.tags)) changedOneNoteFields.push('tags');
+                if (Boolean(prevCard.archivedAt) !== Boolean(isArchived || nextCard.archivedAt)) changedOneNoteFields.push('archived');
+              }
+            }
+
+            if (changedOneNoteFields.length > 0) {
+              syncStruct.onenote.pageId = pageId;
+              syncStruct.onenote.status = 'pending';
+              syncStruct.onenote.lastError = '';
+              coalesceOutboxOperation({
+                opId: generateId('op'),
+                target: 'onenote',
+                action: 'update',
+                status: 'pending',
+                cardId: nextCard.id,
+                cardTitle: nextCard.title,
+                externalId: pageId,
+                changedFields: changedOneNoteFields,
+                createdAt: now,
+                updatedAt: now,
+                attempts: 0,
+                lastError: '',
+                payload: buildOneNotePayload(nextCard, 'update', changedOneNoteFields, { isArchived })
+              });
+              onenoteQueued = true;
+            }
+          }
+        }
+
+        if (outlookQueued || onenoteQueued) {
+          updateBiSyncIndicators();
+        }
+        return { outlookQueued, onenoteQueued };
+      }
+
+      function enqueueSyncForCardDelete(card) {
+        if (!card) return;
+        const cfg = getSyncConfig();
+        // Outlook: nunca borramos eventos de Outlook (solo cancelamos ops pendientes sin enviar)
+        removePendingOutboxOpsForCard(card.id, 'outlook');
+
+        // OneNote: si estaba pendiente de crear y no se envió, coalesceOutboxOperation la cancela;
+        // si ya existía en OneNote y deleteOnCardDelete está activo, encola borrado.
+        if (cfg.enabled && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete && isOneNoteLinkedCard(card)) {
+          const pageId = extractOneNotePageId(card);
+          const hasExistingCreate = (state.syncOutbox || []).some(
+            op => op.cardId === card.id && op.target === 'onenote' && op.action === 'create' && op.status !== 'synced'
+          );
+          if (hasExistingCreate && !pageId && !(card.onenote && (card.onenote.desktopUri || card.onenote.webUrl))) {
+            removePendingOutboxOpsForCard(card.id, 'onenote');
+          } else {
+            const now = new Date().toISOString();
+            coalesceOutboxOperation({
+              opId: generateId('op'),
+              target: 'onenote',
+              action: 'delete',
+              status: 'pending',
+              cardId: card.id,
+              cardTitle: card.title,
+              externalId: pageId,
+              changedFields: ['delete'],
+              createdAt: now,
+              updatedAt: now,
+              attempts: 0,
+              lastError: '',
+              payload: buildOneNotePayload(card, 'delete', ['delete'])
+            });
+          }
+        } else {
+          removePendingOutboxOpsForCard(card.id, 'onenote');
+        }
+        updateBiSyncIndicators();
+      }
+
+      function reconcileRemoteSyncAcks(targetState) {
+        if (!targetState) return { ackedCount: 0, errorCount: 0, mutated: false };
+        if (!Array.isArray(targetState.syncOutbox)) targetState.syncOutbox = [];
+        if (!Array.isArray(targetState.syncAcks)) targetState.syncAcks = [];
+        if (!Array.isArray(targetState.syncHistory)) targetState.syncHistory = [];
+
+        const findCard = (cardId) =>
+          targetState.cards.find(c => c.id === cardId) ||
+          targetState.archivedCards.find(c => c.id === cardId) ||
+          null;
+
+        const now = new Date().toISOString();
+        let ackedCount = 0;
+        let errorCount = 0;
+        let mutated = false;
+
+        const applyResultToCard = (target, action, cardId, result) => {
+          const card = findCard(cardId);
+          if (!card) return;
+          const s = ensureCardSyncStruct(card);
+          const status = result.status === 'error' ? 'error' : 'synced';
+          const extId = typeof result.externalId === 'string' ? result.externalId.trim() : '';
+
+          if (target === 'outlook') {
+            s.outlook.status = status;
+            if (status === 'synced') {
+              s.outlook.lastSyncedAt = result.processedAt || now;
+              s.outlook.lastError = '';
+              if (extId) {
+                s.outlook.eventId = extId;
+                card.outlookEventId = extId;
+              }
+            } else {
+              s.outlook.lastError = result.error || 'Error al sincronizar con Outlook';
+            }
+          } else if (target === 'onenote') {
+            s.onenote.status = status;
+            if (status === 'synced') {
+              s.onenote.lastSyncedAt = result.processedAt || now;
+              s.onenote.lastError = '';
+              s.onenote.pendingCreate = false;
+              if (extId) {
+                s.onenote.pageId = extId;
+                card.onenote = { ...(card.onenote || {}), pageId: extId };
+              }
+              if (typeof result.desktopUri === 'string' && result.desktopUri.trim()) {
+                card.onenote = { ...(card.onenote || {}), desktopUri: result.desktopUri.trim() };
+              }
+              if (typeof result.webUrl === 'string' && result.webUrl.trim()) {
+                card.onenote = { ...(card.onenote || {}), webUrl: result.webUrl.trim() };
+              }
+              if (typeof result.sectionId === 'string' && result.sectionId.trim()) {
+                s.onenote.sectionId = result.sectionId.trim();
+              }
+            } else {
+              s.onenote.lastError = result.error || 'Error al sincronizar con OneNote';
+            }
+          }
+        };
+
+        // 1. Procesar syncAcks explícitos escritos por Power Automate
+        const ackedOpIds = new Set();
+        if (targetState.syncAcks.length > 0) {
+          targetState.syncAcks.forEach(ack => {
+            if (!ack || typeof ack !== 'object') return;
+            const opIdx = targetState.syncOutbox.findIndex(op => op.opId === ack.opId);
+            const matchedOp = opIdx !== -1 ? targetState.syncOutbox[opIdx] : null;
+            const target = ack.target || (matchedOp ? matchedOp.target : '');
+            const action = ack.action || (matchedOp ? matchedOp.action : 'update');
+            const cardId = ack.cardId || (matchedOp ? matchedOp.cardId : '');
+            const status = ack.status === 'error' ? 'error' : 'synced';
+
+            applyResultToCard(target, action, cardId, {
+              status,
+              externalId: ack.externalId || ack.resultExternalId || '',
+              desktopUri: ack.desktopUri || ack.resultDesktopUri || '',
+              webUrl: ack.webUrl || ack.resultWebUrl || '',
+              sectionId: ack.sectionId || '',
+              error: ack.error || ack.lastError || '',
+              processedAt: ack.processedAt || now
+            });
+
+            if (matchedOp) {
+              matchedOp.status = status;
+              matchedOp.updatedAt = ack.processedAt || now;
+              matchedOp.lastError = status === 'error' ? (ack.error || ack.lastError || 'Error en Power Automate') : '';
+              if (ack.externalId || ack.resultExternalId) {
+                matchedOp.externalId = String(ack.externalId || ack.resultExternalId).trim();
+              }
+              if (status === 'synced') {
+                ackedOpIds.add(matchedOp.opId);
+                targetState.syncHistory.unshift({ ...matchedOp });
+                ackedCount++;
+              } else {
+                errorCount++;
+              }
+            } else if (status === 'synced') {
+              ackedCount++;
+            } else {
+              errorCount++;
+            }
+            mutated = true;
+          });
+          targetState.syncAcks = [];
+        }
+
+        // 2. También procesar items en syncOutbox marcados directamente como 'synced' o 'error' por Power Automate
+        const remainingOutbox = [];
+        targetState.syncOutbox.forEach(op => {
+          if (ackedOpIds.has(op.opId)) return;
+          if (op.status === 'synced') {
+            applyResultToCard(op.target, op.action, op.cardId, {
+              status: 'synced',
+              externalId: op.resultExternalId || op.externalId || '',
+              desktopUri: op.resultDesktopUri || '',
+              webUrl: op.resultWebUrl || '',
+              sectionId: op.resultSectionId || '',
+              processedAt: op.processedAt || op.updatedAt || now
+            });
+            targetState.syncHistory.unshift({ ...op });
+            ackedCount++;
+            mutated = true;
+          } else {
+            if (op.status === 'error') {
+              applyResultToCard(op.target, op.action, op.cardId, {
+                status: 'error',
+                error: op.lastError || 'Error reportado por Power Automate',
+                processedAt: op.updatedAt || now
+              });
+            }
+            remainingOutbox.push(op);
+          }
+        });
+
+        targetState.syncOutbox = remainingOutbox;
+        targetState.syncHistory = targetState.syncHistory.slice(0, 50);
+        const pendingCount = targetState.syncOutbox.filter(op => op.status === 'pending').length;
+        targetState.syncMeta = normalizeSyncMeta(targetState.syncMeta, pendingCount);
+
+        return { ackedCount, errorCount, mutated };
+      }
+
+      function enqueueAllLinkedCards() {
+        const cfg = getSyncConfig();
+        if (!cfg.enabled) {
+          showToast('La sincronización bidireccional está desactivada en Configuración.', 'warning');
+          return;
+        }
+        let queued = 0;
+        state.cards.forEach(card => {
+          const res = enqueueSyncForCardChange(null, card, { force: true });
+          if (res.outlookQueued) queued++;
+          if (res.onenoteQueued) queued++;
+        });
+        if (queued === 0) {
+          showToast('No hay tarjetas vinculadas listas para encolar.', 'warning');
+          return;
+        }
+        persistState();
+        renderActiveView();
+        renderBiSyncModal();
+        showToast(`${queued} operación(es) encoladas para Power Automate.`, 'success');
+      }
+
+      // Snippets y generadores de documentación para Power Automate
+      const PA_SNIPPETS = {
+        triggerCondition: `Condición inicial (tras Parse JSON):\n@and(\n  equals(body('Parse_JSON')?['syncMeta']?['lastWriter'], 'nexus'),\n  greater(body('Parse_JSON')?['syncMeta']?['pendingCount'], 0)\n)`,
+        filterPending: `Filter array (From):\nbody('Parse_JSON')?['syncOutbox']\n\nCondition:\n@equals(item()?['status'], 'pending')\n\nClave del Switch (dentro de Apply to each):\n@{concat(items('Apply_to_each')?['target'], ':', items('Apply_to_each')?['action'])}`,
+        switchCases: `• outlook:update → Office 365 Outlook · Update event (V4)\n    Event ID:    items('Apply_to_each')?['externalId']\n    Subject:     items('Apply_to_each')?['payload']?['subject']\n    Start time:  items('Apply_to_each')?['payload']?['startDateTime']\n    End time:    items('Apply_to_each')?['payload']?['endDateTime']\n    Time zone:   items('Apply_to_each')?['payload']?['timeZone']\n    Is all day:  items('Apply_to_each')?['payload']?['isAllDay']\n    Categories:  items('Apply_to_each')?['payload']?['categories']\n\n• outlook:create → Office 365 Outlook · Create event (V4)\n    (mismos campos; devuelve outputs('Create_event_(V4)')?['body/id'] para ACK)\n\n• onenote:create → OneNote (Business) · Create page in a section\n    Section:     items('Apply_to_each')?['payload']?['sectionId']\n    Body:        items('Apply_to_each')?['payload']?['createPageHtml']\n    (devuelve id, links.oneNoteClientUrl.href y links.oneNoteWebUrl.href para ACK)\n\n• onenote:update →\n    [Estándar]   OneNote (Business) · Update page content\n                 Page ID: items('Apply_to_each')?['externalId']\n                 Body:    items('Apply_to_each')?['payload']?['statusHtml']\n    [Graph HTTP] PATCH https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}/content\n                 Body: items('Apply_to_each')?['payload']?['graphPatchCommands']\n                 (renombra el título y reemplaza <div data-id="nexus-meta"> sin duplicados)\n\n• onenote:delete →\n    [Graph HTTP] DELETE https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}\n    [Fallback estándar] Update page content con payload.statusHtml ([Eliminada en NEXUS])`,
+        ackFormat: `Objeto a añadir en el array syncAcks (y fijar syncMeta.lastWriter = "power_automate" y syncMeta.pendingCount = 0):\n{\n  "opId": "@{items('Apply_to_each')?['opId']}",\n  "cardId": "@{items('Apply_to_each')?['cardId']}",\n  "target": "@{items('Apply_to_each')?['target']}",\n  "action": "@{items('Apply_to_each')?['action']}",\n  "status": "synced",\n  "externalId": "@{coalesce(outputs('Create_event_(V4)')?['body/id'], outputs('Create_page_in_a_section')?['body/id'], items('Apply_to_each')?['externalId'])}",\n  "desktopUri": "@{outputs('Create_page_in_a_section')?['body/links/oneNoteClientUrl/href']}",\n  "webUrl": "@{outputs('Create_page_in_a_section')?['body/links/oneNoteWebUrl/href']}",\n  "processedAt": "@{utcNow()}"\n}`
+      };
+
+      function buildPowerAutomateParseJsonSchema() {
+        return {
+          type: 'object',
+          properties: {
+            version: { type: 'string' },
+            syncMeta: {
+              type: 'object',
+              properties: {
+                protocolVersion: { type: 'string' },
+                lastWriter: { type: 'string' },
+                lastWriteAt: { type: 'string' },
+                revision: { type: 'integer' },
+                pendingCount: { type: 'integer' }
+              }
+            },
+            syncConfig: { type: 'object' },
+            syncOutbox: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  opId: { type: 'string' },
+                  target: { type: 'string' },
+                  action: { type: 'string' },
+                  status: { type: 'string' },
+                  cardId: { type: 'string' },
+                  cardTitle: { type: 'string' },
+                  externalId: { type: 'string' },
+                  changedFields: { type: 'array', items: { type: 'string' } },
+                  createdAt: { type: 'string' },
+                  updatedAt: { type: 'string' },
+                  payload: { type: 'object' }
+                }
+              }
+            },
+            syncAcks: { type: 'array' },
+            syncHistory: { type: 'array' },
+            columns: { type: 'array' },
+            columnGroups: { type: 'array' },
+            cards: { type: 'array' },
+            tags: { type: 'array' },
+            archivedCards: { type: 'array' }
+          }
+        };
+      }
+
+      function buildPowerAutomateGuideMarkdown() {
+        return [
+          '# NEXUS — Guía de Sincronización Bidireccional con Power Automate',
+          '',
+          'Esta guía explica cómo configurar el flujo de **Power Automate** (sin licencia Premium ni registro de apps en Entra ID) para que cualquier cambio hecho en **NEXUS** se refleje automáticamente en **Outlook** y **OneNote** sin bucles infinitos.',
+          '',
+          '## Arquitectura anti-bucle',
+          '1. Cuando modificas, creas, reprogramas, completas, archivas o borras una tarjeta en NEXUS, la app encola una operación deduplicada en `syncOutbox` dentro de `onenote-kanban.json` y actualiza `syncMeta`:',
+          '   - `syncMeta.lastWriter = "nexus"`',
+          '   - `syncMeta.pendingCount = <n>`',
+          '2. Power Automate escucha modificaciones en `onenote-kanban.json` con **OneDrive for Business → When a file is modified**.',
+          '3. Si `lastWriter == "nexus"` y `pendingCount > 0`, procesa cada operación pendiente (`outlook:create`, `outlook:update`, `onenote:create`, `onenote:update`, `onenote:delete`).',
+          '4. Al finalizar, Power Automate guarda el resultado en `syncAcks`, cambia `syncMeta.lastWriter = "power_automate"` y `syncMeta.pendingCount = 0`, y guarda el JSON en OneDrive.',
+          '5. NEXUS recarga el JSON automáticamente (al enfocar la pestaña o cada 25 s), vincula los nuevos IDs/enlaces de Outlook y OneNote y marca las tarjetas como sincronizadas.',
+          '',
+          '## Paso 1 — Disparador y condición anti-bucle',
+          '```text',
+          PA_SNIPPETS.triggerCondition,
+          '```',
+          '',
+          '## Paso 2 — Filtrar pendientes y Switch',
+          '```text',
+          PA_SNIPPETS.filterPending,
+          '```',
+          '',
+          '## Paso 3 — Ramas del Switch (Outlook y OneNote)',
+          '```text',
+          PA_SNIPPETS.switchCases,
+          '```',
+          '',
+          '## Paso 4 — Confirmación (ACK) de vuelta a NEXUS',
+          '```json',
+          PA_SNIPPETS.ackFormat,
+          '```',
+          '',
+          '## Nota sobre conectores OneNote estándar vs Microsoft Graph HTTP',
+          '- **Outlook (`create` y `update`)**: 100% soportado con el conector estándar **Office 365 Outlook (V4)**.',
+          '- **OneNote (`create` y actualización de estado)**: 100% soportado con el conector estándar **OneNote (Business)** usando `payload.createPageHtml` y `payload.statusHtml`.',
+          '- **OneNote (renombrar título, reemplazo en el sitio de `data-id="nexus-meta"` y borrado real de página)**: el conector estándar de OneNote en Power Automate no expone acciones nativas de renombrado/borrado; NEXUS incluye `payload.graphPatchCommands` listo para usar si dispones de una acción HTTP contra Microsoft Graph, y `payload.statusHtml` como alternativa estándar.'
+        ].join('\n');
+      }
+
+      async function copyTextToClipboard(text, successMsg = 'Copiado al portapapeles.') {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(successMsg, 'success');
+        } catch (err) {
+          console.error('Error copiando al portapapeles:', err);
+          showToast('No se pudo copiar al portapapeles.', 'error');
+        }
+      }
+
+      function switchBiSyncTab(tab) {
+        biSyncActiveTab = ['outbox', 'config', 'guide'].includes(tab) ? tab : 'outbox';
+        const tabs = [
+          { id: 'outbox', btn: dom.biSyncTabOutboxBtn, panel: dom.biSyncPanelOutbox },
+          { id: 'config', btn: dom.biSyncTabConfigBtn, panel: dom.biSyncPanelConfig },
+          { id: 'guide', btn: dom.biSyncTabGuideBtn, panel: dom.biSyncPanelGuide }
+        ];
+        tabs.forEach(t => {
+          const active = t.id === biSyncActiveTab;
+          if (t.btn) {
+            t.btn.classList.toggle('active', active);
+            t.btn.setAttribute('aria-selected', String(active));
+          }
+          if (t.panel) {
+            t.panel.hidden = !active;
+          }
+        });
+        renderBiSyncModal();
+      }
+
+      function openBiSyncModal(tab = 'outbox') {
+        switchBiSyncTab(tab);
+        if (dom.biSyncModalBackdrop) {
+          dom.biSyncModalBackdrop.classList.add('open');
+        }
+      }
+
+      function closeBiSyncModal() {
+        if (dom.biSyncModalBackdrop) {
+          dom.biSyncModalBackdrop.classList.remove('open');
+        }
+      }
+
+      function renderBiSyncModal() {
+        updateBiSyncIndicators();
+        if (biSyncActiveTab === 'outbox') {
+          renderBiSyncOutboxTab();
+        } else if (biSyncActiveTab === 'config') {
+          renderBiSyncConfigTab();
+        } else {
+          renderBiSyncGuideTab();
+        }
+      }
+
+      function createOutboxItemElement(op, { isHistory = false } = {}) {
+        const item = document.createElement('div');
+        item.className = `bisync-op-item status-${op.status}`;
+
+        const top = document.createElement('div');
+        top.className = 'bisync-op-top';
+
+        const badges = document.createElement('div');
+        badges.className = 'bisync-op-badges';
+
+        const targetPill = document.createElement('span');
+        targetPill.className = `bisync-target-pill target-${op.target}`;
+        targetPill.textContent = op.target === 'outlook' ? 'Outlook' : 'OneNote';
+        badges.appendChild(targetPill);
+
+        const actionLabels = { create: 'Crear', update: 'Actualizar', delete: 'Eliminar' };
+        const actionPill = document.createElement('span');
+        actionPill.className = `bisync-action-pill action-${op.action}`;
+        actionPill.textContent = actionLabels[op.action] || op.action;
+        badges.appendChild(actionPill);
+
+        const statusChip = document.createElement('span');
+        const statusCls = op.status === 'synced' ? 'is-synced' : (op.status === 'error' ? 'is-error' : 'is-pending');
+        const statusLabel = op.status === 'synced' ? 'Sincronizado' : (op.status === 'error' ? 'Error' : 'Pendiente');
+        statusChip.className = `bisync-status-chip ${statusCls}`;
+        statusChip.textContent = statusLabel;
+        badges.appendChild(statusChip);
+
+        top.appendChild(badges);
+
+        if (!isHistory) {
+          const actions = document.createElement('div');
+          actions.className = 'bisync-op-actions';
+
+          if (op.status === 'error') {
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'btn btn-sm';
+            retryBtn.textContent = 'Reintentar';
+            retryBtn.addEventListener('click', () => {
+              op.status = 'pending';
+              op.lastError = '';
+              op.updatedAt = new Date().toISOString();
+              refreshSyncMeta('nexus');
+              persistState();
+              renderActiveView();
+              renderBiSyncModal();
+              showToast('Operación devuelta a estado pendiente.', 'success');
+            });
+            actions.appendChild(retryBtn);
+          }
+
+          const markDoneBtn = document.createElement('button');
+          markDoneBtn.type = 'button';
+          markDoneBtn.className = 'btn btn-sm';
+          markDoneBtn.textContent = 'Marcar hecha';
+          markDoneBtn.title = 'Marcar manualmente como sincronizada y mover al historial';
+          markDoneBtn.addEventListener('click', () => {
+            op.status = 'synced';
+            op.updatedAt = new Date().toISOString();
+            reconcileRemoteSyncAcks(state);
+            persistState();
+            renderActiveView();
+            renderBiSyncModal();
+            showToast('Operación marcada como sincronizada.', 'success');
+          });
+          actions.appendChild(markDoneBtn);
+
+          const discardBtn = document.createElement('button');
+          discardBtn.type = 'button';
+          discardBtn.className = 'btn btn-sm btn-danger';
+          discardBtn.textContent = 'Descartar';
+          discardBtn.addEventListener('click', () => {
+            state.syncOutbox = state.syncOutbox.filter(x => x.opId !== op.opId);
+            const card = state.cards.find(c => c.id === op.cardId) || state.archivedCards.find(c => c.id === op.cardId);
+            if (card && card.sync && card.sync[op.target]) {
+              card.sync[op.target].status = card.sync[op.target].lastSyncedAt ? 'synced' : 'idle';
+              card.sync[op.target].lastError = '';
+            }
+            refreshSyncMeta('nexus');
+            persistState();
+            renderActiveView();
+            renderBiSyncModal();
+            showToast('Operación descartada de la cola.');
+          });
+          actions.appendChild(discardBtn);
+
+          top.appendChild(actions);
+        }
+
+        item.appendChild(top);
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'bisync-op-title';
+        titleEl.textContent = op.cardTitle || (op.payload && (op.payload.subject || op.payload.title)) || op.cardId;
+        item.appendChild(titleEl);
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'bisync-op-meta';
+        const timeStr = op.updatedAt ? new Date(op.updatedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '';
+        const fieldsStr = Array.isArray(op.changedFields) && op.changedFields.length > 0
+          ? `Campos: ${op.changedFields.join(', ')}`
+          : '';
+        const extStr = op.externalId ? `ID externo: ${op.externalId.slice(0, 26)}${op.externalId.length > 26 ? '…' : ''}` : 'Sin ID externo aún';
+        [fieldsStr, extStr, timeStr].filter(Boolean).forEach(part => {
+          const span = document.createElement('span');
+          span.textContent = part;
+          metaEl.appendChild(span);
+        });
+        item.appendChild(metaEl);
+
+        if (op.lastError) {
+          const errEl = document.createElement('div');
+          errEl.className = 'bisync-op-error';
+          errEl.textContent = op.lastError;
+          item.appendChild(errEl);
+        }
+
+        const details = document.createElement('details');
+        details.className = 'bisync-payload-details';
+        const summary = document.createElement('summary');
+        summary.textContent = 'Ver payload JSON para Power Automate';
+        details.appendChild(summary);
+        const pre = document.createElement('pre');
+        pre.className = 'bisync-code-block';
+        pre.textContent = JSON.stringify(op, null, 2);
+        details.appendChild(pre);
+        item.appendChild(details);
+
+        return item;
+      }
+
+      function renderBiSyncOutboxTab() {
+        const outbox = Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
+        const history = Array.isArray(state.syncHistory) ? state.syncHistory : [];
+        const pending = outbox.filter(op => op.status === 'pending');
+        const errors = outbox.filter(op => op.status === 'error');
+
+        if (dom.biSyncMetricPending) dom.biSyncMetricPending.textContent = String(pending.length);
+        if (dom.biSyncMetricError) dom.biSyncMetricError.textContent = String(errors.length);
+        if (dom.biSyncMetricSynced) dom.biSyncMetricSynced.textContent = String(history.length);
+        if (dom.biSyncMetricWriter) dom.biSyncMetricWriter.textContent = (state.syncMeta && state.syncMeta.lastWriter) || 'nexus';
+
+        if (dom.biSyncRetryErrorsBtn) dom.biSyncRetryErrorsBtn.hidden = errors.length === 0;
+        if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !syncState.handle;
+
+        if (dom.biSyncOutboxList) {
+          dom.biSyncOutboxList.innerHTML = '';
+          if (outbox.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'bisync-empty';
+            empty.textContent = 'No hay cambios pendientes en la cola. Cualquier modificación en tarjetas vinculadas a Outlook o OneNote aparecerá aquí automáticamente.';
+            dom.biSyncOutboxList.appendChild(empty);
+          } else {
+            outbox.forEach(op => {
+              dom.biSyncOutboxList.appendChild(createOutboxItemElement(op, { isHistory: false }));
+            });
+          }
+        }
+
+        if (dom.biSyncHistorySummary) {
+          dom.biSyncHistorySummary.textContent = `Historial reciente de sincronizaciones (${history.length})`;
+        }
+        if (dom.biSyncHistoryList) {
+          dom.biSyncHistoryList.innerHTML = '';
+          if (history.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'bisync-empty';
+            empty.textContent = 'Aún no hay confirmaciones (ACK) recibidas desde Power Automate.';
+            dom.biSyncHistoryList.appendChild(empty);
+          } else {
+            history.slice(0, 25).forEach(op => {
+              dom.biSyncHistoryList.appendChild(createOutboxItemElement(op, { isHistory: true }));
+            });
+          }
+        }
+      }
+
+      function renderBiSyncConfigTab() {
+        const cfg = getSyncConfig();
+        if (dom.biSyncCfgEnabled) dom.biSyncCfgEnabled.checked = Boolean(cfg.enabled);
+        if (dom.biSyncCfgTimeZone) dom.biSyncCfgTimeZone.value = cfg.timeZone || detectBrowserTimeZone();
+        if (dom.biSyncCfgDuration) dom.biSyncCfgDuration.value = String(cfg.defaultEventDurationMin || 60);
+
+        if (dom.biSyncCfgOutlookEnabled) dom.biSyncCfgOutlookEnabled.checked = Boolean(cfg.outlook.enabled);
+        if (dom.biSyncCfgOutlookSyncExisting) dom.biSyncCfgOutlookSyncExisting.checked = Boolean(cfg.outlook.syncExisting);
+        if (dom.biSyncCfgOutlookCreateOnTag) dom.biSyncCfgOutlookCreateOnTag.checked = Boolean(cfg.outlook.createOnTag);
+
+        if (dom.biSyncCfgOneNoteEnabled) dom.biSyncCfgOneNoteEnabled.checked = Boolean(cfg.onenote.enabled);
+        if (dom.biSyncCfgOneNoteSyncTitle) dom.biSyncCfgOneNoteSyncTitle.checked = Boolean(cfg.onenote.syncTitle);
+        if (dom.biSyncCfgOneNoteSyncStatus) dom.biSyncCfgOneNoteSyncStatus.checked = Boolean(cfg.onenote.syncStatusBlock);
+        if (dom.biSyncCfgOneNoteAllowCreate) dom.biSyncCfgOneNoteAllowCreate.checked = Boolean(cfg.onenote.allowCreatePage);
+        if (dom.biSyncCfgOneNoteDeleteOnDelete) dom.biSyncCfgOneNoteDeleteOnDelete.checked = Boolean(cfg.onenote.deleteOnCardDelete);
+
+        // Select de sección por defecto
+        if (dom.biSyncCfgDefaultSection) {
+          dom.biSyncCfgDefaultSection.innerHTML = '';
+          const noneOpt = document.createElement('option');
+          noneOpt.value = '';
+          noneOpt.textContent = '— Elegir en cada tarjeta —';
+          dom.biSyncCfgDefaultSection.appendChild(noneOpt);
+          (cfg.onenote.sections || []).forEach(sec => {
+            const opt = document.createElement('option');
+            opt.value = sec.id || sec.name;
+            opt.textContent = sec.notebookName ? `${sec.notebookName} › ${sec.name}` : (sec.name || sec.id);
+            dom.biSyncCfgDefaultSection.appendChild(opt);
+          });
+          dom.biSyncCfgDefaultSection.value = cfg.onenote.defaultSectionId || '';
+        }
+
+        // Lista de secciones
+        if (dom.biSyncSectionsList) {
+          dom.biSyncSectionsList.innerHTML = '';
+          const secs = cfg.onenote.sections || [];
+          if (secs.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'form-hint';
+            empty.textContent = 'No hay secciones guardadas aún. Añade una abajo o pídele a tu flujo de Power Automate que rellene syncConfig.onenote.sections.';
+            dom.biSyncSectionsList.appendChild(empty);
+          } else {
+            secs.forEach((sec, idx) => {
+              const row = document.createElement('div');
+              row.className = 'bisync-section-item';
+
+              const info = document.createElement('div');
+              info.className = 'bisync-section-item-info';
+              const label = document.createElement('strong');
+              label.textContent = sec.notebookName ? `${sec.notebookName} › ${sec.name || '(sin nombre)'}` : (sec.name || sec.id);
+              info.appendChild(label);
+              if (sec.id) {
+                const idEl = document.createElement('span');
+                idEl.className = 'bisync-section-item-id';
+                idEl.textContent = sec.id;
+                idEl.title = sec.id;
+                info.appendChild(idEl);
+              }
+              row.appendChild(info);
+
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'btn btn-sm btn-danger';
+              delBtn.textContent = 'Quitar';
+              delBtn.addEventListener('click', () => {
+                const removed = cfg.onenote.sections.splice(idx, 1)[0];
+                if (removed && cfg.onenote.defaultSectionId === (removed.id || removed.name)) {
+                  cfg.onenote.defaultSectionId = '';
+                }
+                persistState();
+                renderBiSyncConfigTab();
+                showToast('Sección eliminada de la configuración.');
+              });
+              row.appendChild(delBtn);
+
+              dom.biSyncSectionsList.appendChild(row);
+            });
+          }
+        }
+      }
+
+      function renderBiSyncGuideTab() {
+        if (dom.biSyncSnippetTrigger) dom.biSyncSnippetTrigger.textContent = PA_SNIPPETS.triggerCondition;
+        if (dom.biSyncSnippetSwitch) dom.biSyncSnippetSwitch.textContent = PA_SNIPPETS.filterPending;
+        if (dom.biSyncSnippetCases) dom.biSyncSnippetCases.textContent = PA_SNIPPETS.switchCases;
+        if (dom.biSyncSnippetAck) dom.biSyncSnippetAck.textContent = PA_SNIPPETS.ackFormat;
+      }
+
+      function saveBiSyncConfigFromUI() {
+        const cfg = getSyncConfig();
+        cfg.enabled = Boolean(dom.biSyncCfgEnabled && dom.biSyncCfgEnabled.checked);
+        const tz = dom.biSyncCfgTimeZone ? dom.biSyncCfgTimeZone.value.trim() : '';
+        if (tz) cfg.timeZone = tz;
+        const dur = dom.biSyncCfgDuration ? Number(dom.biSyncCfgDuration.value) : 60;
+        if (Number.isFinite(dur) && dur >= 15 && dur <= 480) {
+          cfg.defaultEventDurationMin = Math.round(dur);
+        }
+        cfg.outlook.enabled = Boolean(dom.biSyncCfgOutlookEnabled && dom.biSyncCfgOutlookEnabled.checked);
+        cfg.outlook.syncExisting = Boolean(dom.biSyncCfgOutlookSyncExisting && dom.biSyncCfgOutlookSyncExisting.checked);
+        cfg.outlook.createOnTag = Boolean(dom.biSyncCfgOutlookCreateOnTag && dom.biSyncCfgOutlookCreateOnTag.checked);
+        cfg.onenote.enabled = Boolean(dom.biSyncCfgOneNoteEnabled && dom.biSyncCfgOneNoteEnabled.checked);
+        cfg.onenote.syncTitle = Boolean(dom.biSyncCfgOneNoteSyncTitle && dom.biSyncCfgOneNoteSyncTitle.checked);
+        cfg.onenote.syncStatusBlock = Boolean(dom.biSyncCfgOneNoteSyncStatus && dom.biSyncCfgOneNoteSyncStatus.checked);
+        cfg.onenote.allowCreatePage = Boolean(dom.biSyncCfgOneNoteAllowCreate && dom.biSyncCfgOneNoteAllowCreate.checked);
+        cfg.onenote.deleteOnCardDelete = Boolean(dom.biSyncCfgOneNoteDeleteOnDelete && dom.biSyncCfgOneNoteDeleteOnDelete.checked);
+        if (dom.biSyncCfgDefaultSection) {
+          cfg.onenote.defaultSectionId = dom.biSyncCfgDefaultSection.value.trim();
+        }
+        persistState();
+        updateBiSyncIndicators();
+      }
+
+      /* ========================================================================
          6. Operaciones de datos (Tarjetas, Columnas y Archivo)
          ======================================================================== */
       function reindexColumnCards(colId) {
@@ -7283,9 +9683,9 @@
       function deleteCard(cardId) {
         const idx = state.cards.findIndex(c => c.id === cardId);
         if (idx === -1) return;
-        const colId = state.cards[idx].columnId;
-        state.cards.splice(idx, 1);
-        reindexColumnCards(colId);
+        const [removed] = state.cards.splice(idx, 1);
+        reindexColumnCards(removed.columnId);
+        enqueueSyncForCardDelete(removed);
         persistState();
         renderActiveView();
         showToast('Tarjeta eliminada del tablero.');
@@ -7294,12 +9694,14 @@
       function archiveCard(cardId) {
         const idx = state.cards.findIndex(c => c.id === cardId);
         if (idx === -1) return;
+        const prev = cloneCardForSyncDiff(state.cards[idx]);
         const [card] = state.cards.splice(idx, 1);
         const now = new Date().toISOString();
         card.archivedAt = now;
         card.updatedAt = now;
         state.archivedCards.unshift(card);
         reindexColumnCards(card.columnId);
+        enqueueSyncForCardChange(prev, card, { isArchived: true });
         persistState();
         renderActiveView();
         showToast('Tarjeta enviada al archivo histórico.', 'success');
@@ -7310,9 +9712,11 @@
         if (toArchive.length === 0) return;
         const now = new Date().toISOString();
         toArchive.forEach(c => {
+          const prev = cloneCardForSyncDiff(c);
           c.archivedAt = now;
           c.updatedAt = now;
           state.archivedCards.unshift(c);
+          enqueueSyncForCardChange(prev, c, { isArchived: true });
         });
         state.cards = state.cards.filter(c => c.columnId !== colId);
         persistState();
@@ -7323,6 +9727,7 @@
       function restoreArchivedCard(cardId) {
         const idx = state.archivedCards.findIndex(c => c.id === cardId);
         if (idx === -1) return;
+        const prev = cloneCardForSyncDiff(state.archivedCards[idx]);
         const [card] = state.archivedCards.splice(idx, 1);
         delete card.archivedAt;
         card.updatedAt = new Date().toISOString();
@@ -7339,6 +9744,7 @@
         card.order = targetCount;
         state.cards.push(card);
 
+        enqueueSyncForCardChange(prev, card, { isArchived: false });
         persistState();
         renderActiveView();
         renderArchiveList();
@@ -7348,7 +9754,8 @@
       function deleteArchivedCard(cardId) {
         const idx = state.archivedCards.findIndex(c => c.id === cardId);
         if (idx === -1) return;
-        state.archivedCards.splice(idx, 1);
+        const [removed] = state.archivedCards.splice(idx, 1);
+        enqueueSyncForCardDelete(removed);
         persistState();
         renderArchiveList();
         showToast('Tarjeta eliminada permanentemente.');
@@ -7357,6 +9764,7 @@
       function moveCardToPosition(cardId, targetColId, targetIndex) {
         const card = state.cards.find(c => c.id === cardId);
         if (!card) return;
+        const prev = cloneCardForSyncDiff(card);
         const sourceColId = card.columnId;
 
         const targetCards = state.cards
@@ -7372,6 +9780,7 @@
 
         if (sourceColId !== targetColId) {
           reindexColumnCards(sourceColId);
+          enqueueSyncForCardChange(prev, card);
         }
 
         persistState();
@@ -7420,6 +9829,7 @@
       function rescheduleCard(cardId, newDate, newTime) {
         const card = state.cards.find(c => c.id === cardId);
         if (!card) return;
+        const prev = cloneCardForSyncDiff(card);
         const prevDuration = getCardDurationMinutes(card);
         let changed = false;
         let adjustedForMidnight = false;
@@ -7457,6 +9867,7 @@
         }
         if (!changed) return;
         card.updatedAt = new Date().toISOString();
+        enqueueSyncForCardChange(prev, card);
         persistState();
         renderActiveView();
         if (!card.dueDate) {
@@ -7478,11 +9889,13 @@
         const parsed = parseISOWeekCode(weekCode);
         if (!card || !parsed) return;
         if (card.dueWeek === parsed.code && !card.dueDate && !card.dueTime && !card.dueEndTime) return;
+        const prev = cloneCardForSyncDiff(card);
         card.dueWeek = parsed.code;
         card.dueDate = '';
         card.dueTime = '';
         card.dueEndTime = '';
         card.updatedAt = new Date().toISOString();
+        enqueueSyncForCardChange(prev, card);
         persistState();
         renderActiveView();
         showToast(`Fecha límite semanal asignada: ${formatISOWeekShort(parsed.code)}.`, 'success');
@@ -7617,10 +10030,12 @@
 
         state.cards = state.cards.filter(card => {
           if (!selectedCardIds.has(card.id)) return true;
+          const prev = cloneCardForSyncDiff(card);
           affectedCols.add(card.columnId);
           card.archivedAt = now;
           card.updatedAt = now;
           state.archivedCards.unshift(card);
+          enqueueSyncForCardChange(prev, card, { isArchived: true });
           archivedCount++;
           return false;
         });
@@ -7641,6 +10056,7 @@
         state.cards = state.cards.filter(card => {
           if (!selectedCardIds.has(card.id)) return true;
           affectedCols.add(card.columnId);
+          enqueueSyncForCardDelete(card);
           deletedCount++;
           return false;
         });
@@ -7745,9 +10161,11 @@
           ? state.cards.filter(c => c.columnId === targetColId && !selectedCardIds.has(c.id)).length
           : 0;
         let updatedCount = 0;
+        const syncQueuePairs = [];
 
         state.cards.forEach(card => {
           if (!selectedCardIds.has(card.id)) return;
+          const prev = cloneCardForSyncDiff(card);
 
           if (targetColId && card.columnId !== targetColId) {
             affectedCols.add(card.columnId);
@@ -7799,6 +10217,7 @@
           }
 
           card.updatedAt = now;
+          syncQueuePairs.push({ prev, card });
           updatedCount++;
         });
 
@@ -7807,6 +10226,9 @@
         if (tagsAction === 'add' || tagsAction === 'replace') {
           routedOutlookCount = routeOutlookCardsInState(state).movedCount;
         }
+        syncQueuePairs.forEach(({ prev, card }) => {
+          enqueueSyncForCardChange(prev, card);
+        });
         selectedCardIds.clear();
         persistState();
         closeBulkEditModal();
@@ -8139,6 +10561,23 @@
           dupBadge.textContent = `×${multiGroupCount}`;
           dupBadge.title = `Aparece en ${multiGroupCount} categorías: ${multiGroupTags.join(', ')}`;
           badgeGroup.appendChild(dupBadge);
+        }
+
+        const cardOps = getCardOutboxOps(card.id);
+        if (cardOps.length > 0) {
+          const hasErr = cardOps.some(op => op.status === 'error');
+          const targetsLabel = [...new Set(cardOps.map(op => op.target === 'outlook' ? 'Outlook' : 'OneNote'))].join(' + ');
+          const syncBadge = document.createElement('span');
+          syncBadge.className = `badge ${hasErr ? 'badge-sync-error' : 'badge-sync-pending'}`;
+          syncBadge.textContent = hasErr ? `! ${targetsLabel}` : `↑ ${targetsLabel}`;
+          syncBadge.title = hasErr
+            ? `Error al sincronizar con ${targetsLabel}. Pulsa para abrir la cola de salida.`
+            : `Cambio pendiente de sincronizar con ${targetsLabel} vía Power Automate. Pulsa para ver la cola.`;
+          syncBadge.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openBiSyncModal('outbox');
+          });
+          badgeGroup.appendChild(syncBadge);
         }
 
         topMeta.appendChild(badgeGroup);
@@ -10896,6 +13335,130 @@
         showToast(existed ? `Color de «${rawName}» actualizado.` : `Etiqueta «${rawName}» creada.`, 'success');
       }
 
+      function populateCardOneNoteSectionsSelect(selectedValue = '') {
+        if (!dom.cardOneNoteSectionSelect) return;
+        const cfg = getSyncConfig();
+        const sections = Array.isArray(cfg.onenote && cfg.onenote.sections) ? cfg.onenote.sections : [];
+        dom.cardOneNoteSectionSelect.innerHTML = '';
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        defaultOpt.textContent = sections.length > 0
+          ? '— Selecciona una sección de OneNote —'
+          : '— Sin secciones guardadas (usa opción manual) —';
+        dom.cardOneNoteSectionSelect.appendChild(defaultOpt);
+
+        sections.forEach(sec => {
+          const opt = document.createElement('option');
+          opt.value = sec.id || sec.name;
+          opt.textContent = sec.notebookName ? `${sec.notebookName} › ${sec.name}` : (sec.name || sec.id);
+          dom.cardOneNoteSectionSelect.appendChild(opt);
+        });
+
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = 'Escribir nombre o Section ID manualmente…';
+        dom.cardOneNoteSectionSelect.appendChild(customOpt);
+
+        const targetVal = selectedValue || cfg.onenote.defaultSectionId || '';
+        const matchesKnown = sections.some(s => (s.id || s.name) === targetVal);
+        if (targetVal && matchesKnown) {
+          dom.cardOneNoteSectionSelect.value = targetVal;
+          if (dom.cardOneNoteCustomSectionInput) {
+            dom.cardOneNoteCustomSectionInput.hidden = true;
+            dom.cardOneNoteCustomSectionInput.value = '';
+          }
+        } else if (targetVal) {
+          dom.cardOneNoteSectionSelect.value = '__custom__';
+          if (dom.cardOneNoteCustomSectionInput) {
+            dom.cardOneNoteCustomSectionInput.hidden = false;
+            dom.cardOneNoteCustomSectionInput.value = targetVal;
+          }
+        } else {
+          dom.cardOneNoteSectionSelect.value = sections.length === 0 ? '__custom__' : '';
+          if (dom.cardOneNoteCustomSectionInput) {
+            dom.cardOneNoteCustomSectionInput.hidden = sections.length > 0;
+            dom.cardOneNoteCustomSectionInput.value = '';
+          }
+        }
+      }
+
+      function syncCardModalBiSyncUI() {
+        const cfg = getSyncConfig();
+        const cardId = dom.cardIdInput ? dom.cardIdInput.value.trim() : '';
+        const existingCard = cardId ? state.cards.find(c => c.id === cardId) : null;
+        const dueDate = cardDueMode === 'day' && dom.cardDueDateInput ? dom.cardDueDateInput.value.trim() : '';
+        const outlookEventId = dom.cardOutlookEventIdInput ? dom.cardOutlookEventIdInput.value.trim() : '';
+        const oneNotePageId = dom.cardOneNotePageIdInput ? dom.cardOneNotePageIdInput.value.trim() : '';
+        const hasDesktopOrWeb = Boolean(
+          (dom.desktopUriInput && dom.desktopUriInput.value.trim()) ||
+          (dom.webUrlInput && dom.webUrlInput.value.trim())
+        );
+        const hasExistingOneNote = Boolean(oneNotePageId || hasDesktopOrWeb);
+
+        // Outlook UI
+        if (dom.cardSyncOutlookInput && dom.cardOutlookSyncStatus) {
+          const outChecked = dom.cardSyncOutlookInput.checked;
+          if (!cfg.enabled || !cfg.outlook.enabled) {
+            dom.cardOutlookSyncStatus.className = 'bisync-status-chip';
+            dom.cardOutlookSyncStatus.textContent = 'Sync desactivada';
+          } else if (!outChecked) {
+            dom.cardOutlookSyncStatus.className = 'bisync-status-chip';
+            dom.cardOutlookSyncStatus.textContent = 'No sincronizado';
+          } else if (!dueDate) {
+            dom.cardOutlookSyncStatus.className = 'bisync-status-chip is-warning';
+            dom.cardOutlookSyncStatus.textContent = 'Requiere día concreto';
+          } else if (outlookEventId) {
+            const st = existingCard && existingCard.sync && existingCard.sync.outlook ? existingCard.sync.outlook.status : 'synced';
+            if (st === 'error') {
+              dom.cardOutlookSyncStatus.className = 'bisync-status-chip is-error';
+              dom.cardOutlookSyncStatus.textContent = 'Error · reintentar';
+            } else {
+              dom.cardOutlookSyncStatus.className = 'bisync-status-chip is-synced';
+              dom.cardOutlookSyncStatus.textContent = 'Vinculado · actualizará';
+            }
+          } else {
+            dom.cardOutlookSyncStatus.className = 'bisync-status-chip is-pending';
+            dom.cardOutlookSyncStatus.textContent = 'Creará evento nuevo';
+          }
+        }
+
+        // OneNote UI
+        if (dom.cardSyncOneNoteInput && dom.cardOneNoteSyncStatus && dom.cardSyncOneNoteLabel) {
+          const onChecked = dom.cardSyncOneNoteInput.checked;
+          dom.cardSyncOneNoteLabel.textContent = hasExistingOneNote
+            ? 'Reflejar cambios en la página de OneNote'
+            : 'Crear nueva página en OneNote';
+
+          if (dom.cardOneNoteSectionRow) {
+            dom.cardOneNoteSectionRow.hidden = hasExistingOneNote || !onChecked;
+          }
+          if (dom.cardOneNoteCustomSectionInput && dom.cardOneNoteSectionSelect) {
+            dom.cardOneNoteCustomSectionInput.hidden = dom.cardOneNoteSectionSelect.value !== '__custom__';
+          }
+
+          if (!cfg.enabled || !cfg.onenote.enabled) {
+            dom.cardOneNoteSyncStatus.className = 'bisync-status-chip';
+            dom.cardOneNoteSyncStatus.textContent = 'Sync desactivada';
+          } else if (!onChecked) {
+            dom.cardOneNoteSyncStatus.className = 'bisync-status-chip';
+            dom.cardOneNoteSyncStatus.textContent = hasExistingOneNote ? 'Solo lectura' : 'Sin vincular';
+          } else if (hasExistingOneNote) {
+            const st = existingCard && existingCard.sync && existingCard.sync.onenote ? existingCard.sync.onenote.status : 'synced';
+            if (st === 'error') {
+              dom.cardOneNoteSyncStatus.className = 'bisync-status-chip is-error';
+              dom.cardOneNoteSyncStatus.textContent = 'Error · reintentar';
+            } else {
+              dom.cardOneNoteSyncStatus.className = 'bisync-status-chip is-synced';
+              dom.cardOneNoteSyncStatus.textContent = 'Vinculada · actualizará';
+            }
+          } else {
+            dom.cardOneNoteSyncStatus.className = 'bisync-status-chip is-pending';
+            dom.cardOneNoteSyncStatus.textContent = 'Creará página nueva';
+          }
+        }
+      }
+
       function openCardModal(card = null, defaults = {}) {
         const isEdit = Boolean(card);
         dom.cardModalTitle.textContent = isEdit ? 'Editar tarjeta' : 'Nueva tarjeta';
@@ -10936,12 +13499,39 @@
         dom.webUrlInput.value = isEdit && card.onenote ? (card.onenote.webUrl || '') : '';
         dom.targetTypeInput.value = isEdit && card.onenote && card.onenote.targetType === 'paragraph' ? 'paragraph' : 'page';
 
+        const existingOutId = isEdit ? extractOutlookEventId(card) : '';
+        const existingOnId = isEdit ? extractOneNotePageId(card) : '';
+        if (dom.cardOutlookEventIdInput) dom.cardOutlookEventIdInput.value = existingOutId;
+        if (dom.cardOneNotePageIdInput) dom.cardOneNotePageIdInput.value = existingOnId;
+
+        if (dom.cardSyncOutlookInput) {
+          dom.cardSyncOutlookInput.checked = isEdit
+            ? Boolean((card.sync && card.sync.outlook && card.sync.outlook.enabled) || existingOutId || hasOutlookTag(card))
+            : false;
+        }
+        const hasExistingOneNote = Boolean(
+          existingOnId ||
+          (isEdit && card.onenote && (card.onenote.desktopUri || card.onenote.webUrl))
+        );
+        if (dom.cardSyncOneNoteInput) {
+          dom.cardSyncOneNoteInput.checked = isEdit
+            ? (hasExistingOneNote
+                ? Boolean(!card.sync || !card.sync.onenote || card.sync.onenote.enabled !== false)
+                : Boolean(card.sync && card.sync.onenote && card.sync.onenote.pendingCreate))
+            : false;
+        }
+        const existingSecId = isEdit && card.sync && card.sync.onenote
+          ? (card.sync.onenote.sectionId || card.sync.onenote.sectionName || '')
+          : '';
+        populateCardOneNoteSectionsSelect(existingSecId);
+
         dom.archiveFromModalBtn.hidden = !isEdit;
         dom.deleteFromModalBtn.hidden = !isEdit;
         dom.deleteFromModalBtn.dataset.confirm = '';
         dom.deleteFromModalBtn.textContent = 'Eliminar tarjeta';
 
         setCardDueMode(initialWeek && !initialDate ? 'week' : 'day', { autoConvert: false });
+        syncCardModalBiSyncUI();
         dom.cardModalBackdrop.classList.add('open');
         setTimeout(() => {
           (isEdit ? dom.cardTitleInput : dom.onenotePasteInput).focus();
@@ -11003,6 +13593,15 @@
           }
         }
 
+        const syncOutlookChecked = Boolean(dom.cardSyncOutlookInput && dom.cardSyncOutlookInput.checked);
+        const syncOneNoteChecked = Boolean(dom.cardSyncOneNoteInput && dom.cardSyncOneNoteInput.checked);
+        const manualOutlookEventId = dom.cardOutlookEventIdInput ? dom.cardOutlookEventIdInput.value.trim() : '';
+        const manualOneNotePageId = dom.cardOneNotePageIdInput ? dom.cardOneNotePageIdInput.value.trim() : '';
+
+        if (syncOutlookChecked) {
+          cardModalSelectedTags.add(OUTLOOK_AUTO_TAG);
+        }
+
         const tags = resolveCanonicalTagNames(cardModalSelectedTags);
 
         // Regla automática: tarjetas con etiqueta "outlook" (no completadas) van a Eventos > Agenda
@@ -11018,11 +13617,39 @@
         const desktopUri = dom.desktopUriInput.value.trim();
         const webUrl = dom.webUrlInput.value.trim();
         const targetType = dom.targetTypeInput.value === 'paragraph' ? 'paragraph' : 'page';
+        const hasOneNoteLink = Boolean(manualOneNotePageId || desktopUri || webUrl);
+
+        // Resolver sección destino para creación de página en OneNote
+        let chosenSectionId = '';
+        let chosenSectionName = '';
+        let chosenNotebookName = '';
+        if (syncOneNoteChecked && !hasOneNoteLink) {
+          const cfg = getSyncConfig();
+          const selVal = dom.cardOneNoteSectionSelect ? dom.cardOneNoteSectionSelect.value : '';
+          if (selVal === '__custom__') {
+            const customVal = dom.cardOneNoteCustomSectionInput ? dom.cardOneNoteCustomSectionInput.value.trim() : '';
+            chosenSectionId = customVal;
+            chosenSectionName = customVal;
+          } else if (selVal) {
+            const foundSec = (cfg.onenote.sections || []).find(s => (s.id || s.name) === selVal);
+            chosenSectionId = foundSec ? (foundSec.id || foundSec.name) : selVal;
+            chosenSectionName = foundSec ? foundSec.name : selVal;
+            chosenNotebookName = foundSec ? foundSec.notebookName : '';
+          } else if (cfg.onenote.defaultSectionId) {
+            const foundDef = (cfg.onenote.sections || []).find(s => (s.id || s.name) === cfg.onenote.defaultSectionId);
+            chosenSectionId = foundDef ? (foundDef.id || foundDef.name) : cfg.onenote.defaultSectionId;
+            chosenSectionName = foundDef ? foundDef.name : cfg.onenote.defaultSectionId;
+            chosenNotebookName = foundDef ? foundDef.notebookName : '';
+          }
+        }
+
         const now = new Date().toISOString();
+        let syncResult = { outlookQueued: false, onenoteQueued: false };
 
         if (id) {
           const existing = state.cards.find(c => c.id === id);
           if (existing) {
+            const prev = cloneCardForSyncDiff(existing);
             const oldColId = existing.columnId;
             existing.title = title;
             existing.columnId = columnId;
@@ -11032,17 +13659,53 @@
             existing.dueTime = dueTime;
             existing.dueEndTime = dueEndTime;
             existing.tags = tags;
-            existing.onenote = { desktopUri, webUrl, targetType };
+            existing.onenote = {
+              ...(existing.onenote || {}),
+              desktopUri,
+              webUrl,
+              targetType,
+              ...(manualOneNotePageId ? { pageId: manualOneNotePageId } : {})
+            };
+            const s = ensureCardSyncStruct(existing);
+            s.outlook.enabled = syncOutlookChecked;
+            if (manualOutlookEventId) {
+              s.outlook.eventId = manualOutlookEventId;
+              existing.outlookEventId = manualOutlookEventId;
+            } else if (!syncOutlookChecked) {
+              removePendingOutboxOpsForCard(existing.id, 'outlook');
+            }
+            s.onenote.enabled = syncOneNoteChecked;
+            if (manualOneNotePageId) {
+              s.onenote.pageId = manualOneNotePageId;
+            }
+            if (syncOneNoteChecked && !hasOneNoteLink) {
+              s.onenote.pendingCreate = true;
+              if (chosenSectionId) s.onenote.sectionId = chosenSectionId;
+              if (chosenSectionName) s.onenote.sectionName = chosenSectionName;
+              if (chosenNotebookName) s.onenote.notebookName = chosenNotebookName;
+            } else {
+              s.onenote.pendingCreate = false;
+              if (!syncOneNoteChecked) {
+                removePendingOutboxOpsForCard(existing.id, 'onenote');
+              }
+            }
             existing.updatedAt = now;
             if (oldColId !== columnId) {
               existing.order = state.cards.filter(c => c.columnId === columnId && c.id !== id).length;
               reindexColumnCards(oldColId);
             }
+            syncResult = enqueueSyncForCardChange(prev, existing);
           }
+          const queuedTargets = [
+            syncResult.outlookQueued ? 'Outlook' : '',
+            syncResult.onenoteQueued ? 'OneNote' : ''
+          ].filter(Boolean);
           showToast(
-            autoRoutedOutlook
-              ? 'Tarjeta actualizada y movida a «Eventos › Agenda» (etiqueta outlook).'
-              : 'Tarjeta actualizada.',
+            queuedTargets.length > 0
+              ? `Tarjeta actualizada · cambio encolado para ${queuedTargets.join(' y ')}.`
+              : (autoRoutedOutlook
+                  ? 'Tarjeta actualizada y movida a «Eventos › Agenda» (etiqueta outlook).'
+                  : 'Tarjeta actualizada.'),
             'success'
           );
         } else {
@@ -11057,15 +13720,48 @@
             dueWeek,
             dueTime,
             dueEndTime,
-            onenote: { desktopUri, webUrl, targetType },
+            ...(manualOutlookEventId ? { outlookEventId: manualOutlookEventId } : {}),
+            onenote: {
+              desktopUri,
+              webUrl,
+              targetType,
+              ...(manualOneNotePageId ? { pageId: manualOneNotePageId } : {})
+            },
+            sync: {
+              outlook: {
+                enabled: syncOutlookChecked,
+                eventId: manualOutlookEventId,
+                status: 'idle',
+                lastSyncedAt: '',
+                lastError: ''
+              },
+              onenote: {
+                enabled: syncOneNoteChecked,
+                pageId: manualOneNotePageId,
+                sectionId: chosenSectionId,
+                sectionName: chosenSectionName,
+                notebookName: chosenNotebookName,
+                pendingCreate: Boolean(syncOneNoteChecked && !hasOneNoteLink),
+                status: 'idle',
+                lastSyncedAt: '',
+                lastError: ''
+              }
+            },
             createdAt: now,
             updatedAt: now
           };
           state.cards.push(newCard);
+          syncResult = enqueueSyncForCardChange(null, newCard);
+          const queuedTargets = [
+            syncResult.outlookQueued ? 'Outlook' : '',
+            syncResult.onenoteQueued ? 'OneNote' : ''
+          ].filter(Boolean);
           showToast(
-            autoRoutedOutlook
-              ? 'Tarjeta creada y movida automáticamente a «Eventos › Agenda».'
-              : 'Tarjeta creada.',
+            queuedTargets.length > 0
+              ? `Tarjeta creada · encolada para ${queuedTargets.join(' y ')}.`
+              : (autoRoutedOutlook
+                  ? 'Tarjeta creada y movida automáticamente a «Eventos › Agenda».'
+                  : 'Tarjeta creada.'),
             'success'
           );
         }
@@ -11600,7 +14296,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v3';
+const CACHE_NAME = 'nexus-pwa-v4';
 const APP_SHELL = [
   './',
   './${currentFile}',
@@ -12126,29 +14822,67 @@ self.addEventListener('fetch', (event) => {
         dom.cardForm.addEventListener('submit', saveCardForm);
 
         dom.onenotePasteInput.addEventListener('paste', () => {
-          setTimeout(() => applyOneNoteParse(dom.onenotePasteInput.value), 0);
+          setTimeout(() => {
+            applyOneNoteParse(dom.onenotePasteInput.value);
+            if (dom.cardSyncOneNoteInput && (dom.desktopUriInput.value.trim() || dom.webUrlInput.value.trim())) {
+              dom.cardSyncOneNoteInput.checked = true;
+            }
+            syncCardModalBiSyncUI();
+          }, 0);
         });
         dom.onenotePasteInput.addEventListener('input', () => {
           applyOneNoteParse(dom.onenotePasteInput.value);
+          syncCardModalBiSyncUI();
         });
 
-        [dom.desktopUriInput, dom.webUrlInput, dom.targetTypeInput, dom.cardDueDateInput, dom.cardDueTimeInput, dom.cardDueEndTimeInput].forEach(el => {
-          el.addEventListener('input', updateParseIndicators);
-          el.addEventListener('change', updateParseIndicators);
+        [dom.desktopUriInput, dom.webUrlInput, dom.targetTypeInput, dom.cardDueDateInput, dom.cardDueTimeInput, dom.cardDueEndTimeInput, dom.cardOutlookEventIdInput, dom.cardOneNotePageIdInput].forEach(el => {
+          if (!el) return;
+          el.addEventListener('input', () => {
+            updateParseIndicators();
+            syncCardModalBiSyncUI();
+          });
+          el.addEventListener('change', () => {
+            updateParseIndicators();
+            syncCardModalBiSyncUI();
+          });
         });
         dom.cardDueDateInput.addEventListener('input', syncCardAllDayUI);
         dom.cardDueDateInput.addEventListener('change', syncCardAllDayUI);
         dom.cardAllDayInput.addEventListener('change', handleCardAllDayToggle);
 
+        if (dom.cardSyncOutlookInput) {
+          dom.cardSyncOutlookInput.addEventListener('change', () => {
+            if (dom.cardSyncOutlookInput.checked) {
+              cardModalSelectedTags.add(OUTLOOK_AUTO_TAG);
+              renderTagMultiSelectPicker(dom.cardTagPicker, cardModalSelectedTags, { pickerId: 'card' });
+            }
+            syncCardModalBiSyncUI();
+          });
+        }
+        if (dom.cardSyncOneNoteInput) {
+          dom.cardSyncOneNoteInput.addEventListener('change', syncCardModalBiSyncUI);
+        }
+        if (dom.cardOneNoteSectionSelect) {
+          dom.cardOneNoteSectionSelect.addEventListener('change', syncCardModalBiSyncUI);
+        }
+        if (dom.cardOpenBiSyncBtn) {
+          dom.cardOpenBiSyncBtn.addEventListener('click', () => {
+            openBiSyncModal('config');
+          });
+        }
+
         dom.cardDueModeDayBtn.addEventListener('click', () => {
           setCardDueMode('day', { autoConvert: true });
+          syncCardModalBiSyncUI();
         });
         dom.cardDueModeWeekBtn.addEventListener('click', () => {
           setCardDueMode('week', { autoConvert: true });
+          syncCardModalBiSyncUI();
         });
         const onCardWeekInputChanged = () => {
           updateCardWeekPreview();
           updateParseIndicators();
+          syncCardModalBiSyncUI();
         };
         dom.cardDueWeekInput.addEventListener('input', onCardWeekInputChanged);
         dom.cardDueWeekInput.addEventListener('change', onCardWeekInputChanged);
@@ -12371,6 +15105,158 @@ self.addEventListener('fetch', (event) => {
           if (e.target === dom.helpModalBackdrop) closeHelpModal();
         });
 
+        // Modal Centro de Sincronización Bidireccional
+        if (dom.openBiSyncBtn) {
+          dom.openBiSyncBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            openBiSyncModal('outbox');
+          });
+        }
+        if (dom.closeBiSyncModalBtn) dom.closeBiSyncModalBtn.addEventListener('click', closeBiSyncModal);
+        if (dom.closeBiSyncFooterBtn) dom.closeBiSyncFooterBtn.addEventListener('click', closeBiSyncModal);
+        if (dom.biSyncModalBackdrop) {
+          dom.biSyncModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === dom.biSyncModalBackdrop) closeBiSyncModal();
+          });
+        }
+        [dom.biSyncTabOutboxBtn, dom.biSyncTabConfigBtn, dom.biSyncTabGuideBtn].forEach(btn => {
+          if (!btn) return;
+          btn.addEventListener('click', () => switchBiSyncTab(btn.dataset.bisyncTab));
+        });
+
+        if (dom.biSyncPushAllBtn) {
+          dom.biSyncPushAllBtn.addEventListener('click', enqueueAllLinkedCards);
+        }
+        if (dom.biSyncRetryErrorsBtn) {
+          dom.biSyncRetryErrorsBtn.addEventListener('click', () => {
+            const now = new Date().toISOString();
+            let retried = 0;
+            (state.syncOutbox || []).forEach(op => {
+              if (op.status === 'error') {
+                op.status = 'pending';
+                op.lastError = '';
+                op.updatedAt = now;
+                retried++;
+              }
+            });
+            if (retried > 0) {
+              refreshSyncMeta('nexus');
+              persistState();
+              renderActiveView();
+              renderBiSyncModal();
+              showToast(`${retried} operación(es) marcadas para reintentar.`, 'success');
+            }
+          });
+        }
+        if (dom.biSyncReloadRemoteBtn) {
+          dom.biSyncReloadRemoteBtn.addEventListener('click', () => readFromLinkedFile(true));
+        }
+        if (dom.biSyncCopyOutboxBtn) {
+          dom.biSyncCopyOutboxBtn.addEventListener('click', () => {
+            const payload = {
+              syncMeta: state.syncMeta,
+              syncOutbox: state.syncOutbox || []
+            };
+            copyTextToClipboard(JSON.stringify(payload, null, 2), 'JSON de la cola de salida copiado.');
+          });
+        }
+        if (dom.biSyncClearHistoryBtn) {
+          dom.biSyncClearHistoryBtn.addEventListener('click', () => {
+            if (!state.syncHistory || state.syncHistory.length === 0) {
+              showToast('El historial ya está vacío.');
+              return;
+            }
+            state.syncHistory = [];
+            persistState();
+            renderBiSyncModal();
+            showToast('Historial de sincronización limpiado.');
+          });
+        }
+
+        // Configuración bidireccional (autoguardado inmediato)
+        [
+          dom.biSyncCfgEnabled,
+          dom.biSyncCfgOutlookEnabled,
+          dom.biSyncCfgOutlookSyncExisting,
+          dom.biSyncCfgOutlookCreateOnTag,
+          dom.biSyncCfgOneNoteEnabled,
+          dom.biSyncCfgOneNoteSyncTitle,
+          dom.biSyncCfgOneNoteSyncStatus,
+          dom.biSyncCfgOneNoteAllowCreate,
+          dom.biSyncCfgOneNoteDeleteOnDelete,
+          dom.biSyncCfgDefaultSection
+        ].forEach(el => {
+          if (el) el.addEventListener('change', saveBiSyncConfigFromUI);
+        });
+        [dom.biSyncCfgTimeZone, dom.biSyncCfgDuration].forEach(el => {
+          if (el) el.addEventListener('change', saveBiSyncConfigFromUI);
+        });
+
+        if (dom.biSyncAddSectionBtn) {
+          dom.biSyncAddSectionBtn.addEventListener('click', () => {
+            const notebookName = dom.biSyncSecNotebookInput ? dom.biSyncSecNotebookInput.value.trim() : '';
+            const name = dom.biSyncSecNameInput ? dom.biSyncSecNameInput.value.trim() : '';
+            const id = dom.biSyncSecIdInput ? dom.biSyncSecIdInput.value.trim() : '';
+            if (!name && !id) {
+              showToast('Introduce al menos el nombre o el Section ID de la sección.', 'warning');
+              if (dom.biSyncSecNameInput) dom.biSyncSecNameInput.focus();
+              return;
+            }
+            const cfg = getSyncConfig();
+            if (!Array.isArray(cfg.onenote.sections)) cfg.onenote.sections = [];
+            const key = (id || `${notebookName}::${name}`).toLowerCase();
+            if (cfg.onenote.sections.some(s => (s.id || `${s.notebookName}::${s.name}`).toLowerCase() === key)) {
+              showToast('Esa sección ya está en la lista.', 'warning');
+              return;
+            }
+            cfg.onenote.sections.push({ id, name: name || id, notebookName });
+            if (!cfg.onenote.defaultSectionId) {
+              cfg.onenote.defaultSectionId = id || name;
+            }
+            if (dom.biSyncSecNotebookInput) dom.biSyncSecNotebookInput.value = '';
+            if (dom.biSyncSecNameInput) dom.biSyncSecNameInput.value = '';
+            if (dom.biSyncSecIdInput) dom.biSyncSecIdInput.value = '';
+            persistState();
+            renderBiSyncConfigTab();
+            if (dom.cardModalBackdrop.classList.contains('open')) {
+              populateCardOneNoteSectionsSelect(id || name);
+            }
+            showToast('Sección de OneNote añadida.', 'success');
+          });
+        }
+
+        // Guía Power Automate: copiar snippets y descargar plantillas
+        if (dom.biSyncPanelGuide) {
+          dom.biSyncPanelGuide.querySelectorAll('[data-copy-snippet]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const key = btn.dataset.copySnippet;
+              if (PA_SNIPPETS[key]) {
+                copyTextToClipboard(PA_SNIPPETS[key], 'Fragmento de Power Automate copiado.');
+              }
+            });
+          });
+        }
+        if (dom.biSyncDownloadSchemaBtn) {
+          dom.biSyncDownloadSchemaBtn.addEventListener('click', () => {
+            downloadTextFile(
+              'nexus-power-automate-schema.json',
+              JSON.stringify(buildPowerAutomateParseJsonSchema(), null, 2),
+              'application/json'
+            );
+            showToast('Esquema Parse JSON descargado.', 'success');
+          });
+        }
+        if (dom.biSyncDownloadGuideBtn) {
+          dom.biSyncDownloadGuideBtn.addEventListener('click', () => {
+            downloadTextFile(
+              'POWER_AUTOMATE_SYNC.md',
+              buildPowerAutomateGuideMarkdown(),
+              'text/markdown'
+            );
+            showToast('Guía completa de Power Automate descargada.', 'success');
+          });
+        }
+
         // Atajos de teclado
         document.addEventListener('keydown', (e) => {
           const anyModalOpen =
@@ -12381,11 +15267,16 @@ self.addEventListener('fetch', (event) => {
             dom.tagManagerModalBackdrop.classList.contains('open') ||
             dom.archiveModalBackdrop.classList.contains('open') ||
             dom.pwaModalBackdrop.classList.contains('open') ||
-            dom.helpModalBackdrop.classList.contains('open');
+            dom.helpModalBackdrop.classList.contains('open') ||
+            (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open'));
 
           if (e.key === 'Escape') {
             closeAllFilterDropdowns();
             if (anyModalOpen) {
+              if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
+                closeBiSyncModal();
+                return;
+              }
               if (dom.tagManagerModalBackdrop.classList.contains('open')) {
                 closeTagManagerModal();
                 return;
@@ -12428,6 +15319,7 @@ self.addEventListener('fetch', (event) => {
         }
         loadViewPrefs();
         updateArchiveCounter();
+        updateBiSyncIndicators();
         bindEvents();
         renderActiveView();
         initSyncOnStartup();
