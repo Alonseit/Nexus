@@ -1,0 +1,743 @@
+<#
+.SYNOPSIS
+  Puente local Windows para NEXUS <-> OneNote Desktop (API COM nativa).
+
+.DESCRIPTION
+  1. Exporta el arbol real de OneNote Desktop (Blocs -> Grupos de secciones -> Secciones -> Paginas
+     con su orden y nivel de indentado 1..3) dentro de `onenote-kanban.json` (`syncConfig.onenote.tree`).
+  2. Procesa operaciones `onenote` pendientes en `syncOutbox`:
+     - `onenote:create`: crea la pagina en la seccion elegida, la coloca justo debajo de la nota
+       seleccionada (`insertAfterPageId`) con el nivel de indentado exacto (`same` o `child`, niveles 1..3),
+       escribe el titulo y bloque de metadatos de NEXUS, y devuelve `desktopUri` y `webUrl` en `syncAcks`.
+     - `onenote:update`: actualiza el titulo y el bloque de estado NEXUS in-place.
+     - `onenote:delete`: mueve la pagina a la Papelera del bloc en OneNote Desktop.
+  3. Respeta las operaciones de `outlook` en `syncOutbox` para que Power Automate Cloud siga
+     sincronizando Outlook sin conflictos ni bucles.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TuUsuario\OneDrive\NEXUS\onenote-kanban.json"
+#>
+
+[CmdletBinding()]
+param(
+  [string]$JsonPath = "",
+  [int]$PollSeconds = 3,
+  [int]$TreeRefreshSeconds = 60,
+  [switch]$Once
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+# Codificacion UTF-8 sin BOM para evitar problemas con JSON / OneDrive / Power Automate
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+
+function Write-Log {
+  param([string]$Message, [string]$Level = "INFO")
+  $ts = (Get-Date).ToString("HH:mm:ss")
+  $color = switch ($Level) {
+    "OK"    { "Green" }
+    "WARN"  { "Yellow" }
+    "ERROR" { "Red" }
+    default { "Cyan" }
+  }
+  Write-Host "[$ts] [$Level] $Message" -ForegroundColor $color
+}
+
+function Find-NexusJsonFile {
+  param([string]$ExplicitPath)
+  if ($ExplicitPath -and (Test-Path -LiteralPath $ExplicitPath)) {
+    return (Resolve-Path -LiteralPath $ExplicitPath).Path
+  }
+
+  $candidates = New-Object System.Collections.Generic.List[string]
+  foreach ($root in @($env:OneDriveCommercial, $env:OneDrive, $env:OneDriveConsumer, (Join-Path $env:USERPROFILE "OneDrive"))) {
+    if ($root -and (Test-Path -LiteralPath $root)) {
+      $candidates.Add($root)
+    }
+  }
+
+  foreach ($root in ($candidates | Select-Object -Unique)) {
+    $found = Get-ChildItem -LiteralPath $root -Filter "onenote-kanban.json" -Recurse -Depth 4 -ErrorAction SilentlyContinue |
+      Sort-Object LastWriteTime -Descending |
+      Select-Object -First 1
+    if ($found) { return $found.FullName }
+  }
+
+  throw "No se encontro 'onenote-kanban.json'. Ejecuta el script con -JsonPath `"C:\ruta\a\onenote-kanban.json`""
+}
+
+function Read-NexusJson {
+  param([string]$Path)
+  $raw = [System.IO.File]::ReadAllText($Path, $Utf8NoBom)
+  if (-not $raw) { return $null }
+  $clean = $raw.TrimStart([char]0xFEFF).Trim()
+  if (-not $clean) { return $null }
+  try {
+    return ($clean | ConvertFrom-Json)
+  } catch {
+    # Recuperacion defensiva ante bytes sobrantes al final
+    $startIdx = $clean.IndexOf('{')
+    if ($startIdx -lt 0) { throw }
+    $depth = 0; $inStr = $false; $esc = $false; $endIdx = -1
+    for ($i = $startIdx; $i -lt $clean.Length; $i++) {
+      $ch = $clean[$i]
+      if ($inStr) {
+        if ($esc) { $esc = $false }
+        elseif ($ch -eq '\') { $esc = $true }
+        elseif ($ch -eq '"') { $inStr = $false }
+      } else {
+        if ($ch -eq '"') { $inStr = $true }
+        elseif ($ch -eq '{') { $depth++ }
+        elseif ($ch -eq '}') {
+          $depth--
+          if ($depth -eq 0) { $endIdx = $i; break }
+        }
+      }
+    }
+    if ($endIdx -gt $startIdx) {
+      return ($clean.Substring($startIdx, $endIdx - $startIdx + 1) | ConvertFrom-Json)
+    }
+    throw
+  }
+}
+
+function Write-NexusJson {
+  param([string]$Path, [object]$Data)
+  $jsonText = $Data | ConvertTo-Json -Depth 32
+  [System.IO.File]::WriteAllText($Path, $jsonText, $Utf8NoBom)
+}
+
+function Get-Prop {
+  param([object]$Obj, [string]$Name, $DefaultValue = $null)
+  if ($null -eq $Obj) { return $DefaultValue }
+  if ($Obj -is [System.Collections.IDictionary]) {
+    if ($Obj.Contains($Name)) { return $Obj[$Name] }
+    return $DefaultValue
+  }
+  $p = $Obj.PSObject.Properties[$Name]
+  if ($null -ne $p) { return $p.Value }
+  return $DefaultValue
+}
+
+function Set-Prop {
+  param([object]$Obj, [string]$Name, $Value)
+  if ($null -eq $Obj.PSObject.Properties[$Name]) {
+    $Obj | Add-Member -MemberType NoteProperty -Name $Name -Value $Value
+  } else {
+    $Obj.$Name = $Value
+  }
+}
+
+function Ensure-Prop {
+  param([object]$Obj, [string]$Name, $DefaultValue)
+  if ($null -eq $Obj.PSObject.Properties[$Name]) {
+    $Obj | Add-Member -MemberType NoteProperty -Name $Name -Value $DefaultValue
+  }
+  return $Obj.$Name
+}
+
+function Get-OneNoteCom {
+  try {
+    return (New-Object -ComObject OneNote.Application)
+  } catch {
+    throw "No se pudo conectar con OneNote Desktop (COM OneNote.Application). Asegurate de tener OneNote de escritorio (Office/Microsoft 365) instalado y abierto en Windows."
+  }
+}
+
+function Is-RecycleNode {
+  param([System.Xml.XmlElement]$Node)
+  if (-not $Node) { return $true }
+  $rb1 = $Node.GetAttribute("isRecycleBin")
+  $rb2 = $Node.GetAttribute("isInRecycleBin")
+  return ($rb1 -eq "true" -or $rb2 -eq "true")
+}
+
+function Parse-SectionNode {
+  param(
+    [System.Xml.XmlElement]$SecNode,
+    [string]$NotebookName,
+    [string]$GroupPath,
+    [System.Collections.Generic.List[object]]$FlatSections
+  )
+  $secId = $SecNode.GetAttribute("ID")
+  $secName = $SecNode.GetAttribute("name")
+  $pages = New-Object System.Collections.Generic.List[object]
+
+  foreach ($child in $SecNode.ChildNodes) {
+    if ($child.LocalName -ne "Page") { continue }
+    if (Is-RecycleNode $child) { continue }
+    $lvlRaw = $child.GetAttribute("pageLevel")
+    $lvl = 1
+    if ($lvlRaw -and [int]::TryParse($lvlRaw, [ref]$lvl)) {
+      if ($lvl -lt 1) { $lvl = 1 }
+      if ($lvl -gt 3) { $lvl = 3 }
+    }
+    $pages.Add([ordered]@{
+      id       = $child.GetAttribute("ID")
+      title    = $child.GetAttribute("name")
+      level    = $lvl
+      dateTime = $child.GetAttribute("dateTime")
+    })
+  }
+
+  $FlatSections.Add([ordered]@{
+    id           = $secId
+    name         = $secName
+    notebookName = $NotebookName
+    groupPath    = $GroupPath
+  })
+
+  return [ordered]@{
+    id           = $secId
+    name         = $secName
+    notebookName = $NotebookName
+    groupPath    = $GroupPath
+    pages        = @($pages)
+  }
+}
+
+function Parse-SectionGroupNode {
+  param(
+    [System.Xml.XmlElement]$SgNode,
+    [string]$NotebookName,
+    [string]$ParentPath,
+    [System.Collections.Generic.List[object]]$FlatSections
+  )
+  $sgName = $SgNode.GetAttribute("name")
+  $currentPath = if ($ParentPath) { "$ParentPath / $sgName" } else { $sgName }
+  $childGroups = New-Object System.Collections.Generic.List[object]
+  $childSections = New-Object System.Collections.Generic.List[object]
+
+  foreach ($child in $SgNode.ChildNodes) {
+    if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+    if (Is-RecycleNode $child) { continue }
+    if ($child.LocalName -eq "SectionGroup") {
+      $childGroups.Add((Parse-SectionGroupNode -SgNode $child -NotebookName $NotebookName -ParentPath $currentPath -FlatSections $FlatSections))
+    } elseif ($child.LocalName -eq "Section") {
+      $childSections.Add((Parse-SectionNode -SecNode $child -NotebookName $NotebookName -GroupPath $currentPath -FlatSections $FlatSections))
+    }
+  }
+
+  return [ordered]@{
+    id            = $SgNode.GetAttribute("ID")
+    name          = $sgName
+    path          = $currentPath
+    sectionGroups = @($childGroups)
+    sections      = @($childSections)
+  }
+}
+
+function Export-OneNoteTree {
+  param($OneNote)
+  # HierarchyScope::hsPages = 4
+  $xmlStr = ""
+  $OneNote.GetHierarchy("", 4, [ref]$xmlStr)
+  [xml]$doc = $xmlStr
+
+  $notebooks = New-Object System.Collections.Generic.List[object]
+  $flatSections = New-Object System.Collections.Generic.List[object]
+
+  foreach ($nb in $doc.DocumentElement.ChildNodes) {
+    if ($nb.NodeType -ne [System.Xml.XmlNodeType]::Element -or $nb.LocalName -ne "Notebook") { continue }
+    if (Is-RecycleNode $nb) { continue }
+    $nbName = $nb.GetAttribute("name")
+    $nbGroups = New-Object System.Collections.Generic.List[object]
+    $nbSections = New-Object System.Collections.Generic.List[object]
+
+    foreach ($child in $nb.ChildNodes) {
+      if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+      if (Is-RecycleNode $child) { continue }
+      if ($child.LocalName -eq "SectionGroup") {
+        $nbGroups.Add((Parse-SectionGroupNode -SgNode $child -NotebookName $nbName -ParentPath "" -FlatSections $flatSections))
+      } elseif ($child.LocalName -eq "Section") {
+        $nbSections.Add((Parse-SectionNode -SecNode $child -NotebookName $nbName -GroupPath "" -FlatSections $flatSections))
+      }
+    }
+
+    $notebooks.Add([ordered]@{
+      id            = $nb.GetAttribute("ID")
+      name          = $nbName
+      sectionGroups = @($nbGroups)
+      sections      = @($nbSections)
+    })
+  }
+
+  $treeObj = [ordered]@{
+    updatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    source    = "onenote_desktop_com"
+    notebooks = @($notebooks)
+  }
+  return @{
+    tree     = $treeObj
+    sections = @($flatSections)
+  }
+}
+
+function Resolve-TargetSectionId {
+  param($OneNote, [object]$Payload, [array]$FlatSections)
+  $secId = [string](Get-Prop $Payload "sectionId" "")
+  if ($secId -and ($FlatSections | Where-Object { $_.id -eq $secId })) {
+    return $secId
+  }
+  $secName = [string](Get-Prop $Payload "sectionName" "")
+  $nbName = [string](Get-Prop $Payload "notebookName" "")
+  $gpPath = [string](Get-Prop $Payload "sectionGroupPath" "")
+
+  if ($secName) {
+    $match = $FlatSections | Where-Object {
+      $_.name -eq $secName -and
+      (-not $nbName -or $_.notebookName -eq $nbName) -and
+      (-not $gpPath -or $_.groupPath -eq $gpPath)
+    } | Select-Object -First 1
+    if ($match) { return $match.id }
+
+    $matchAny = $FlatSections | Where-Object { $_.name -eq $secName } | Select-Object -First 1
+    if ($matchAny) { return $matchAny.id }
+  }
+
+  if ($secId) { return $secId }
+  throw "No se encontro la seccion destino en OneNote Desktop (sectionId='$secId', sectionName='$secName')."
+}
+
+function Escape-XmlCData {
+  param([string]$Text)
+  if ($null -eq $Text) { return "" }
+  return $Text.Replace("]]>", "]]]]><![CDATA[>")
+}
+
+function Build-NexusStatusLines {
+  param([object]$Op)
+  $p = Get-Prop $Op "payload" $null
+  $title = [string](Get-Prop $p "title" "")
+  if (-not $title) { $title = [string](Get-Prop $Op "cardTitle" "Sin titulo") }
+  $col = [string](Get-Prop $p "columnTitle" "")
+  if (-not $col) { $col = "Tablero" }
+  $prio = [string](Get-Prop $p "priorityLabel" "")
+  if (-not $prio) { $prio = "Media" }
+  $due = [string](Get-Prop $p "dueLabel" "")
+  if (-not $due) { $due = "Sin fecha" }
+  $rawTags = Get-Prop $p "tags" $null
+  $tagArr = if ($null -ne $rawTags) { @($rawTags | Where-Object { $_ }) } else { @() }
+  $tags = if ($tagArr.Count -gt 0) { ($tagArr -join ", ") } else { "Sin etiquetas" }
+  $isArch = [bool](Get-Prop $p "isArchived" $false)
+  $isDone = [bool](Get-Prop $p "isDone" $false)
+  $statusTxt = if ($isArch) { "Archivada" } elseif ($isDone) { "Completada" } else { $col }
+  $stamp = (Get-Date).ToString("dd/MM/yyyy HH:mm")
+  $cardIdStr = [string](Get-Prop $Op "cardId" "")
+  return @(
+    "<b>NEXUS · Tarea:</b> $([System.Security.SecurityElement]::Escape($title))",
+    "<b>Estado:</b> $([System.Security.SecurityElement]::Escape($statusTxt)) | <b>Columna:</b> $([System.Security.SecurityElement]::Escape($col)) | <b>Prioridad:</b> $([System.Security.SecurityElement]::Escape($prio))",
+    "<b>Fecha limite:</b> $([System.Security.SecurityElement]::Escape($due)) | <b>Etiquetas:</b> $([System.Security.SecurityElement]::Escape($tags))",
+    "<span style='color:#64748b;font-size:9pt'>Actualizado desde NEXUS ($stamp) · ID: $([System.Security.SecurityElement]::Escape($cardIdStr))</span>"
+  )
+}
+
+function Update-PageTitleAndMeta {
+  param($OneNote, [string]$PageId, [object]$Op, [bool]$UpdateTitle = $true)
+  $pageXml = ""
+  $OneNote.GetPageContent($PageId, [ref]$pageXml, 0)
+  [xml]$pageDoc = $pageXml
+  $nsUri = $pageDoc.DocumentElement.NamespaceURI
+  $nsm = New-Object System.Xml.XmlNamespaceManager($pageDoc.NameTable)
+  $nsm.AddNamespace("one", $nsUri)
+
+  $payload = Get-Prop $Op "payload" $null
+  $action = [string](Get-Prop $Op "action" "")
+  $cardIdStr = [string](Get-Prop $Op "cardId" "")
+
+  # 1. Actualizar titulo nativo
+  $titleText = [string](Get-Prop $payload "title" "")
+  if (-not $titleText) { $titleText = [string](Get-Prop $Op "cardTitle" "") }
+  if ($UpdateTitle -and $titleText) {
+    $titleNode = $pageDoc.SelectSingleNode("//one:Title", $nsm)
+    if (-not $titleNode) {
+      $titleNode = $pageDoc.CreateElement("one", "Title", $nsUri)
+      $oe = $pageDoc.CreateElement("one", "OE", $nsUri)
+      $t = $pageDoc.CreateElement("one", "T", $nsUri)
+      [void]$t.AppendChild($pageDoc.CreateCDataSection((Escape-XmlCData $titleText)))
+      [void]$oe.AppendChild($t)
+      [void]$titleNode.AppendChild($oe)
+      [void]$pageDoc.DocumentElement.AppendChild($titleNode)
+    } else {
+      $tNode = $titleNode.SelectSingleNode(".//one:T", $nsm)
+      if ($tNode) {
+        $tNode.RemoveAll()
+        [void]$tNode.AppendChild($pageDoc.CreateCDataSection((Escape-XmlCData $titleText)))
+      } else {
+        $oe = $pageDoc.CreateElement("one", "OE", $nsUri)
+        $t = $pageDoc.CreateElement("one", "T", $nsUri)
+        [void]$t.AppendChild($pageDoc.CreateCDataSection((Escape-XmlCData $titleText)))
+        [void]$oe.AppendChild($t)
+        [void]$titleNode.AppendChild($oe)
+      }
+    }
+  }
+
+  # 2. Actualizar o insertar bloque de estado NEXUS (in-place por ID de tarjeta)
+  $syncStatusRaw = Get-Prop $payload "syncStatusBlock" $true
+  $syncStatus = [bool]$syncStatusRaw
+  if ($syncStatus -or $action -eq "create") {
+    $lines = Build-NexusStatusLines -Op $Op
+    $cardMarker = "ID: $cardIdStr"
+    $targetOutline = $null
+    $outlines = $pageDoc.SelectNodes("//one:Outline", $nsm)
+    foreach ($ol in $outlines) {
+      if ($ol.InnerText -like "*NEXUS · Tarea:*" -or ($cardIdStr -and $ol.InnerText -like "*$cardMarker*")) {
+        $targetOutline = $ol
+        break
+      }
+    }
+
+    if ($targetOutline) {
+      $oeChildren = $targetOutline.SelectSingleNode("one:OEChildren", $nsm)
+      if ($oeChildren) {
+        $oeChildren.RemoveAll()
+        foreach ($ln in $lines) {
+          $oe = $pageDoc.CreateElement("one", "OE", $nsUri)
+          $t = $pageDoc.CreateElement("one", "T", $nsUri)
+          [void]$t.AppendChild($pageDoc.CreateCDataSection((Escape-XmlCData $ln)))
+          [void]$oe.AppendChild($t)
+          [void]$oeChildren.AppendChild($oe)
+        }
+      }
+    } else {
+      $newOutline = $pageDoc.CreateElement("one", "Outline", $nsUri)
+      $oeChildren = $pageDoc.CreateElement("one", "OEChildren", $nsUri)
+      foreach ($ln in $lines) {
+        $oe = $pageDoc.CreateElement("one", "OE", $nsUri)
+        $t = $pageDoc.CreateElement("one", "T", $nsUri)
+        [void]$t.AppendChild($pageDoc.CreateCDataSection((Escape-XmlCData $ln)))
+        [void]$oe.AppendChild($t)
+        [void]$oeChildren.AppendChild($oe)
+      }
+      [void]$newOutline.AppendChild($oeChildren)
+      [void]$pageDoc.DocumentElement.AppendChild($newOutline)
+    }
+  }
+
+  $OneNote.UpdatePageContent($pageDoc.OuterXml)
+}
+
+function Invoke-OneNoteCreate {
+  param($OneNote, [object]$Op, [array]$FlatSections)
+  $payload = Get-Prop $Op "payload" $null
+  $sectionId = Resolve-TargetSectionId -OneNote $OneNote -Payload $payload -FlatSections $FlatSections
+
+  # 1. Crear pagina nueva en la seccion destino
+  $newPageId = ""
+  $OneNote.CreateNewPage($sectionId, [ref]$newPageId, 0)
+
+  # 2. Posicionar bajo la nota elegida y aplicar nivel de indentado exacto via UpdateHierarchy
+  $insertAfterId = [string](Get-Prop $payload "insertAfterPageId" "")
+  $insertAfterTitle = [string](Get-Prop $payload "insertAfterPageTitle" "")
+  $indentMode = if ([string](Get-Prop $payload "indentMode" "same") -eq "child") { "child" } else { "same" }
+  $requestedLevel = 1
+  $reqLvlRaw = Get-Prop $payload "targetPageLevel" $null
+  if ($null -ne $reqLvlRaw -and [int]::TryParse([string]$reqLvlRaw, [ref]$requestedLevel)) {
+    if ($requestedLevel -lt 1) { $requestedLevel = 1 }
+    if ($requestedLevel -gt 3) { $requestedLevel = 3 }
+  }
+
+  if ($insertAfterId -or $insertAfterTitle -or $requestedLevel -gt 1) {
+    $secXml = ""
+    $OneNote.GetHierarchy($sectionId, 4, [ref]$secXml)
+    [xml]$secDoc = $secXml
+    $nsUri = $secDoc.DocumentElement.NamespaceURI
+    $nsm = New-Object System.Xml.XmlNamespaceManager($secDoc.NameTable)
+    $nsm.AddNamespace("one", $nsUri)
+
+    $sectionNode = $secDoc.SelectSingleNode("//one:Section[@ID='$sectionId']", $nsm)
+    if (-not $sectionNode) { $sectionNode = $secDoc.DocumentElement }
+
+    $pageNodes = @($sectionNode.ChildNodes | Where-Object { $_.NodeType -eq [System.Xml.XmlNodeType]::Element -and $_.LocalName -eq "Page" })
+    $newPageNode = $pageNodes | Where-Object { $_.GetAttribute("ID") -eq $newPageId } | Select-Object -First 1
+
+    if ($newPageNode) {
+      $refNode = $null
+      if ($insertAfterId) {
+        $refNode = $pageNodes | Where-Object { $_.GetAttribute("ID") -eq $insertAfterId } | Select-Object -First 1
+      }
+      if (-not $refNode -and $insertAfterTitle) {
+        $refNode = $pageNodes | Where-Object { $_.GetAttribute("name") -eq $insertAfterTitle } | Select-Object -First 1
+      }
+
+      if ($refNode) {
+        $refLevel = 1
+        [void][int]::TryParse($refNode.GetAttribute("pageLevel"), [ref]$refLevel)
+        if ($refLevel -lt 1) { $refLevel = 1 }
+
+        $finalLevel = if ($indentMode -eq "child") { [Math]::Min(3, $refLevel + 1) } else { $refLevel }
+        $anchorNode = $refNode
+
+        # Si es mismo nivel (hermana), saltar subpaginas existentes de la nota de referencia para no adoptarlas
+        if ($indentMode -eq "same") {
+          $cursor = $refNode.NextSibling
+          while ($cursor) {
+            if ($cursor.NodeType -eq [System.Xml.XmlNodeType]::Element -and $cursor.LocalName -eq "Page" -and $cursor.GetAttribute("ID") -ne $newPageId) {
+              $curLvl = 1
+              [void][int]::TryParse($cursor.GetAttribute("pageLevel"), [ref]$curLvl)
+              if ($curLvl -gt $refLevel) {
+                $anchorNode = $cursor
+                $cursor = $cursor.NextSibling
+                continue
+              }
+            }
+            break
+          }
+        }
+
+        [void]$sectionNode.InsertAfter($newPageNode, $anchorNode)
+        $newPageNode.SetAttribute("pageLevel", [string]$finalLevel)
+        $OneNote.UpdateHierarchy($secDoc.OuterXml)
+      } elseif ($requestedLevel -gt 1) {
+        $newPageNode.SetAttribute("pageLevel", [string]$requestedLevel)
+        $OneNote.UpdateHierarchy($secDoc.OuterXml)
+      }
+    }
+  }
+
+  # 3. Escribir titulo y bloque de metadatos NEXUS
+  Update-PageTitleAndMeta -OneNote $OneNote -PageId $newPageId -Op $Op -UpdateTitle $true
+
+  # 4. Obtener enlaces Desktop y Web reales
+  $desktopUri = ""
+  try { $OneNote.GetHyperLinkToObject($newPageId, "", [ref]$desktopUri) } catch {}
+  $webUrl = ""
+  try { $OneNote.GetWebHyperlinktoObject($newPageId, "", [ref]$webUrl) } catch {}
+
+  return [ordered]@{
+    opId        = [string](Get-Prop $Op "opId" "")
+    cardId      = [string](Get-Prop $Op "cardId" "")
+    target      = "onenote"
+    action      = "create"
+    status      = "synced"
+    externalId  = $newPageId
+    desktopUri  = $desktopUri
+    webUrl      = $webUrl
+    sectionId   = $sectionId
+    processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+}
+
+function Resolve-ExistingPageComId {
+  param($OneNote, [object]$Op)
+  $extId = [string](Get-Prop $Op "externalId" "")
+  # Los IDs COM nativos tienen formato "{GUID}{...}"
+  if ($extId -and $extId.StartsWith("{")) {
+    return $extId
+  }
+  # Si la tarjeta viene de Graph/Power Automate, buscar por desktopPageGuid en la jerarquia
+  $payload = Get-Prop $Op "payload" $null
+  $rawGuid = [string](Get-Prop $payload "desktopPageGuid" "")
+  $guid = if ($rawGuid) { $rawGuid.Trim('{}').ToLowerInvariant() } else { "" }
+  $xmlStr = ""
+  $OneNote.GetHierarchy("", 4, [ref]$xmlStr)
+  [xml]$doc = $xmlStr
+  $nsm = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
+  $nsm.AddNamespace("one", $doc.DocumentElement.NamespaceURI)
+  $pages = $doc.SelectNodes("//one:Page", $nsm)
+  if ($guid) {
+    foreach ($pg in $pages) {
+      if (Is-RecycleNode $pg) { continue }
+      $id = $pg.GetAttribute("ID")
+      if ($id -and $id.ToLowerInvariant().Contains($guid)) {
+        return $id
+      }
+    }
+  }
+  return ""
+}
+
+function Invoke-OneNoteUpdate {
+  param($OneNote, [object]$Op)
+  $comPageId = Resolve-ExistingPageComId -OneNote $OneNote -Op $Op
+  if (-not $comPageId) {
+    throw "No se encontro la pagina en OneNote Desktop (externalId='$(Get-Prop $Op 'externalId' '')')."
+  }
+  $payload = Get-Prop $Op "payload" $null
+  $updTitle = [bool](Get-Prop $payload "syncTitle" $true)
+  Update-PageTitleAndMeta -OneNote $OneNote -PageId $comPageId -Op $Op -UpdateTitle $updTitle
+  return [ordered]@{
+    opId        = [string](Get-Prop $Op "opId" "")
+    cardId      = [string](Get-Prop $Op "cardId" "")
+    target      = "onenote"
+    action      = "update"
+    status      = "synced"
+    externalId  = $comPageId
+    processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+}
+
+function Invoke-OneNoteDelete {
+  param($OneNote, [object]$Op)
+  $comPageId = Resolve-ExistingPageComId -OneNote $OneNote -Op $Op
+  if (-not $comPageId) {
+    throw "No se encontro la pagina a borrar en OneNote Desktop (externalId='$(Get-Prop $Op 'externalId' '')')."
+  }
+  # Mover a la Papelera del bloc (deletePermanently = $false)
+  $OneNote.DeleteHierarchy($comPageId, [DateTime]::MinValue, $false)
+  return [ordered]@{
+    opId        = [string](Get-Prop $Op "opId" "")
+    cardId      = [string](Get-Prop $Op "cardId" "")
+    target      = "onenote"
+    action      = "delete"
+    status      = "synced"
+    externalId  = $comPageId
+    processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+}
+
+function Sync-Cycle {
+  param(
+    [string]$ResolvedJsonPath,
+    $OneNote,
+    [ref]$LastTreeExportAt,
+    [ref]$LastRefreshToken,
+    [int]$TreeIntervalSec,
+    [bool]$ForceTree = $false
+  )
+
+  $data = Read-NexusJson -Path $ResolvedJsonPath
+  if (-not $data) { return }
+
+  $syncConfig = Ensure-Prop -Obj $data -Name "syncConfig" -DefaultValue ([pscustomobject]@{})
+  $onCfg = Ensure-Prop -Obj $syncConfig -Name "onenote" -DefaultValue ([pscustomobject]@{})
+  $rawOutbox = Get-Prop $data "syncOutbox" $null
+  $outbox = if ($null -ne $rawOutbox) { @($rawOutbox) } else { @() }
+
+  $pendingOneNote = @($outbox | Where-Object { (Get-Prop $_ "target" "") -eq "onenote" -and (Get-Prop $_ "status" "") -eq "pending" })
+  $reqToken = [string](Get-Prop $onCfg "treeRefreshRequestedAt" "")
+  $refreshRequested = ($reqToken -and $reqToken -ne $LastRefreshToken.Value)
+  $existingTree = Get-Prop $onCfg "tree" $null
+  $existingNbs = Get-Prop $existingTree "notebooks" $null
+  $treeMissing = ($null -eq $existingTree) -or ($null -eq $existingNbs) -or (@($existingNbs).Count -eq 0)
+  $treeDue = $ForceTree -or $treeMissing -or $refreshRequested -or (((Get-Date) - $LastTreeExportAt.Value).TotalSeconds -ge $TreeIntervalSec)
+
+  if ($pendingOneNote.Count -eq 0 -and -not $treeDue) {
+    return
+  }
+
+  $exported = Export-OneNoteTree -OneNote $OneNote
+  $flatSections = @($exported.sections)
+  $acks = New-Object System.Collections.Generic.List[object]
+  $processedIds = New-Object System.Collections.Generic.HashSet[string]
+  $didProcessOps = $false
+
+  foreach ($op in $pendingOneNote) {
+    $opAction = [string](Get-Prop $op "action" "")
+    $opTitle = [string](Get-Prop $op "cardTitle" "")
+    $opIdStr = [string](Get-Prop $op "opId" "")
+    try {
+      Write-Log "Procesando onenote:$opAction -> '$opTitle'..."
+      $ack = switch ($opAction) {
+        "create" { Invoke-OneNoteCreate -OneNote $OneNote -Op $op -FlatSections $flatSections }
+        "update" { Invoke-OneNoteUpdate -OneNote $OneNote -Op $op }
+        "delete" { Invoke-OneNoteDelete -OneNote $OneNote -Op $op }
+        default  { throw "Accion no soportada: $opAction" }
+      }
+      $acks.Add($ack)
+      [void]$processedIds.Add($opIdStr)
+      $didProcessOps = $true
+      Write-Log "OK onenote:$opAction -> '$opTitle'" "OK"
+    } catch {
+      $errMsg = $_.Exception.Message
+      Write-Log "Error en onenote:$opAction ('$opTitle'): $errMsg" "ERROR"
+      $acks.Add([ordered]@{
+        opId        = $opIdStr
+        cardId      = [string](Get-Prop $op "cardId" "")
+        target      = "onenote"
+        action      = $opAction
+        status      = "error"
+        error       = $errMsg
+        processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+      })
+      [void]$processedIds.Add($opIdStr)
+      $didProcessOps = $true
+    }
+  }
+
+  # Si creamos o borramos paginas, re-exportar el arbol actualizado al instante
+  if ($didProcessOps) {
+    $exported = Export-OneNoteTree -OneNote $OneNote
+  }
+
+  # Actualizar arbol y secciones en syncConfig.onenote
+  Set-Prop -Obj $onCfg -Name "tree" -Value $exported.tree
+  Set-Prop -Obj $onCfg -Name "sections" -Value @($exported.sections)
+
+  # Actualizar syncOutbox (dejando intactas operaciones de outlook u otras pendientes)
+  $remainingOutbox = @($outbox | Where-Object { -not $processedIds.Contains([string](Get-Prop $_ "opId" "")) })
+  Set-Prop -Obj $data -Name "syncOutbox" -Value $remainingOutbox
+
+  # Acumular ACKs
+  $rawAcks = Get-Prop $data "syncAcks" $null
+  $existingAcks = if ($null -ne $rawAcks) { @($rawAcks) } else { @() }
+  $mergedAcks = @($existingAcks + @($acks))
+  Set-Prop -Obj $data -Name "syncAcks" -Value $mergedAcks
+
+  # Actualizar syncMeta sin romper flujos pendientes de Outlook en Power Automate
+  $remainingPending = @($remainingOutbox | Where-Object { (Get-Prop $_ "status" "") -eq "pending" }).Count
+  $syncMeta = Ensure-Prop -Obj $data -Name "syncMeta" -DefaultValue ([pscustomobject]@{
+    protocolVersion = "1.0"
+    lastWriter      = "onenote_desktop_bridge"
+    lastWriteAt     = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    revision        = 1
+    pendingCount    = 0
+  })
+  Set-Prop -Obj $syncMeta -Name "pendingCount" -Value $remainingPending
+  Set-Prop -Obj $syncMeta -Name "lastWriteAt" -Value ((Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"))
+  if ($remainingPending -eq 0) {
+    Set-Prop -Obj $syncMeta -Name "lastWriter" -Value "onenote_desktop_bridge"
+  }
+
+  Write-NexusJson -Path $ResolvedJsonPath -Data $data
+  $LastTreeExportAt.Value = Get-Date
+  if ($reqToken) { $LastRefreshToken.Value = $reqToken }
+
+  $nbList = @($exported.tree.notebooks)
+  $nbCount = $nbList.Count
+  $secCount = @($exported.sections).Count
+  $pageCount = 0
+  foreach ($nb in $nbList) {
+    $stack = New-Object System.Collections.Stack
+    $stack.Push($nb)
+    while ($stack.Count -gt 0) {
+      $cur = $stack.Pop()
+      foreach ($s in @($cur.sections)) { $pageCount += @($s.pages).Count }
+      foreach ($g in @($cur.sectionGroups)) { $stack.Push($g) }
+    }
+  }
+  Write-Log "Arbol sincronizado en JSON: $nbCount bloc(s), $secCount seccion(es), $pageCount pagina(s)." "OK"
+}
+
+# ==================== ARRANQUE ====================
+$resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
+Write-Log "NEXUS OneNote Desktop Bridge iniciado." "OK"
+Write-Log "Archivo JSON: $resolvedPath"
+
+$oneNote = Get-OneNoteCom
+$lastTreeAt = [DateTime]::MinValue
+$lastReqToken = ""
+
+if ($Once) {
+  Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $true
+  exit 0
+}
+
+Write-Log "Vigilando cambios cada $PollSeconds s (refresco de arbol cada $TreeRefreshSeconds s). Pulsa Ctrl+C para detener."
+$firstRun = $true
+while ($true) {
+  try {
+    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $firstRun
+    $firstRun = $false
+  } catch {
+    Write-Log "Error en ciclo de sincronizacion: $($_.Exception.Message)" "WARN"
+    # Reintentar reconectar COM si OneNote se reinicio
+    try { $oneNote = Get-OneNoteCom } catch {}
+  }
+  Start-Sleep -Seconds $PollSeconds
+}

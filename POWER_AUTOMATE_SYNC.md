@@ -244,3 +244,37 @@ Para que tus flujos **entrantes** actuales convivan en armonía con el flujo sal
    - Para Outlook: guarda `outlookEventId` (o usa `id: "out_<eventId>"`).
    - Para OneNote: guarda `onenote.pageId` (o usa `id: "on_<pageId>"`), además de `onenote.desktopUri` y `onenote.webUrl`.
 4. **(Opcional) Autocompletar secciones de OneNote:** un flujo programado semanal puede ejecutar `OneNote (Business) → Get sections in notebook` y volcar el array `[{ "id": "...", "name": "...", "notebookName": "..." }]` en `syncConfig.onenote.sections` para que aparezcan automáticamente en el selector de NEXUS al crear nuevas páginas.
+
+---
+
+## 4. Puente local Windows para OneNote Desktop (`scripts/nexus-onenote-bridge.ps1`)
+
+Microsoft Graph y el conector cloud de Power Automate permiten crear páginas en una sección de OneNote, pero **siempre al final y a nivel 1** (la API cloud no permite elegir debajo de qué página insertarla ni crearla como subpágina indentada).
+
+Para desbloquear el **árbol completo de secciones (`Bloc › Grupo de secciones › Sección`)**, la **lista de notas existentes** y la **inserción exacta debajo de otra nota (mismo nivel o `+1` indentado / subpágina)** —además de sincronizar al instante en OneNote Desktop sin necesidad de abrir OneNote Web— NEXUS incluye el puente ligero sin dependencias [`scripts/nexus-onenote-bridge.ps1`](scripts/nexus-onenote-bridge.ps1).
+
+### Cómo ejecutarlo en Windows
+1. Abre **OneNote Desktop** (Microsoft 365 / Office para Windows).
+2. Descarga el script desde **NEXUS → Centro de Sincronización Bidireccional → Configuración → Descargar puente (.ps1)** (o usa `scripts/nexus-onenote-bridge.ps1` del repositorio).
+3. Ejecuta en PowerShell:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\nexus-onenote-bridge.ps1
+   ```
+   - Autodetecta `onenote-kanban.json` dentro de tus carpetas de OneDrive; si quieres especificar la ruta exacta:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File .\scripts\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TU_USUARIO\OneDrive\onenote-kanban.json"
+     ```
+   - Para una sola pasada (exportar árbol + procesar cola y salir), añade `-Once`.
+
+### Qué hace automáticamente
+- **Exporta el árbol jerárquico** (`syncConfig.onenote.tree`) con todos los **blocs → grupos de secciones (anidados) → secciones → páginas existentes (`id`, `title`, `level` 1..3)** y sincroniza la lista plana `syncConfig.onenote.sections` con `groupPath`.
+- **Responde al botón «Actualizar árbol»** de NEXUS (`syncConfig.onenote.treeRefreshRequestedAt`) en menos de 3 segundos.
+- **Ejecuta `onenote:create` con posición e indentado exactos** usando los campos del payload:
+  - `sectionId`, `sectionName`, `notebookName`, `sectionGroupPath`
+  - `insertAfterPageId`, `insertAfterPageTitle`
+  - `indentMode` (`"same"` o `"child"`) y `targetPageLevel` (`1`, `2` o `3`)
+  - Cuando `indentMode == "same"`, salta automáticamente las subpáginas existentes de la nota de referencia para no adoptarlas por error.
+  - Devuelve `externalId` (`pageId`), `desktopUri` (`onenote:...`) y `webUrl` en `syncAcks` y re-exporta el árbol inmediatamente.
+- **También ejecuta `onenote:update` y `onenote:delete`** (mueve la página a la papelera del bloc en OneNote Desktop).
+- **Convivencia con Power Automate Cloud:** el puente procesa **solo** las operaciones con `target == "onenote"` y deja intactas las operaciones de `target == "outlook"` en `syncOutbox` para que tu flujo de Power Automate las siga atendiendo. Si ya usas el puente para OneNote, puedes desactivar los casos `onenote:*` en el `Switch` de Power Automate para evitar duplicados.
+

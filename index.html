@@ -4281,10 +4281,293 @@
     .bisync-onenote-section-row {
       display: flex;
       flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+
+    /* Selector en árbol de secciones, nota padre e indentado de OneNote */
+    .onenote-tree-picker {
+      border: 1px solid var(--accent-onenote-border);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .onenote-tree-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 8px;
+      background-color: var(--accent-onenote-bg);
+      border-bottom: 1px solid var(--accent-onenote-border);
+    }
+
+    .onenote-tree-selected-path {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent-onenote);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .onenote-tree-topbar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .onenote-tree-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .onenote-tree-search-wrap {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      background-color: var(--bg-column);
+    }
+
+    .onenote-tree-search-wrap .input-control {
+      height: 28px;
+      font-size: 12px;
+      padding: 0 8px;
+    }
+
+    .onenote-tree-list {
+      max-height: 175px;
+      overflow-y: auto;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .onenote-tree-group-btn,
+    .onenote-tree-section-btn {
+      display: flex;
+      align-items: center;
       gap: 6px;
       width: 100%;
-      padding-top: 6px;
-      border-top: 1px dashed var(--border-subtle);
+      padding: 4px 7px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.1s ease, border-color 0.1s ease;
+    }
+
+    .onenote-tree-group-btn {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .onenote-tree-group-btn.is-notebook {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .onenote-tree-group-btn:hover,
+    .onenote-tree-section-btn:hover {
+      background-color: var(--bg-muted);
+    }
+
+    .onenote-tree-section-btn.is-selected {
+      background-color: var(--accent-onenote-bg);
+      border-color: var(--accent-onenote-border);
+      color: var(--accent-onenote);
+      font-weight: 700;
+    }
+
+    .onenote-tree-caret {
+      width: 12px;
+      flex-shrink: 0;
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .onenote-tree-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .onenote-tree-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--bg-column);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 0 6px;
+      flex-shrink: 0;
+    }
+
+    .onenote-tree-section-btn.is-selected .onenote-tree-count {
+      color: var(--accent-onenote);
+      border-color: var(--accent-onenote-border);
+      background-color: #ffffff;
+    }
+
+    .onenote-tree-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-top: 1px solid var(--border-subtle);
+      background-color: var(--bg-column);
+    }
+
+    .onenote-tree-empty {
+      padding: 12px 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .onenote-pos-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-column);
+    }
+
+    .onenote-indent-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .onenote-indent-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .onenote-indent-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .onenote-indent-btn.active {
+      background-color: var(--accent-onenote);
+      color: #ffffff;
+    }
+
+    .onenote-indent-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .onenote-indent-preview {
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      border: 1px dashed var(--accent-onenote-border);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .onenote-preview-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .onenote-preview-line.is-new {
+      color: var(--accent-onenote);
+      font-weight: 700;
+    }
+
+    .onenote-preview-line span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .onenote-preview-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 0 5px;
+      border-radius: 4px;
+      background-color: var(--accent-onenote-bg);
+      color: var(--accent-onenote);
+      flex-shrink: 0;
+    }
+
+    .onenote-bridge-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid var(--accent-onenote-border);
+      border-radius: var(--radius-md);
+      background-color: var(--accent-onenote-bg);
+    }
+
+    .onenote-bridge-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .onenote-bridge-info strong {
+      font-size: 12px;
+      color: var(--accent-onenote);
+    }
+
+    .onenote-bridge-info span {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .onenote-bridge-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     /* Modal Centro de Sincronización Bidireccional */
@@ -5651,12 +5934,44 @@
               <span id="cardOneNoteSyncStatus" class="bisync-status-chip">Sin vincular</span>
 
               <div id="cardOneNoteSectionRow" class="bisync-onenote-section-row" hidden>
-                <label for="cardOneNoteSectionSelect" class="form-label" style="margin:0;">
-                  <span>Sección destino en OneNote</span>
-                  <span class="form-hint">Se enviará a Power Automate para crear la página</span>
-                </label>
-                <select id="cardOneNoteSectionSelect" class="select-control"></select>
-                <input type="text" id="cardOneNoteCustomSectionInput" class="input-control" placeholder="O escribe el nombre / Section ID de la sección de OneNote..." hidden>
+                <div class="onenote-tree-picker">
+                  <div class="onenote-tree-topbar">
+                    <span id="cardOneNoteSelectedPath" class="onenote-tree-selected-path">Selecciona una sección de OneNote</span>
+                    <div class="onenote-tree-topbar-actions">
+                      <span id="cardOneNoteTreeMeta" class="onenote-tree-meta"></span>
+                      <button type="button" id="cardOneNoteRefreshTreeBtn" class="btn btn-sm" title="Solicitar al puente de Windows que re-exporte el árbol de OneNote Desktop">Actualizar árbol</button>
+                    </div>
+                  </div>
+                  <div class="onenote-tree-search-wrap">
+                    <input type="text" id="cardOneNoteTreeSearch" class="input-control" placeholder="Filtrar bloc, grupo de secciones o sección..." autocomplete="off">
+                  </div>
+                  <div id="cardOneNoteTreeList" class="onenote-tree-list" role="tree" aria-label="Árbol de secciones de OneNote"></div>
+                  <div class="onenote-tree-footer">
+                    <button type="button" id="cardOneNoteManualToggleBtn" class="multi-filter-clear">Escribir sección o Section ID manualmente</button>
+                    <span class="form-hint" id="cardOneNoteTreeHint">Puente Windows COM</span>
+                  </div>
+                </div>
+
+                <select id="cardOneNoteSectionSelect" class="select-control" hidden aria-hidden="true"></select>
+                <input type="text" id="cardOneNoteCustomSectionInput" class="input-control" placeholder="Escribe el nombre o Section ID de la sección de OneNote..." hidden>
+
+                <div id="cardOneNotePositionBox" class="onenote-pos-box" hidden>
+                  <label for="cardOneNoteInsertAfterSelect" class="form-label" style="margin:0;">
+                    <span>Posición dentro de la sección</span>
+                    <span id="cardOneNotePagesCountHint" class="form-hint"></span>
+                  </label>
+                  <select id="cardOneNoteInsertAfterSelect" class="select-control"></select>
+
+                  <div id="cardOneNoteIndentRow" class="onenote-indent-row" hidden>
+                    <span class="form-label" style="margin:0;">Indentado respecto a esa nota</span>
+                    <div class="onenote-indent-toggle" role="group" aria-label="Nivel de indentado">
+                      <button type="button" id="cardOneNoteIndentSameBtn" class="onenote-indent-btn active">Mismo nivel</button>
+                      <button type="button" id="cardOneNoteIndentChildBtn" class="onenote-indent-btn">+1 Indentado (subpágina)</button>
+                    </div>
+                  </div>
+
+                  <div id="cardOneNoteIndentPreview" class="onenote-indent-preview" aria-live="polite"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -6611,10 +6926,21 @@
               <select id="biSyncCfgDefaultSection" class="select-control"></select>
             </div>
 
+            <div class="onenote-bridge-box" style="margin-top:6px;">
+              <div class="onenote-bridge-info">
+                <strong>Puente local Windows · OneNote Desktop (COM)</strong>
+                <span id="biSyncOneNoteTreeStatus">Exporta el árbol de blocs, grupos de secciones y páginas existentes, e inserta notas debajo de otra con indentado exacto.</span>
+              </div>
+              <div class="onenote-bridge-actions">
+                <button type="button" id="biSyncRefreshTreeBtn" class="btn btn-sm">Actualizar árbol</button>
+                <button type="button" id="biSyncDownloadBridgeBtn" class="btn btn-sm btn-primary">Descargar puente (.ps1)</button>
+              </div>
+            </div>
+
             <div class="form-group" style="margin-top:4px;">
               <label class="form-label">
                 <span>Secciones de OneNote configuradas</span>
-                <span class="form-hint">Puedes añadirlas aquí o rellenar <span class="pwa-code-inline">syncConfig.onenote.sections</span> desde Power Automate</span>
+                <span class="form-hint">Se rellenan automáticamente con el puente Windows o desde Power Automate</span>
               </label>
               <div id="biSyncSectionsList" class="bisync-sections-list"></div>
               <div class="bisync-section-add-grid" style="margin-top:6px;">
@@ -6750,7 +7076,9 @@
             allowCreatePage: true,
             deleteOnCardDelete: true,
             defaultSectionId: '',
-            sections: []
+            sections: [],
+            tree: null,
+            treeRefreshRequestedAt: ''
           }
         };
       }
@@ -7017,8 +7345,22 @@
         cardSyncOneNoteLabel: document.getElementById('cardSyncOneNoteLabel'),
         cardOneNoteSyncStatus: document.getElementById('cardOneNoteSyncStatus'),
         cardOneNoteSectionRow: document.getElementById('cardOneNoteSectionRow'),
+        cardOneNoteSelectedPath: document.getElementById('cardOneNoteSelectedPath'),
+        cardOneNoteTreeMeta: document.getElementById('cardOneNoteTreeMeta'),
+        cardOneNoteRefreshTreeBtn: document.getElementById('cardOneNoteRefreshTreeBtn'),
+        cardOneNoteTreeSearch: document.getElementById('cardOneNoteTreeSearch'),
+        cardOneNoteTreeList: document.getElementById('cardOneNoteTreeList'),
+        cardOneNoteManualToggleBtn: document.getElementById('cardOneNoteManualToggleBtn'),
+        cardOneNoteTreeHint: document.getElementById('cardOneNoteTreeHint'),
         cardOneNoteSectionSelect: document.getElementById('cardOneNoteSectionSelect'),
         cardOneNoteCustomSectionInput: document.getElementById('cardOneNoteCustomSectionInput'),
+        cardOneNotePositionBox: document.getElementById('cardOneNotePositionBox'),
+        cardOneNotePagesCountHint: document.getElementById('cardOneNotePagesCountHint'),
+        cardOneNoteInsertAfterSelect: document.getElementById('cardOneNoteInsertAfterSelect'),
+        cardOneNoteIndentRow: document.getElementById('cardOneNoteIndentRow'),
+        cardOneNoteIndentSameBtn: document.getElementById('cardOneNoteIndentSameBtn'),
+        cardOneNoteIndentChildBtn: document.getElementById('cardOneNoteIndentChildBtn'),
+        cardOneNoteIndentPreview: document.getElementById('cardOneNoteIndentPreview'),
         manualLinksDetails: document.getElementById('manualLinksDetails'),
         desktopUriInput: document.getElementById('desktopUriInput'),
         webUrlInput: document.getElementById('webUrlInput'),
@@ -7170,6 +7512,9 @@
         biSyncCfgOneNoteAllowCreate: document.getElementById('biSyncCfgOneNoteAllowCreate'),
         biSyncCfgOneNoteDeleteOnDelete: document.getElementById('biSyncCfgOneNoteDeleteOnDelete'),
         biSyncCfgDefaultSection: document.getElementById('biSyncCfgDefaultSection'),
+        biSyncOneNoteTreeStatus: document.getElementById('biSyncOneNoteTreeStatus'),
+        biSyncRefreshTreeBtn: document.getElementById('biSyncRefreshTreeBtn'),
+        biSyncDownloadBridgeBtn: document.getElementById('biSyncDownloadBridgeBtn'),
         biSyncSectionsList: document.getElementById('biSyncSectionsList'),
         biSyncSecNotebookInput: document.getElementById('biSyncSecNotebookInput'),
         biSyncSecNameInput: document.getElementById('biSyncSecNameInput'),
@@ -7610,6 +7955,13 @@
             notebookName: typeof rawOn.notebookName === 'string'
               ? rawOn.notebookName.trim()
               : (typeof normalizedOnenote.notebookName === 'string' ? normalizedOnenote.notebookName.trim() : ''),
+            sectionGroupPath: typeof rawOn.sectionGroupPath === 'string' ? rawOn.sectionGroupPath.trim() : '',
+            insertAfterPageId: typeof rawOn.insertAfterPageId === 'string' ? rawOn.insertAfterPageId.trim() : '',
+            insertAfterPageTitle: typeof rawOn.insertAfterPageTitle === 'string' ? rawOn.insertAfterPageTitle.trim() : '',
+            indentMode: rawOn.indentMode === 'child' ? 'child' : 'same',
+            targetPageLevel: Number.isFinite(Number(rawOn.targetPageLevel))
+              ? Math.max(1, Math.min(3, Math.round(Number(rawOn.targetPageLevel))))
+              : 1,
             pendingCreate: Boolean(rawOn.pendingCreate && !pageId),
             status: validStatuses.includes(rawOn.status) ? rawOn.status : (hasOneNoteLink ? 'synced' : 'idle'),
             lastSyncedAt: typeof rawOn.lastSyncedAt === 'string' ? rawOn.lastSyncedAt : '',
@@ -7618,28 +7970,217 @@
         };
       }
 
+      function normalizeOneNoteTreePage(rawPage) {
+        if (!rawPage || typeof rawPage !== 'object') return null;
+        const id = typeof rawPage.id === 'string' ? rawPage.id.trim() : '';
+        const title = typeof rawPage.title === 'string'
+          ? rawPage.title.trim()
+          : (typeof rawPage.name === 'string' ? rawPage.name.trim() : '');
+        if (!id && !title) return null;
+        const lvlRaw = Number(rawPage.level != null ? rawPage.level : rawPage.pageLevel);
+        const level = Number.isFinite(lvlRaw) ? Math.max(1, Math.min(3, Math.round(lvlRaw))) : 1;
+        return {
+          id,
+          title: title || 'Sin título',
+          level,
+          dateTime: typeof rawPage.dateTime === 'string' ? rawPage.dateTime.trim() : ''
+        };
+      }
+
+      function normalizeOneNoteTreeSection(rawSec, notebookName = '', groupPath = '') {
+        if (!rawSec || typeof rawSec !== 'object') return null;
+        const id = typeof rawSec.id === 'string' ? rawSec.id.trim() : '';
+        const name = typeof rawSec.name === 'string'
+          ? rawSec.name.trim()
+          : (typeof rawSec.displayName === 'string' ? rawSec.displayName.trim() : '');
+        if (!id && !name) return null;
+        const nb = typeof rawSec.notebookName === 'string' && rawSec.notebookName.trim()
+          ? rawSec.notebookName.trim()
+          : notebookName;
+        const gp = typeof rawSec.groupPath === 'string' && rawSec.groupPath.trim()
+          ? rawSec.groupPath.trim()
+          : groupPath;
+        const pages = Array.isArray(rawSec.pages)
+          ? rawSec.pages.map(normalizeOneNoteTreePage).filter(Boolean)
+          : [];
+        return {
+          id,
+          name: name || id,
+          notebookName: nb,
+          groupPath: gp,
+          pages
+        };
+      }
+
+      function normalizeOneNoteTreeGroup(rawGroup, notebookName = '', parentPath = '') {
+        if (!rawGroup || typeof rawGroup !== 'object') return null;
+        const name = typeof rawGroup.name === 'string'
+          ? rawGroup.name.trim()
+          : (typeof rawGroup.displayName === 'string' ? rawGroup.displayName.trim() : '');
+        if (!name) return null;
+        const path = typeof rawGroup.path === 'string' && rawGroup.path.trim()
+          ? rawGroup.path.trim()
+          : (parentPath ? `${parentPath} / ${name}` : name);
+        const sectionGroups = Array.isArray(rawGroup.sectionGroups)
+          ? rawGroup.sectionGroups.map(g => normalizeOneNoteTreeGroup(g, notebookName, path)).filter(Boolean)
+          : [];
+        const sections = Array.isArray(rawGroup.sections)
+          ? rawGroup.sections.map(s => normalizeOneNoteTreeSection(s, notebookName, path)).filter(Boolean)
+          : [];
+        return {
+          id: typeof rawGroup.id === 'string' ? rawGroup.id.trim() : '',
+          name,
+          path,
+          sectionGroups,
+          sections
+        };
+      }
+
+      function normalizeOneNoteTree(rawTree) {
+        if (!rawTree || typeof rawTree !== 'object' || !Array.isArray(rawTree.notebooks)) return null;
+        const notebooks = rawTree.notebooks
+          .filter(nb => nb && typeof nb === 'object')
+          .map(nb => {
+            const name = typeof nb.name === 'string'
+              ? nb.name.trim()
+              : (typeof nb.displayName === 'string' ? nb.displayName.trim() : '');
+            if (!name) return null;
+            const sectionGroups = Array.isArray(nb.sectionGroups)
+              ? nb.sectionGroups.map(g => normalizeOneNoteTreeGroup(g, name, '')).filter(Boolean)
+              : [];
+            const sections = Array.isArray(nb.sections)
+              ? nb.sections.map(s => normalizeOneNoteTreeSection(s, name, '')).filter(Boolean)
+              : [];
+            return {
+              id: typeof nb.id === 'string' ? nb.id.trim() : '',
+              name,
+              sectionGroups,
+              sections
+            };
+          })
+          .filter(Boolean);
+        if (notebooks.length === 0) return null;
+        return {
+          updatedAt: typeof rawTree.updatedAt === 'string' ? rawTree.updatedAt.trim() : '',
+          source: typeof rawTree.source === 'string' ? rawTree.source.trim() : 'onenote',
+          notebooks
+        };
+      }
+
+      function flattenSectionsFromOneNoteTree(tree) {
+        const result = [];
+        if (!tree || !Array.isArray(tree.notebooks)) return result;
+        const walkGroup = (node) => {
+          (node.sections || []).forEach(sec => result.push(sec));
+          (node.sectionGroups || []).forEach(walkGroup);
+        };
+        tree.notebooks.forEach(walkGroup);
+        return result;
+      }
+
+      function countOneNoteTreeStats(tree) {
+        if (!tree || !Array.isArray(tree.notebooks)) {
+          return { notebooks: 0, sections: 0, pages: 0 };
+        }
+        const secs = flattenSectionsFromOneNoteTree(tree);
+        const pages = secs.reduce((sum, s) => sum + (Array.isArray(s.pages) ? s.pages.length : 0), 0);
+        return { notebooks: tree.notebooks.length, sections: secs.length, pages };
+      }
+
+      function getEffectiveOneNoteTree() {
+        const cfg = getSyncConfig();
+        const rawTree = cfg.onenote && cfg.onenote.tree;
+        if (rawTree && Array.isArray(rawTree.notebooks) && rawTree.notebooks.length > 0) {
+          return rawTree;
+        }
+        // Fallback: construir árbol a partir de syncConfig.onenote.sections
+        const flat = Array.isArray(cfg.onenote && cfg.onenote.sections) ? cfg.onenote.sections : [];
+        if (flat.length === 0) return { updatedAt: '', source: 'manual', notebooks: [] };
+        const nbMap = new Map();
+        flat.forEach(sec => {
+          const nbName = sec.notebookName || 'Bloc de notas';
+          if (!nbMap.has(nbName)) {
+            nbMap.set(nbName, { id: '', name: nbName, sectionGroups: [], sections: [] });
+          }
+          const nb = nbMap.get(nbName);
+          const gp = (sec.groupPath || '').trim();
+          const secNode = {
+            id: sec.id || sec.name,
+            name: sec.name || sec.id,
+            notebookName: nbName,
+            groupPath: gp,
+            pages: []
+          };
+          if (!gp) {
+            nb.sections.push(secNode);
+          } else {
+            const parts = gp.split(/\s*[\/›>]\s*/).filter(Boolean);
+            let cur = nb;
+            let acc = '';
+            parts.forEach(part => {
+              acc = acc ? `${acc} / ${part}` : part;
+              let next = cur.sectionGroups.find(g => g.name.toLowerCase() === part.toLowerCase());
+              if (!next) {
+                next = { id: '', name: part, path: acc, sectionGroups: [], sections: [] };
+                cur.sectionGroups.push(next);
+              }
+              cur = next;
+            });
+            cur.sections.push(secNode);
+          }
+        });
+        return { updatedAt: '', source: 'manual', notebooks: Array.from(nbMap.values()) };
+      }
+
+      function findSectionInOneNoteTree(sectionKey) {
+        if (!sectionKey) return null;
+        const tree = getEffectiveOneNoteTree();
+        const flat = flattenSectionsFromOneNoteTree(tree);
+        return flat.find(s => (s.id && s.id === sectionKey) || (s.name && s.name === sectionKey)) || null;
+      }
+
+      function formatOneNoteSectionBreadcrumb(sec) {
+        if (!sec) return '';
+        const parts = [];
+        if (sec.notebookName) parts.push(sec.notebookName);
+        if (sec.groupPath) {
+          sec.groupPath.split(/\s*[\/›>]\s*/).filter(Boolean).forEach(p => parts.push(p));
+        }
+        if (sec.name) parts.push(sec.name);
+        return parts.join(' › ');
+      }
+
       function normalizeSyncConfig(raw) {
         const def = createDefaultSyncConfig();
         if (!raw || typeof raw !== 'object') return def;
         const rawOut = raw.outlook && typeof raw.outlook === 'object' ? raw.outlook : {};
         const rawOn = raw.onenote && typeof raw.onenote === 'object' ? raw.onenote : {};
+        const tree = normalizeOneNoteTree(rawOn.tree);
         const seenSec = new Set();
-        const sections = Array.isArray(rawOn.sections)
-          ? rawOn.sections
-              .filter(s => s && typeof s === 'object')
-              .map(s => ({
-                id: typeof s.id === 'string' ? s.id.trim() : '',
-                name: typeof s.name === 'string' ? s.name.trim() : '',
-                notebookName: typeof s.notebookName === 'string' ? s.notebookName.trim() : ''
-              }))
-              .filter(s => {
-                if (!s.id && !s.name) return false;
-                const key = (s.id || `${s.notebookName}::${s.name}`).toLowerCase();
-                if (seenSec.has(key)) return false;
-                seenSec.add(key);
-                return true;
-              })
+        const rawSectionsList = Array.isArray(rawOn.sections) ? rawOn.sections : [];
+        const treeSections = tree
+          ? flattenSectionsFromOneNoteTree(tree).map(s => ({
+              id: s.id,
+              name: s.name,
+              notebookName: s.notebookName,
+              groupPath: s.groupPath
+            }))
           : [];
+        const sections = [...rawSectionsList, ...treeSections]
+          .filter(s => s && typeof s === 'object')
+          .map(s => ({
+            id: typeof s.id === 'string' ? s.id.trim() : '',
+            name: typeof s.name === 'string' ? s.name.trim() : '',
+            notebookName: typeof s.notebookName === 'string' ? s.notebookName.trim() : '',
+            groupPath: typeof s.groupPath === 'string' ? s.groupPath.trim() : ''
+          }))
+          .filter(s => {
+            if (!s.id && !s.name) return false;
+            const key = (s.id || `${s.notebookName}::${s.groupPath}::${s.name}`).toLowerCase();
+            if (seenSec.has(key)) return false;
+            seenSec.add(key);
+            return true;
+          });
         const dur = Number(raw.defaultEventDurationMin);
         return {
           enabled: typeof raw.enabled === 'boolean' ? raw.enabled : def.enabled,
@@ -7657,7 +8198,9 @@
             allowCreatePage: typeof rawOn.allowCreatePage === 'boolean' ? rawOn.allowCreatePage : def.onenote.allowCreatePage,
             deleteOnCardDelete: typeof rawOn.deleteOnCardDelete === 'boolean' ? rawOn.deleteOnCardDelete : def.onenote.deleteOnCardDelete,
             defaultSectionId: typeof rawOn.defaultSectionId === 'string' ? rawOn.defaultSectionId.trim() : '',
-            sections
+            sections,
+            tree,
+            treeRefreshRequestedAt: typeof rawOn.treeRefreshRequestedAt === 'string' ? rawOn.treeRefreshRequestedAt.trim() : ''
           }
         };
       }
@@ -9086,6 +9629,10 @@
           if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
             renderBiSyncModal();
           }
+          if (dom.cardModalBackdrop && dom.cardModalBackdrop.classList.contains('open') && dom.cardOneNoteSectionRow && !dom.cardOneNoteSectionRow.hidden) {
+            renderCardOneNoteTreePicker();
+            renderCardOneNotePositionPicker();
+          }
           updateSyncUI();
           if (recovered) {
             showToast(
@@ -9486,10 +10033,18 @@
         const desktopUri = card.onenote ? (card.onenote.desktopUri || '') : '';
         const webUrl = card.onenote ? (card.onenote.webUrl || '') : '';
         const desktopPageGuid = extractDesktopPageGuid(desktopUri);
-        const secId = (card.sync && card.sync.onenote && card.sync.onenote.sectionId) || cfg.onenote.defaultSectionId || '';
-        const secDef = (cfg.onenote.sections || []).find(s => s.id === secId) || null;
-        const sectionName = (card.sync && card.sync.onenote && card.sync.onenote.sectionName) || (secDef ? secDef.name : '');
-        const notebookName = (card.sync && card.sync.onenote && card.sync.onenote.notebookName) || (secDef ? secDef.notebookName : '');
+        const syncOn = (card.sync && card.sync.onenote) || {};
+        const secId = syncOn.sectionId || cfg.onenote.defaultSectionId || '';
+        const secDef = findSectionInOneNoteTree(secId) || (cfg.onenote.sections || []).find(s => (s.id || s.name) === secId) || null;
+        const sectionName = syncOn.sectionName || (secDef ? secDef.name : '');
+        const notebookName = syncOn.notebookName || (secDef ? secDef.notebookName : '');
+        const sectionGroupPath = syncOn.sectionGroupPath || (secDef ? (secDef.groupPath || '') : '');
+        const insertAfterPageId = syncOn.insertAfterPageId || '';
+        const insertAfterPageTitle = syncOn.insertAfterPageTitle || '';
+        const indentMode = syncOn.indentMode === 'child' ? 'child' : 'same';
+        const targetPageLevel = Number.isFinite(Number(syncOn.targetPageLevel))
+          ? Math.max(1, Math.min(3, Math.round(Number(syncOn.targetPageLevel))))
+          : 1;
         const colTitle = getColumnTitleById(card.columnId);
         const done = isCardDone(card);
         let dueLabel = '';
@@ -9546,6 +10101,11 @@
           sectionId: secId,
           sectionName,
           notebookName,
+          sectionGroupPath,
+          insertAfterPageId,
+          insertAfterPageTitle,
+          indentMode,
+          targetPageLevel,
           columnId: card.columnId,
           columnTitle: colTitle,
           priority: card.priority || 'medium',
@@ -10370,7 +10930,24 @@
           ? `Campos: ${op.changedFields.join(', ')}`
           : '';
         const extStr = op.externalId ? `ID externo: ${op.externalId.slice(0, 26)}${op.externalId.length > 26 ? '…' : ''}` : 'Sin ID externo aún';
-        [fieldsStr, extStr, timeStr].filter(Boolean).forEach(part => {
+        const onenoteDestParts = [];
+        if (op.target === 'onenote' && op.action === 'create' && op.payload) {
+          const p = op.payload;
+          const destBreadcrumb = formatOneNoteSectionBreadcrumb({
+            notebookName: p.notebookName || '',
+            groupPath: p.sectionGroupPath || '',
+            name: p.sectionName || p.sectionId || ''
+          });
+          if (destBreadcrumb) onenoteDestParts.push(`Destino: ${destBreadcrumb}`);
+          if (p.insertAfterPageTitle || p.insertAfterPageId) {
+            const refLabel = p.insertAfterPageTitle || p.insertAfterPageId;
+            const indentLabel = p.indentMode === 'child'
+              ? `+1 indentado · Nivel ${p.targetPageLevel || 2}`
+              : `Mismo nivel · Nivel ${p.targetPageLevel || 1}`;
+            onenoteDestParts.push(`Debajo de «${refLabel}» (${indentLabel})`);
+          }
+        }
+        [fieldsStr, ...onenoteDestParts, extStr, timeStr].filter(Boolean).forEach(part => {
           const span = document.createElement('span');
           span.textContent = part;
           metaEl.appendChild(span);
@@ -10387,7 +10964,7 @@
         const details = document.createElement('details');
         details.className = 'bisync-payload-details';
         const summary = document.createElement('summary');
-        summary.textContent = 'Ver payload JSON para Power Automate';
+        summary.textContent = 'Ver payload JSON para Power Automate / Puente OneNote';
         details.appendChild(summary);
         const pre = document.createElement('pre');
         pre.className = 'bisync-code-block';
@@ -10439,7 +11016,7 @@
           if (history.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'bisync-empty';
-            empty.textContent = 'Aún no hay confirmaciones (ACK) recibidas desde Power Automate.';
+            empty.textContent = 'Aún no hay confirmaciones (ACK) recibidas desde Power Automate o el puente de OneNote.';
             dom.biSyncHistoryList.appendChild(empty);
           } else {
             history.slice(0, 25).forEach(op => {
@@ -10465,6 +11042,22 @@
         if (dom.biSyncCfgOneNoteAllowCreate) dom.biSyncCfgOneNoteAllowCreate.checked = Boolean(cfg.onenote.allowCreatePage);
         if (dom.biSyncCfgOneNoteDeleteOnDelete) dom.biSyncCfgOneNoteDeleteOnDelete.checked = Boolean(cfg.onenote.deleteOnCardDelete);
 
+        // Estado del árbol de OneNote (puente Windows COM)
+        if (dom.biSyncOneNoteTreeStatus) {
+          const tree = cfg.onenote.tree;
+          if (tree && Array.isArray(tree.notebooks) && tree.notebooks.length > 0) {
+            const stats = countOneNoteTreeStats(tree);
+            const updatedStr = tree.updatedAt
+              ? new Date(tree.updatedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })
+              : 'fecha desconocida';
+            dom.biSyncOneNoteTreeStatus.textContent =
+              `Árbol activo: ${stats.notebooks} bloc(s), ${stats.sections} sección(es) y ${stats.pages} página(s) · Actualizado ${updatedStr}.`;
+          } else {
+            dom.biSyncOneNoteTreeStatus.textContent =
+              'Árbol no importado aún. Descarga y ejecuta nexus-onenote-bridge.ps1 en Windows para leer tus blocs, secciones y páginas existentes.';
+          }
+        }
+
         // Select de sección por defecto
         if (dom.biSyncCfgDefaultSection) {
           dom.biSyncCfgDefaultSection.innerHTML = '';
@@ -10475,7 +11068,7 @@
           (cfg.onenote.sections || []).forEach(sec => {
             const opt = document.createElement('option');
             opt.value = sec.id || sec.name;
-            opt.textContent = sec.notebookName ? `${sec.notebookName} › ${sec.name}` : (sec.name || sec.id);
+            opt.textContent = formatOneNoteSectionBreadcrumb(sec) || sec.name || sec.id;
             dom.biSyncCfgDefaultSection.appendChild(opt);
           });
           dom.biSyncCfgDefaultSection.value = cfg.onenote.defaultSectionId || '';
@@ -10488,7 +11081,7 @@
           if (secs.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'form-hint';
-            empty.textContent = 'No hay secciones guardadas aún. Añade una abajo o pídele a tu flujo de Power Automate que rellene syncConfig.onenote.sections.';
+            empty.textContent = 'No hay secciones guardadas aún. Ejecuta el puente de OneNote Desktop (.ps1) o añade una sección manualmente abajo.';
             dom.biSyncSectionsList.appendChild(empty);
           } else {
             secs.forEach((sec, idx) => {
@@ -10498,7 +11091,7 @@
               const info = document.createElement('div');
               info.className = 'bisync-section-item-info';
               const label = document.createElement('strong');
-              label.textContent = sec.notebookName ? `${sec.notebookName} › ${sec.name || '(sin nombre)'}` : (sec.name || sec.id);
+              label.textContent = formatOneNoteSectionBreadcrumb(sec) || sec.name || sec.id || '(sin nombre)';
               info.appendChild(label);
               if (sec.id) {
                 const idEl = document.createElement('span');
@@ -10528,6 +11121,59 @@
             });
           }
         }
+      }
+
+      async function downloadOneNoteBridgeScript() {
+        try {
+          const resp = await fetch('./scripts/nexus-onenote-bridge.ps1', { cache: 'no-cache' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const scriptText = await resp.text();
+          const blob = new Blob([scriptText], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'nexus-onenote-bridge.ps1';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Puente descargado (nexus-onenote-bridge.ps1). Ejecútalo con PowerShell en Windows.', 'success');
+        } catch (err) {
+          console.warn('No se pudo descargar scripts/nexus-onenote-bridge.ps1:', err);
+          showToast('Abre NEXUS desde GitHub Pages o copia scripts/nexus-onenote-bridge.ps1 directamente desde el repositorio.', 'warning');
+        }
+      }
+
+      let oneNoteTreeRefreshTimer = null;
+
+      function requestOneNoteTreeRefresh() {
+        const cfg = getSyncConfig();
+        cfg.onenote.treeRefreshRequestedAt = new Date().toISOString();
+        refreshSyncMeta('nexus');
+        persistState();
+
+        if (!syncState.handle) {
+          showToast('Solicitud guardada localmente. Vincula primero tu archivo onenote-kanban.json de OneDrive para comunicarte con el puente.', 'warning');
+          return;
+        }
+
+        showToast('Solicitud de refresco enviada al puente de OneNote Desktop. Comprobando en unos segundos…', 'success');
+        if (oneNoteTreeRefreshTimer) clearTimeout(oneNoteTreeRefreshTimer);
+        oneNoteTreeRefreshTimer = setTimeout(async () => {
+          oneNoteTreeRefreshTimer = null;
+          if (!syncState.handle) return;
+          try {
+            const file = await syncState.handle.getFile();
+            if (!syncState.lastKnownModified || file.lastModified > syncState.lastKnownModified) {
+              const ok = await readFromLinkedFile(false);
+              if (ok) {
+                showToast('Árbol de secciones y notas de OneNote actualizado.', 'success');
+              }
+            }
+          } catch (err) {
+            console.warn('Error comprobando actualización del árbol de OneNote:', err);
+          }
+        }, 4500);
       }
 
       function renderBiSyncGuideTab() {
@@ -14242,52 +14888,554 @@
         showToast(existed ? `Color de «${rawName}» actualizado.` : `Etiqueta «${rawName}» creada.`, 'success');
       }
 
-      function populateCardOneNoteSectionsSelect(selectedValue = '') {
-        if (!dom.cardOneNoteSectionSelect) return;
+      const cardOneNotePickerState = {
+        sectionId: '',
+        sectionName: '',
+        notebookName: '',
+        groupPath: '',
+        useManual: false,
+        insertAfterPageId: '',
+        insertAfterPageTitle: '',
+        indentMode: 'same',
+        targetPageLevel: 1,
+        searchQuery: '',
+        expandedKeys: new Set()
+      };
+
+      function getOneNoteTreeNodeKey(kind, nbKey, path = '') {
+        return path ? `${kind}:${nbKey}::${path}` : `${kind}:${nbKey}`;
+      }
+
+      function expandAncestorsForOneNoteSection(sectionKey) {
+        if (!sectionKey) return;
+        const tree = getEffectiveOneNoteTree();
+        const searchInGroup = (nbKey, grp) => {
+          const grpKey = getOneNoteTreeNodeKey('grp', nbKey, grp.path || grp.name);
+          if ((grp.sections || []).some(s => (s.id && s.id === sectionKey) || (s.name && s.name === sectionKey))) {
+            cardOneNotePickerState.expandedKeys.add(grpKey);
+            return true;
+          }
+          for (const sub of (grp.sectionGroups || [])) {
+            if (searchInGroup(nbKey, sub)) {
+              cardOneNotePickerState.expandedKeys.add(grpKey);
+              return true;
+            }
+          }
+          return false;
+        };
+        (tree.notebooks || []).forEach(nb => {
+          const nbKey = nb.id || nb.name;
+          const rootKey = getOneNoteTreeNodeKey('nb', nbKey);
+          const directHit = (nb.sections || []).some(s => (s.id && s.id === sectionKey) || (s.name && s.name === sectionKey));
+          let childHit = false;
+          (nb.sectionGroups || []).forEach(g => {
+            if (searchInGroup(nbKey, g)) childHit = true;
+          });
+          if (directHit || childHit) {
+            cardOneNotePickerState.expandedKeys.add(rootKey);
+          }
+        });
+      }
+
+      function computeOneNoteTargetLevel() {
+        if (!cardOneNotePickerState.insertAfterPageId) {
+          return { parentPage: null, parentLevel: 1, targetLevel: 1 };
+        }
+        const sec = findSectionInOneNoteTree(cardOneNotePickerState.sectionId || cardOneNotePickerState.sectionName);
+        const pages = sec && Array.isArray(sec.pages) ? sec.pages : [];
+        const parentPage = pages.find(p =>
+          (p.id && p.id === cardOneNotePickerState.insertAfterPageId) ||
+          (!p.id && p.title === cardOneNotePickerState.insertAfterPageTitle)
+        ) || null;
+        const parentLevel = parentPage ? Math.max(1, Math.min(3, Number(parentPage.level) || 1)) : 1;
+        const isChild = cardOneNotePickerState.indentMode === 'child' && parentLevel < 3;
+        const targetLevel = isChild ? Math.min(3, parentLevel + 1) : parentLevel;
+        return { parentPage, parentLevel, targetLevel };
+      }
+
+      function updateCardOneNoteIndentPreview() {
+        if (!dom.cardOneNoteIndentPreview) return;
+        const liveTitle = (dom.cardTitleInput && dom.cardTitleInput.value.trim()) || 'Nueva nota';
+        const { parentPage, parentLevel, targetLevel } = computeOneNoteTargetLevel();
+        cardOneNotePickerState.targetPageLevel = targetLevel;
+
+        if (dom.cardOneNoteIndentSameBtn && dom.cardOneNoteIndentChildBtn) {
+          const canIndentMore = parentLevel < 3;
+          dom.cardOneNoteIndentChildBtn.disabled = !canIndentMore;
+          dom.cardOneNoteIndentChildBtn.title = canIndentMore
+            ? 'Crear como subpágina indentada un nivel por debajo de la nota seleccionada'
+            : 'OneNote admite un máximo de 3 niveles de subpágina';
+          if (!canIndentMore && cardOneNotePickerState.indentMode === 'child') {
+            cardOneNotePickerState.indentMode = 'same';
+          }
+          dom.cardOneNoteIndentSameBtn.classList.toggle('active', cardOneNotePickerState.indentMode !== 'child');
+          dom.cardOneNoteIndentChildBtn.classList.toggle('active', cardOneNotePickerState.indentMode === 'child');
+        }
+
+        dom.cardOneNoteIndentPreview.innerHTML = '';
+
+        if (!cardOneNotePickerState.insertAfterPageId && !cardOneNotePickerState.insertAfterPageTitle) {
+          const line = document.createElement('div');
+          line.className = 'onenote-preview-line is-new';
+          const icon = document.createElement('span');
+          icon.textContent = '📄';
+          icon.style.flexShrink = '0';
+          const text = document.createElement('span');
+          text.textContent = liveTitle;
+          const badge = document.createElement('span');
+          badge.className = 'onenote-preview-badge';
+          badge.textContent = 'Al final · Nivel 1';
+          line.appendChild(icon);
+          line.appendChild(text);
+          line.appendChild(badge);
+          dom.cardOneNoteIndentPreview.appendChild(line);
+          return;
+        }
+
+        const refTitle = (parentPage && parentPage.title) || cardOneNotePickerState.insertAfterPageTitle || cardOneNotePickerState.insertAfterPageId;
+
+        const refLine = document.createElement('div');
+        refLine.className = 'onenote-preview-line';
+        refLine.style.paddingLeft = `${(parentLevel - 1) * 16}px`;
+        const refPrefix = document.createElement('span');
+        refPrefix.textContent = parentLevel > 1 ? '↳' : '📄';
+        refPrefix.style.flexShrink = '0';
+        const refText = document.createElement('span');
+        refText.textContent = refTitle;
+        const refBadge = document.createElement('span');
+        refBadge.className = 'onenote-preview-badge';
+        refBadge.textContent = `Nivel ${parentLevel}`;
+        refLine.appendChild(refPrefix);
+        refLine.appendChild(refText);
+        refLine.appendChild(refBadge);
+        dom.cardOneNoteIndentPreview.appendChild(refLine);
+
+        const newLine = document.createElement('div');
+        newLine.className = 'onenote-preview-line is-new';
+        newLine.style.paddingLeft = `${(targetLevel - 1) * 16}px`;
+        const newPrefix = document.createElement('span');
+        newPrefix.textContent = targetLevel > 1 ? '↳' : '📄';
+        newPrefix.style.flexShrink = '0';
+        const newText = document.createElement('span');
+        newText.textContent = liveTitle;
+        const newBadge = document.createElement('span');
+        newBadge.className = 'onenote-preview-badge';
+        newBadge.textContent = cardOneNotePickerState.indentMode === 'child'
+          ? `Nueva · Subpágina N${targetLevel}`
+          : `Nueva · Nivel ${targetLevel}`;
+        newLine.appendChild(newPrefix);
+        newLine.appendChild(newText);
+        newLine.appendChild(newBadge);
+        dom.cardOneNoteIndentPreview.appendChild(newLine);
+      }
+
+      function renderCardOneNotePositionPicker() {
+        if (!dom.cardOneNotePositionBox || !dom.cardOneNoteInsertAfterSelect) return;
+
+        if (cardOneNotePickerState.useManual || (!cardOneNotePickerState.sectionId && !cardOneNotePickerState.sectionName)) {
+          dom.cardOneNotePositionBox.hidden = true;
+          return;
+        }
+
         const cfg = getSyncConfig();
-        const sections = Array.isArray(cfg.onenote && cfg.onenote.sections) ? cfg.onenote.sections : [];
-        dom.cardOneNoteSectionSelect.innerHTML = '';
+        const hasRealTree = Boolean(cfg.onenote && cfg.onenote.tree && Array.isArray(cfg.onenote.tree.notebooks) && cfg.onenote.tree.notebooks.length > 0);
+        const sec = findSectionInOneNoteTree(cardOneNotePickerState.sectionId || cardOneNotePickerState.sectionName);
+        const pages = sec && Array.isArray(sec.pages) ? sec.pages : [];
 
-        const defaultOpt = document.createElement('option');
-        defaultOpt.value = '';
-        defaultOpt.textContent = sections.length > 0
-          ? '— Selecciona una sección de OneNote —'
-          : '— Sin secciones guardadas (usa opción manual) —';
-        dom.cardOneNoteSectionSelect.appendChild(defaultOpt);
+        dom.cardOneNotePositionBox.hidden = false;
 
-        sections.forEach(sec => {
+        if (dom.cardOneNotePagesCountHint) {
+          if (!hasRealTree) {
+            dom.cardOneNotePagesCountHint.textContent = 'Ejecuta el puente .ps1 para cargar las notas existentes';
+          } else if (pages.length === 0) {
+            dom.cardOneNotePagesCountHint.textContent = 'Sección sin páginas aún';
+          } else {
+            dom.cardOneNotePagesCountHint.textContent = `${pages.length} nota${pages.length === 1 ? '' : 's'} existente${pages.length === 1 ? '' : 's'}`;
+          }
+        }
+
+        dom.cardOneNoteInsertAfterSelect.innerHTML = '';
+        const endOpt = document.createElement('option');
+        endOpt.value = '';
+        endOpt.textContent = '— Al final de la sección (nivel principal) —';
+        dom.cardOneNoteInsertAfterSelect.appendChild(endOpt);
+
+        pages.forEach(page => {
           const opt = document.createElement('option');
-          opt.value = sec.id || sec.name;
-          opt.textContent = sec.notebookName ? `${sec.notebookName} › ${sec.name}` : (sec.name || sec.id);
-          dom.cardOneNoteSectionSelect.appendChild(opt);
+          opt.value = page.id || page.title;
+          const lvl = Math.max(1, Math.min(3, Number(page.level) || 1));
+          const indentPrefix = lvl === 1 ? '' : (lvl === 2 ? '  ↳ ' : '    ↳↳ ');
+          opt.textContent = `${indentPrefix}${page.title || 'Sin título'}`;
+          opt.dataset.pageTitle = page.title || 'Sin título';
+          opt.dataset.pageLevel = String(lvl);
+          dom.cardOneNoteInsertAfterSelect.appendChild(opt);
         });
 
-        const customOpt = document.createElement('option');
-        customOpt.value = '__custom__';
-        customOpt.textContent = 'Escribir nombre o Section ID manualmente…';
-        dom.cardOneNoteSectionSelect.appendChild(customOpt);
+        const desiredVal = cardOneNotePickerState.insertAfterPageId || '';
+        const hasMatch = desiredVal && pages.some(p => (p.id || p.title) === desiredVal);
+        if (hasMatch) {
+          dom.cardOneNoteInsertAfterSelect.value = desiredVal;
+          const matched = pages.find(p => (p.id || p.title) === desiredVal);
+          if (matched) cardOneNotePickerState.insertAfterPageTitle = matched.title;
+        } else if (desiredVal && cardOneNotePickerState.insertAfterPageTitle) {
+          const fallbackOpt = document.createElement('option');
+          fallbackOpt.value = desiredVal;
+          fallbackOpt.textContent = `${cardOneNotePickerState.insertAfterPageTitle} (guardada)`;
+          fallbackOpt.dataset.pageTitle = cardOneNotePickerState.insertAfterPageTitle;
+          dom.cardOneNoteInsertAfterSelect.appendChild(fallbackOpt);
+          dom.cardOneNoteInsertAfterSelect.value = desiredVal;
+        } else {
+          dom.cardOneNoteInsertAfterSelect.value = '';
+          cardOneNotePickerState.insertAfterPageId = '';
+          cardOneNotePickerState.insertAfterPageTitle = '';
+          cardOneNotePickerState.indentMode = 'same';
+        }
+
+        if (dom.cardOneNoteIndentRow) {
+          dom.cardOneNoteIndentRow.hidden = !dom.cardOneNoteInsertAfterSelect.value;
+        }
+        updateCardOneNoteIndentPreview();
+      }
+
+      function selectCardOneNoteSection(sec, { preservePlacement = false } = {}) {
+        if (!sec) return;
+        const nextId = sec.id || sec.name || '';
+        const changedSection = nextId !== cardOneNotePickerState.sectionId;
+        cardOneNotePickerState.sectionId = nextId;
+        cardOneNotePickerState.sectionName = sec.name || nextId;
+        cardOneNotePickerState.notebookName = sec.notebookName || '';
+        cardOneNotePickerState.groupPath = sec.groupPath || '';
+        cardOneNotePickerState.useManual = false;
+
+        if (changedSection && !preservePlacement) {
+          cardOneNotePickerState.insertAfterPageId = '';
+          cardOneNotePickerState.insertAfterPageTitle = '';
+          cardOneNotePickerState.indentMode = 'same';
+          cardOneNotePickerState.targetPageLevel = 1;
+        }
+
+        if (dom.cardOneNoteSectionSelect) {
+          const existsInSelect = Array.from(dom.cardOneNoteSectionSelect.options).some(o => o.value === nextId);
+          if (!existsInSelect && nextId) {
+            const opt = document.createElement('option');
+            opt.value = nextId;
+            opt.textContent = formatOneNoteSectionBreadcrumb(sec) || sec.name || nextId;
+            dom.cardOneNoteSectionSelect.appendChild(opt);
+          }
+          dom.cardOneNoteSectionSelect.value = nextId;
+        }
+        if (dom.cardOneNoteCustomSectionInput) {
+          dom.cardOneNoteCustomSectionInput.hidden = true;
+          dom.cardOneNoteCustomSectionInput.value = '';
+        }
+
+        renderCardOneNoteTreePicker();
+        renderCardOneNotePositionPicker();
+        syncCardModalBiSyncUI();
+      }
+
+      function renderCardOneNoteTreePicker() {
+        if (!dom.cardOneNoteTreeList) return;
+        const cfg = getSyncConfig();
+        const tree = getEffectiveOneNoteTree();
+        const stats = countOneNoteTreeStats(tree);
+        const hasRealTree = Boolean(cfg.onenote && cfg.onenote.tree && Array.isArray(cfg.onenote.tree.notebooks) && cfg.onenote.tree.notebooks.length > 0);
+        const query = (cardOneNotePickerState.searchQuery || '').trim().toLowerCase();
+
+        if (dom.cardOneNoteSelectedPath) {
+          if (cardOneNotePickerState.useManual) {
+            const manualVal = dom.cardOneNoteCustomSectionInput ? dom.cardOneNoteCustomSectionInput.value.trim() : '';
+            dom.cardOneNoteSelectedPath.textContent = manualVal ? `Manual: ${manualVal}` : 'Modo manual: escribe nombre o Section ID';
+          } else if (cardOneNotePickerState.sectionId || cardOneNotePickerState.sectionName) {
+            const crumb = formatOneNoteSectionBreadcrumb({
+              notebookName: cardOneNotePickerState.notebookName,
+              groupPath: cardOneNotePickerState.groupPath,
+              name: cardOneNotePickerState.sectionName || cardOneNotePickerState.sectionId
+            });
+            dom.cardOneNoteSelectedPath.textContent = crumb || cardOneNotePickerState.sectionName || cardOneNotePickerState.sectionId;
+            dom.cardOneNoteSelectedPath.title = dom.cardOneNoteSelectedPath.textContent;
+          } else {
+            dom.cardOneNoteSelectedPath.textContent = 'Selecciona una sección de OneNote';
+            dom.cardOneNoteSelectedPath.title = '';
+          }
+        }
+
+        if (dom.cardOneNoteTreeMeta) {
+          if (stats.sections > 0) {
+            dom.cardOneNoteTreeMeta.textContent = hasRealTree
+              ? `${stats.sections} sec. · ${stats.pages} pág.`
+              : `${stats.sections} sec.`;
+          } else {
+            dom.cardOneNoteTreeMeta.textContent = 'Sin árbol';
+          }
+        }
+
+        if (dom.cardOneNoteTreeHint) {
+          if (hasRealTree && cfg.onenote.tree.updatedAt) {
+            const t = new Date(cfg.onenote.tree.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            dom.cardOneNoteTreeHint.textContent = `Árbol OneNote · ${t}`;
+          } else if (stats.sections > 0) {
+            dom.cardOneNoteTreeHint.textContent = 'Secciones guardadas (sin páginas)';
+          } else {
+            dom.cardOneNoteTreeHint.textContent = 'Ejecuta nexus-onenote-bridge.ps1';
+          }
+        }
+
+        if (dom.cardOneNoteManualToggleBtn) {
+          dom.cardOneNoteManualToggleBtn.textContent = cardOneNotePickerState.useManual
+            ? 'Volver al árbol de secciones'
+            : 'Escribir sección o Section ID manualmente';
+        }
+
+        dom.cardOneNoteTreeList.innerHTML = '';
+
+        if (!tree.notebooks || tree.notebooks.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'onenote-tree-empty';
+          empty.textContent = 'Aún no se ha cargado el árbol de OneNote. Ejecuta el puente de Windows (Configurar → Descargar puente .ps1) o escribe la sección manualmente abajo.';
+          dom.cardOneNoteTreeList.appendChild(empty);
+          return;
+        }
+
+        const sectionMatchesQuery = (sec, nbName) => {
+          if (!query) return true;
+          const haystack = `${nbName} ${sec.groupPath || ''} ${sec.name || ''}`.toLowerCase();
+          return haystack.includes(query);
+        };
+
+        const filterGroup = (grp, nbName) => {
+          const ownMatch = query && `${nbName} ${grp.path || grp.name}`.toLowerCase().includes(query);
+          const matchingSections = (grp.sections || []).filter(sec => ownMatch || sectionMatchesQuery(sec, nbName));
+          const matchingSubGroups = (grp.sectionGroups || [])
+            .map(sub => filterGroup(sub, nbName))
+            .filter(Boolean);
+          if (matchingSections.length === 0 && matchingSubGroups.length === 0) return null;
+          return { ...grp, sections: matchingSections, sectionGroups: matchingSubGroups };
+        };
+
+        const renderSectionBtn = (sec, depth) => {
+          const secKey = sec.id || sec.name;
+          const isSelected = !cardOneNotePickerState.useManual && Boolean(
+            (cardOneNotePickerState.sectionId && secKey === cardOneNotePickerState.sectionId) ||
+            (!cardOneNotePickerState.sectionId && cardOneNotePickerState.sectionName && sec.name === cardOneNotePickerState.sectionName)
+          );
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `onenote-tree-section-btn${isSelected ? ' is-selected' : ''}`;
+          btn.style.paddingLeft = `${8 + depth * 14}px`;
+          btn.setAttribute('role', 'treeitem');
+          btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
+          const icon = document.createElement('span');
+          icon.className = 'onenote-tree-caret';
+          icon.textContent = isSelected ? '●' : '§';
+
+          const label = document.createElement('span');
+          label.className = 'onenote-tree-label';
+          label.textContent = sec.name || sec.id;
+          label.title = formatOneNoteSectionBreadcrumb(sec) || sec.name;
+
+          btn.appendChild(icon);
+          btn.appendChild(label);
+
+          if (hasRealTree) {
+            const count = document.createElement('span');
+            count.className = 'onenote-tree-count';
+            const n = Array.isArray(sec.pages) ? sec.pages.length : 0;
+            count.textContent = String(n);
+            count.title = `${n} página${n === 1 ? '' : 's'} en esta sección`;
+            btn.appendChild(count);
+          }
+
+          btn.addEventListener('click', () => {
+            selectCardOneNoteSection(sec);
+          });
+          dom.cardOneNoteTreeList.appendChild(btn);
+        };
+
+        const renderGroupNode = (nbKey, grp, depth) => {
+          const grpKey = getOneNoteTreeNodeKey('grp', nbKey, grp.path || grp.name);
+          const isExpanded = Boolean(query) || cardOneNotePickerState.expandedKeys.has(grpKey);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'onenote-tree-group-btn';
+          btn.style.paddingLeft = `${7 + depth * 14}px`;
+          btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+          const caret = document.createElement('span');
+          caret.className = 'onenote-tree-caret';
+          caret.textContent = isExpanded ? '▾' : '▸';
+
+          const label = document.createElement('span');
+          label.className = 'onenote-tree-label';
+          label.textContent = `📁 ${grp.name}`;
+          label.title = grp.path || grp.name;
+
+          btn.appendChild(caret);
+          btn.appendChild(label);
+          btn.addEventListener('click', () => {
+            if (cardOneNotePickerState.expandedKeys.has(grpKey)) {
+              cardOneNotePickerState.expandedKeys.delete(grpKey);
+            } else {
+              cardOneNotePickerState.expandedKeys.add(grpKey);
+            }
+            renderCardOneNoteTreePicker();
+          });
+          dom.cardOneNoteTreeList.appendChild(btn);
+
+          if (isExpanded) {
+            (grp.sections || []).forEach(sec => renderSectionBtn(sec, depth + 1));
+            (grp.sectionGroups || []).forEach(sub => renderGroupNode(nbKey, sub, depth + 1));
+          }
+        };
+
+        let renderedAny = false;
+        tree.notebooks.forEach((nb, nbIdx) => {
+          const nbKey = nb.id || nb.name || String(nbIdx);
+          const rootKey = getOneNoteTreeNodeKey('nb', nbKey);
+          const nbNameMatch = query && (nb.name || '').toLowerCase().includes(query);
+          const matchingSections = (nb.sections || []).filter(sec => nbNameMatch || sectionMatchesQuery(sec, nb.name || ''));
+          const matchingGroups = (nb.sectionGroups || [])
+            .map(g => nbNameMatch ? g : filterGroup(g, nb.name || ''))
+            .filter(Boolean);
+
+          if (matchingSections.length === 0 && matchingGroups.length === 0) return;
+          renderedAny = true;
+
+          const isExpanded = Boolean(query) || cardOneNotePickerState.expandedKeys.has(rootKey);
+
+          const nbBtn = document.createElement('button');
+          nbBtn.type = 'button';
+          nbBtn.className = 'onenote-tree-group-btn is-notebook';
+          nbBtn.style.paddingLeft = '7px';
+          nbBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+
+          const caret = document.createElement('span');
+          caret.className = 'onenote-tree-caret';
+          caret.textContent = isExpanded ? '▾' : '▸';
+
+          const label = document.createElement('span');
+          label.className = 'onenote-tree-label';
+          label.textContent = `📓 ${nb.name}`;
+          label.title = nb.name;
+
+          nbBtn.appendChild(caret);
+          nbBtn.appendChild(label);
+          nbBtn.addEventListener('click', () => {
+            if (cardOneNotePickerState.expandedKeys.has(rootKey)) {
+              cardOneNotePickerState.expandedKeys.delete(rootKey);
+            } else {
+              cardOneNotePickerState.expandedKeys.add(rootKey);
+            }
+            renderCardOneNoteTreePicker();
+          });
+          dom.cardOneNoteTreeList.appendChild(nbBtn);
+
+          if (isExpanded) {
+            matchingSections.forEach(sec => renderSectionBtn(sec, 1));
+            matchingGroups.forEach(grp => renderGroupNode(nbKey, grp, 1));
+          }
+        });
+
+        if (!renderedAny) {
+          const noMatch = document.createElement('div');
+          noMatch.className = 'onenote-tree-empty';
+          noMatch.textContent = `No hay secciones que coincidan con «${cardOneNotePickerState.searchQuery.trim()}».`;
+          dom.cardOneNoteTreeList.appendChild(noMatch);
+        }
+      }
+
+      function populateCardOneNoteSectionsSelect(selectedValue = '', placement = null) {
+        const cfg = getSyncConfig();
+        const tree = getEffectiveOneNoteTree();
+        const treeSections = flattenSectionsFromOneNoteTree(tree);
+        const sections = treeSections.length > 0
+          ? treeSections
+          : (Array.isArray(cfg.onenote && cfg.onenote.sections) ? cfg.onenote.sections : []);
+
+        if (dom.cardOneNoteSectionSelect) {
+          dom.cardOneNoteSectionSelect.innerHTML = '';
+
+          const defaultOpt = document.createElement('option');
+          defaultOpt.value = '';
+          defaultOpt.textContent = sections.length > 0
+            ? '— Selecciona una sección de OneNote —'
+            : '— Sin secciones guardadas (usa opción manual) —';
+          dom.cardOneNoteSectionSelect.appendChild(defaultOpt);
+
+          sections.forEach(sec => {
+            const opt = document.createElement('option');
+            opt.value = sec.id || sec.name;
+            opt.textContent = formatOneNoteSectionBreadcrumb(sec) || sec.name || sec.id;
+            dom.cardOneNoteSectionSelect.appendChild(opt);
+          });
+
+          const customOpt = document.createElement('option');
+          customOpt.value = '__custom__';
+          customOpt.textContent = 'Escribir nombre o Section ID manualmente…';
+          dom.cardOneNoteSectionSelect.appendChild(customOpt);
+        }
 
         const targetVal = selectedValue || cfg.onenote.defaultSectionId || '';
-        const matchesKnown = sections.some(s => (s.id || s.name) === targetVal);
-        if (targetVal && matchesKnown) {
-          dom.cardOneNoteSectionSelect.value = targetVal;
+        const matchedSec = targetVal
+          ? (sections.find(s => (s.id && s.id === targetVal) || (s.name && s.name === targetVal)) || null)
+          : null;
+
+        cardOneNotePickerState.searchQuery = '';
+        if (dom.cardOneNoteTreeSearch) dom.cardOneNoteTreeSearch.value = '';
+        cardOneNotePickerState.expandedKeys = new Set();
+
+        cardOneNotePickerState.insertAfterPageId = (placement && placement.insertAfterPageId) || '';
+        cardOneNotePickerState.insertAfterPageTitle = (placement && placement.insertAfterPageTitle) || '';
+        cardOneNotePickerState.indentMode = placement && placement.indentMode === 'child' ? 'child' : 'same';
+        cardOneNotePickerState.targetPageLevel = (placement && Number(placement.targetPageLevel)) || 1;
+
+        if (matchedSec) {
+          cardOneNotePickerState.sectionId = matchedSec.id || matchedSec.name;
+          cardOneNotePickerState.sectionName = matchedSec.name || matchedSec.id;
+          cardOneNotePickerState.notebookName = matchedSec.notebookName || '';
+          cardOneNotePickerState.groupPath = matchedSec.groupPath || '';
+          cardOneNotePickerState.useManual = false;
+          expandAncestorsForOneNoteSection(cardOneNotePickerState.sectionId);
+          if (dom.cardOneNoteSectionSelect) dom.cardOneNoteSectionSelect.value = cardOneNotePickerState.sectionId;
           if (dom.cardOneNoteCustomSectionInput) {
             dom.cardOneNoteCustomSectionInput.hidden = true;
             dom.cardOneNoteCustomSectionInput.value = '';
           }
         } else if (targetVal) {
-          dom.cardOneNoteSectionSelect.value = '__custom__';
+          cardOneNotePickerState.sectionId = '';
+          cardOneNotePickerState.sectionName = '';
+          cardOneNotePickerState.notebookName = '';
+          cardOneNotePickerState.groupPath = '';
+          cardOneNotePickerState.useManual = true;
+          if (dom.cardOneNoteSectionSelect) dom.cardOneNoteSectionSelect.value = '__custom__';
           if (dom.cardOneNoteCustomSectionInput) {
             dom.cardOneNoteCustomSectionInput.hidden = false;
             dom.cardOneNoteCustomSectionInput.value = targetVal;
           }
         } else {
-          dom.cardOneNoteSectionSelect.value = sections.length === 0 ? '__custom__' : '';
+          cardOneNotePickerState.sectionId = '';
+          cardOneNotePickerState.sectionName = '';
+          cardOneNotePickerState.notebookName = '';
+          cardOneNotePickerState.groupPath = '';
+          cardOneNotePickerState.useManual = sections.length === 0;
+          if (dom.cardOneNoteSectionSelect) {
+            dom.cardOneNoteSectionSelect.value = sections.length === 0 ? '__custom__' : '';
+          }
           if (dom.cardOneNoteCustomSectionInput) {
             dom.cardOneNoteCustomSectionInput.hidden = sections.length > 0;
             dom.cardOneNoteCustomSectionInput.value = '';
           }
+          // Expandir el primer bloc por comodidad si existe
+          if (tree.notebooks && tree.notebooks.length > 0) {
+            const firstNb = tree.notebooks[0];
+            cardOneNotePickerState.expandedKeys.add(getOneNoteTreeNodeKey('nb', firstNb.id || firstNb.name));
+          }
         }
+
+        renderCardOneNoteTreePicker();
+        renderCardOneNotePositionPicker();
       }
 
       function syncCardModalBiSyncUI() {
@@ -14340,8 +15488,11 @@
           if (dom.cardOneNoteSectionRow) {
             dom.cardOneNoteSectionRow.hidden = hasExistingOneNote || !onChecked;
           }
-          if (dom.cardOneNoteCustomSectionInput && dom.cardOneNoteSectionSelect) {
-            dom.cardOneNoteCustomSectionInput.hidden = dom.cardOneNoteSectionSelect.value !== '__custom__';
+          if (dom.cardOneNoteCustomSectionInput) {
+            dom.cardOneNoteCustomSectionInput.hidden = !cardOneNotePickerState.useManual;
+          }
+          if (dom.cardOneNotePositionBox && !hasExistingOneNote && onChecked) {
+            dom.cardOneNotePositionBox.hidden = cardOneNotePickerState.useManual || (!cardOneNotePickerState.sectionId && !cardOneNotePickerState.sectionName);
           }
 
           if (!cfg.enabled || !cfg.onenote.enabled) {
@@ -14431,10 +15582,11 @@
                 : Boolean(card.sync && card.sync.onenote && card.sync.onenote.pendingCreate))
             : false;
         }
-        const existingSecId = isEdit && card.sync && card.sync.onenote
-          ? (card.sync.onenote.sectionId || card.sync.onenote.sectionName || '')
+        const existingOnSync = isEdit && card.sync && card.sync.onenote ? card.sync.onenote : null;
+        const existingSecId = existingOnSync
+          ? (existingOnSync.sectionId || existingOnSync.sectionName || '')
           : '';
-        populateCardOneNoteSectionsSelect(existingSecId);
+        populateCardOneNoteSectionsSelect(existingSecId, existingOnSync);
 
         dom.archiveFromModalBtn.hidden = !isEdit;
         dom.deleteFromModalBtn.hidden = !isEdit;
@@ -14530,27 +15682,42 @@
         const targetType = dom.targetTypeInput.value === 'paragraph' ? 'paragraph' : 'page';
         const hasOneNoteLink = Boolean(manualOneNotePageId || desktopUri || webUrl);
 
-        // Resolver sección destino para creación de página en OneNote
+        // Resolver sección destino, nota padre e indentado para creación de página en OneNote
         let chosenSectionId = '';
         let chosenSectionName = '';
         let chosenNotebookName = '';
+        let chosenSectionGroupPath = '';
+        let chosenInsertAfterPageId = '';
+        let chosenInsertAfterPageTitle = '';
+        let chosenIndentMode = 'same';
+        let chosenTargetPageLevel = 1;
+
         if (syncOneNoteChecked && !hasOneNoteLink) {
           const cfg = getSyncConfig();
-          const selVal = dom.cardOneNoteSectionSelect ? dom.cardOneNoteSectionSelect.value : '';
-          if (selVal === '__custom__') {
+          if (cardOneNotePickerState.useManual) {
             const customVal = dom.cardOneNoteCustomSectionInput ? dom.cardOneNoteCustomSectionInput.value.trim() : '';
             chosenSectionId = customVal;
             chosenSectionName = customVal;
-          } else if (selVal) {
-            const foundSec = (cfg.onenote.sections || []).find(s => (s.id || s.name) === selVal);
-            chosenSectionId = foundSec ? (foundSec.id || foundSec.name) : selVal;
-            chosenSectionName = foundSec ? foundSec.name : selVal;
-            chosenNotebookName = foundSec ? foundSec.notebookName : '';
+          } else if (cardOneNotePickerState.sectionId || cardOneNotePickerState.sectionName) {
+            const secKey = cardOneNotePickerState.sectionId || cardOneNotePickerState.sectionName;
+            const foundSec = findSectionInOneNoteTree(secKey) || (cfg.onenote.sections || []).find(s => (s.id || s.name) === secKey);
+            chosenSectionId = foundSec ? (foundSec.id || foundSec.name) : secKey;
+            chosenSectionName = foundSec ? foundSec.name : (cardOneNotePickerState.sectionName || secKey);
+            chosenNotebookName = foundSec ? foundSec.notebookName : cardOneNotePickerState.notebookName;
+            chosenSectionGroupPath = foundSec ? (foundSec.groupPath || '') : cardOneNotePickerState.groupPath;
+            const levelInfo = computeOneNoteTargetLevel();
+            chosenInsertAfterPageId = cardOneNotePickerState.insertAfterPageId || '';
+            chosenInsertAfterPageTitle = (levelInfo.parentPage && levelInfo.parentPage.title) || cardOneNotePickerState.insertAfterPageTitle || '';
+            chosenIndentMode = chosenInsertAfterPageId && cardOneNotePickerState.indentMode === 'child' && levelInfo.parentLevel < 3
+              ? 'child'
+              : 'same';
+            chosenTargetPageLevel = chosenInsertAfterPageId ? levelInfo.targetLevel : 1;
           } else if (cfg.onenote.defaultSectionId) {
-            const foundDef = (cfg.onenote.sections || []).find(s => (s.id || s.name) === cfg.onenote.defaultSectionId);
+            const foundDef = findSectionInOneNoteTree(cfg.onenote.defaultSectionId) || (cfg.onenote.sections || []).find(s => (s.id || s.name) === cfg.onenote.defaultSectionId);
             chosenSectionId = foundDef ? (foundDef.id || foundDef.name) : cfg.onenote.defaultSectionId;
             chosenSectionName = foundDef ? foundDef.name : cfg.onenote.defaultSectionId;
             chosenNotebookName = foundDef ? foundDef.notebookName : '';
+            chosenSectionGroupPath = foundDef ? (foundDef.groupPath || '') : '';
           }
         }
 
@@ -14591,9 +15758,14 @@
             }
             if (syncOneNoteChecked && !hasOneNoteLink) {
               s.onenote.pendingCreate = true;
-              if (chosenSectionId) s.onenote.sectionId = chosenSectionId;
-              if (chosenSectionName) s.onenote.sectionName = chosenSectionName;
-              if (chosenNotebookName) s.onenote.notebookName = chosenNotebookName;
+              s.onenote.sectionId = chosenSectionId;
+              s.onenote.sectionName = chosenSectionName;
+              s.onenote.notebookName = chosenNotebookName;
+              s.onenote.sectionGroupPath = chosenSectionGroupPath;
+              s.onenote.insertAfterPageId = chosenInsertAfterPageId;
+              s.onenote.insertAfterPageTitle = chosenInsertAfterPageTitle;
+              s.onenote.indentMode = chosenIndentMode;
+              s.onenote.targetPageLevel = chosenTargetPageLevel;
             } else {
               s.onenote.pendingCreate = false;
               if (!syncOneNoteChecked) {
@@ -14652,6 +15824,11 @@
                 sectionId: chosenSectionId,
                 sectionName: chosenSectionName,
                 notebookName: chosenNotebookName,
+                sectionGroupPath: chosenSectionGroupPath,
+                insertAfterPageId: chosenInsertAfterPageId,
+                insertAfterPageTitle: chosenInsertAfterPageTitle,
+                indentMode: chosenIndentMode,
+                targetPageLevel: chosenTargetPageLevel,
                 pendingCreate: Boolean(syncOneNoteChecked && !hasOneNoteLink),
                 status: 'idle',
                 lastSyncedAt: '',
@@ -15208,7 +16385,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v11';
+const CACHE_NAME = 'nexus-pwa-v12';
 const APP_SHELL = [
   './',
   './${currentFile}',
@@ -15853,10 +17030,85 @@ self.addEventListener('fetch', (event) => {
           });
         }
         if (dom.cardSyncOneNoteInput) {
-          dom.cardSyncOneNoteInput.addEventListener('change', syncCardModalBiSyncUI);
+          dom.cardSyncOneNoteInput.addEventListener('change', () => {
+            syncCardModalBiSyncUI();
+            if (dom.cardSyncOneNoteInput.checked) {
+              renderCardOneNoteTreePicker();
+              renderCardOneNotePositionPicker();
+            }
+          });
         }
         if (dom.cardOneNoteSectionSelect) {
           dom.cardOneNoteSectionSelect.addEventListener('change', syncCardModalBiSyncUI);
+        }
+        if (dom.cardOneNoteTreeSearch) {
+          dom.cardOneNoteTreeSearch.addEventListener('input', () => {
+            cardOneNotePickerState.searchQuery = dom.cardOneNoteTreeSearch.value || '';
+            renderCardOneNoteTreePicker();
+          });
+        }
+        if (dom.cardOneNoteManualToggleBtn) {
+          dom.cardOneNoteManualToggleBtn.addEventListener('click', () => {
+            cardOneNotePickerState.useManual = !cardOneNotePickerState.useManual;
+            if (dom.cardOneNoteSectionSelect) {
+              dom.cardOneNoteSectionSelect.value = cardOneNotePickerState.useManual
+                ? '__custom__'
+                : (cardOneNotePickerState.sectionId || '');
+            }
+            renderCardOneNoteTreePicker();
+            renderCardOneNotePositionPicker();
+            syncCardModalBiSyncUI();
+            if (cardOneNotePickerState.useManual && dom.cardOneNoteCustomSectionInput) {
+              dom.cardOneNoteCustomSectionInput.focus();
+            }
+          });
+        }
+        if (dom.cardOneNoteCustomSectionInput) {
+          dom.cardOneNoteCustomSectionInput.addEventListener('input', () => {
+            if (cardOneNotePickerState.useManual) {
+              renderCardOneNoteTreePicker();
+            }
+          });
+        }
+        if (dom.cardOneNoteRefreshTreeBtn) {
+          dom.cardOneNoteRefreshTreeBtn.addEventListener('click', requestOneNoteTreeRefresh);
+        }
+        if (dom.cardOneNoteInsertAfterSelect) {
+          dom.cardOneNoteInsertAfterSelect.addEventListener('change', () => {
+            const val = dom.cardOneNoteInsertAfterSelect.value || '';
+            const selectedOpt = dom.cardOneNoteInsertAfterSelect.selectedOptions && dom.cardOneNoteInsertAfterSelect.selectedOptions[0];
+            cardOneNotePickerState.insertAfterPageId = val;
+            cardOneNotePickerState.insertAfterPageTitle = val && selectedOpt
+              ? (selectedOpt.dataset.pageTitle || selectedOpt.textContent.replace(/^[\s\u2007↳]+/, '').trim())
+              : '';
+            if (!val) {
+              cardOneNotePickerState.indentMode = 'same';
+            }
+            if (dom.cardOneNoteIndentRow) {
+              dom.cardOneNoteIndentRow.hidden = !val;
+            }
+            updateCardOneNoteIndentPreview();
+          });
+        }
+        if (dom.cardOneNoteIndentSameBtn) {
+          dom.cardOneNoteIndentSameBtn.addEventListener('click', () => {
+            cardOneNotePickerState.indentMode = 'same';
+            updateCardOneNoteIndentPreview();
+          });
+        }
+        if (dom.cardOneNoteIndentChildBtn) {
+          dom.cardOneNoteIndentChildBtn.addEventListener('click', () => {
+            if (dom.cardOneNoteIndentChildBtn.disabled) return;
+            cardOneNotePickerState.indentMode = 'child';
+            updateCardOneNoteIndentPreview();
+          });
+        }
+        if (dom.cardTitleInput) {
+          dom.cardTitleInput.addEventListener('input', () => {
+            if (dom.cardOneNotePositionBox && !dom.cardOneNotePositionBox.hidden) {
+              updateCardOneNoteIndentPreview();
+            }
+          });
         }
         if (dom.cardOpenBiSyncBtn) {
           dom.cardOpenBiSyncBtn.addEventListener('click', () => {
@@ -16257,6 +17509,13 @@ self.addEventListener('fetch', (event) => {
         [dom.biSyncCfgTimeZone, dom.biSyncCfgDuration].forEach(el => {
           if (el) el.addEventListener('change', saveBiSyncConfigFromUI);
         });
+
+        if (dom.biSyncRefreshTreeBtn) {
+          dom.biSyncRefreshTreeBtn.addEventListener('click', requestOneNoteTreeRefresh);
+        }
+        if (dom.biSyncDownloadBridgeBtn) {
+          dom.biSyncDownloadBridgeBtn.addEventListener('click', downloadOneNoteBridgeScript);
+        }
 
         if (dom.biSyncAddSectionBtn) {
           dom.biSyncAddSectionBtn.addEventListener('click', () => {
