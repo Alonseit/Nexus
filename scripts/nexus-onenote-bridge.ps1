@@ -53,14 +53,14 @@ function Find-NexusJsonFile {
     return (Resolve-Path -LiteralPath $ExplicitPath).Path
   }
 
-  $candidates = New-Object System.Collections.Generic.List[string]
+  $candidates = [System.Collections.Generic.List[string]]::new()
   foreach ($root in @($env:OneDriveCommercial, $env:OneDrive, $env:OneDriveConsumer, (Join-Path $env:USERPROFILE "OneDrive"))) {
     if ($root -and (Test-Path -LiteralPath $root)) {
       $candidates.Add($root)
     }
   }
 
-  foreach ($root in ($candidates | Select-Object -Unique)) {
+  foreach ($root in ($candidates.ToArray() | Select-Object -Unique)) {
     $found = Get-ChildItem -LiteralPath $root -Filter "onenote-kanban.json" -Recurse -Depth 4 -ErrorAction SilentlyContinue |
       Sort-Object LastWriteTime -Descending |
       Select-Object -First 1
@@ -148,6 +148,16 @@ function Get-OneNoteCom {
   }
 }
 
+function Get-OneNoteEnum {
+  param([string]$EnumName, [string]$MemberName, [int]$FallbackInt)
+  $typeName = "Microsoft.Office.Interop.OneNote.$EnumName"
+  $t = $typeName -as [type]
+  if ($t) {
+    try { return [Enum]::Parse($t, $MemberName) } catch {}
+  }
+  return $FallbackInt
+}
+
 function Is-RecycleNode {
   param([System.Xml.XmlElement]$Node)
   if (-not $Node) { return $true }
@@ -165,7 +175,7 @@ function Parse-SectionNode {
   )
   $secId = $SecNode.GetAttribute("ID")
   $secName = $SecNode.GetAttribute("name")
-  $pages = New-Object System.Collections.Generic.List[object]
+  $pages = [System.Collections.Generic.List[object]]::new()
 
   foreach ($child in $SecNode.ChildNodes) {
     if ($child.LocalName -ne "Page") { continue }
@@ -196,7 +206,7 @@ function Parse-SectionNode {
     name         = $secName
     notebookName = $NotebookName
     groupPath    = $GroupPath
-    pages        = @($pages)
+    pages        = $pages.ToArray()
   }
 }
 
@@ -209,8 +219,8 @@ function Parse-SectionGroupNode {
   )
   $sgName = $SgNode.GetAttribute("name")
   $currentPath = if ($ParentPath) { "$ParentPath / $sgName" } else { $sgName }
-  $childGroups = New-Object System.Collections.Generic.List[object]
-  $childSections = New-Object System.Collections.Generic.List[object]
+  $childGroups = [System.Collections.Generic.List[object]]::new()
+  $childSections = [System.Collections.Generic.List[object]]::new()
 
   foreach ($child in $SgNode.ChildNodes) {
     if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
@@ -226,27 +236,27 @@ function Parse-SectionGroupNode {
     id            = $SgNode.GetAttribute("ID")
     name          = $sgName
     path          = $currentPath
-    sectionGroups = @($childGroups)
-    sections      = @($childSections)
+    sectionGroups = $childGroups.ToArray()
+    sections      = $childSections.ToArray()
   }
 }
 
 function Export-OneNoteTree {
   param($OneNote)
-  # HierarchyScope::hsPages = 4
+  $hsPages = Get-OneNoteEnum -EnumName "HierarchyScope" -MemberName "hsPages" -FallbackInt 4
   $xmlStr = ""
-  $OneNote.GetHierarchy("", 4, [ref]$xmlStr)
+  $OneNote.GetHierarchy("", $hsPages, [ref]$xmlStr)
   [xml]$doc = $xmlStr
 
-  $notebooks = New-Object System.Collections.Generic.List[object]
-  $flatSections = New-Object System.Collections.Generic.List[object]
+  $notebooks = [System.Collections.Generic.List[object]]::new()
+  $flatSections = [System.Collections.Generic.List[object]]::new()
 
   foreach ($nb in $doc.DocumentElement.ChildNodes) {
     if ($nb.NodeType -ne [System.Xml.XmlNodeType]::Element -or $nb.LocalName -ne "Notebook") { continue }
     if (Is-RecycleNode $nb) { continue }
     $nbName = $nb.GetAttribute("name")
-    $nbGroups = New-Object System.Collections.Generic.List[object]
-    $nbSections = New-Object System.Collections.Generic.List[object]
+    $nbGroups = [System.Collections.Generic.List[object]]::new()
+    $nbSections = [System.Collections.Generic.List[object]]::new()
 
     foreach ($child in $nb.ChildNodes) {
       if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
@@ -261,19 +271,19 @@ function Export-OneNoteTree {
     $notebooks.Add([ordered]@{
       id            = $nb.GetAttribute("ID")
       name          = $nbName
-      sectionGroups = @($nbGroups)
-      sections      = @($nbSections)
+      sectionGroups = $nbGroups.ToArray()
+      sections      = $nbSections.ToArray()
     })
   }
 
   $treeObj = [ordered]@{
     updatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     source    = "onenote_desktop_com"
-    notebooks = @($notebooks)
+    notebooks = $notebooks.ToArray()
   }
   return @{
     tree     = $treeObj
-    sections = @($flatSections)
+    sections = $flatSections.ToArray()
   }
 }
 
@@ -338,8 +348,9 @@ function Build-NexusStatusLines {
 
 function Update-PageTitleAndMeta {
   param($OneNote, [string]$PageId, [object]$Op, [bool]$UpdateTitle = $true)
+  $piBasic = Get-OneNoteEnum -EnumName "PageInfo" -MemberName "piBasic" -FallbackInt 0
   $pageXml = ""
-  $OneNote.GetPageContent($PageId, [ref]$pageXml, 0)
+  $OneNote.GetPageContent($PageId, [ref]$pageXml, $piBasic)
   [xml]$pageDoc = $pageXml
   $nsUri = $pageDoc.DocumentElement.NamespaceURI
   $nsm = New-Object System.Xml.XmlNamespaceManager($pageDoc.NameTable)
@@ -428,8 +439,9 @@ function Invoke-OneNoteCreate {
   $sectionId = Resolve-TargetSectionId -OneNote $OneNote -Payload $payload -FlatSections $FlatSections
 
   # 1. Crear pagina nueva en la seccion destino
+  $npsDefault = Get-OneNoteEnum -EnumName "NewPageStyle" -MemberName "npsDefault" -FallbackInt 0
   $newPageId = ""
-  $OneNote.CreateNewPage($sectionId, [ref]$newPageId, 0)
+  $OneNote.CreateNewPage($sectionId, [ref]$newPageId, $npsDefault)
 
   # 2. Posicionar bajo la nota elegida y aplicar nivel de indentado exacto via UpdateHierarchy
   $insertAfterId = [string](Get-Prop $payload "insertAfterPageId" "")
@@ -443,8 +455,9 @@ function Invoke-OneNoteCreate {
   }
 
   if ($insertAfterId -or $insertAfterTitle -or $requestedLevel -gt 1) {
+    $hsPages = Get-OneNoteEnum -EnumName "HierarchyScope" -MemberName "hsPages" -FallbackInt 4
     $secXml = ""
-    $OneNote.GetHierarchy($sectionId, 4, [ref]$secXml)
+    $OneNote.GetHierarchy($sectionId, $hsPages, [ref]$secXml)
     [xml]$secDoc = $secXml
     $nsUri = $secDoc.DocumentElement.NamespaceURI
     $nsm = New-Object System.Xml.XmlNamespaceManager($secDoc.NameTable)
@@ -534,8 +547,9 @@ function Resolve-ExistingPageComId {
   $payload = Get-Prop $Op "payload" $null
   $rawGuid = [string](Get-Prop $payload "desktopPageGuid" "")
   $guid = if ($rawGuid) { $rawGuid.Trim('{}').ToLowerInvariant() } else { "" }
+  $hsPages = Get-OneNoteEnum -EnumName "HierarchyScope" -MemberName "hsPages" -FallbackInt 4
   $xmlStr = ""
-  $OneNote.GetHierarchy("", 4, [ref]$xmlStr)
+  $OneNote.GetHierarchy("", $hsPages, [ref]$xmlStr)
   [xml]$doc = $xmlStr
   $nsm = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
   $nsm.AddNamespace("one", $doc.DocumentElement.NamespaceURI)
@@ -623,8 +637,8 @@ function Sync-Cycle {
 
   $exported = Export-OneNoteTree -OneNote $OneNote
   $flatSections = @($exported.sections)
-  $acks = New-Object System.Collections.Generic.List[object]
-  $processedIds = New-Object System.Collections.Generic.HashSet[string]
+  $acks = [System.Collections.Generic.List[object]]::new()
+  $processedIds = [System.Collections.Generic.HashSet[string]]::new()
   $didProcessOps = $false
 
   foreach ($op in $pendingOneNote) {
@@ -667,17 +681,20 @@ function Sync-Cycle {
 
   # Actualizar arbol y secciones en syncConfig.onenote
   Set-Prop -Obj $onCfg -Name "tree" -Value $exported.tree
-  Set-Prop -Obj $onCfg -Name "sections" -Value @($exported.sections)
+  Set-Prop -Obj $onCfg -Name "sections" -Value $exported.sections
 
   # Actualizar syncOutbox (dejando intactas operaciones de outlook u otras pendientes)
   $remainingOutbox = @($outbox | Where-Object { -not $processedIds.Contains([string](Get-Prop $_ "opId" "")) })
   Set-Prop -Obj $data -Name "syncOutbox" -Value $remainingOutbox
 
-  # Acumular ACKs
+  # Acumular ACKs sin usar @($list)
   $rawAcks = Get-Prop $data "syncAcks" $null
-  $existingAcks = if ($null -ne $rawAcks) { @($rawAcks) } else { @() }
-  $mergedAcks = @($existingAcks + @($acks))
-  Set-Prop -Obj $data -Name "syncAcks" -Value $mergedAcks
+  $mergedAcksList = [System.Collections.Generic.List[object]]::new()
+  if ($null -ne $rawAcks) {
+    foreach ($ea in @($rawAcks)) { $mergedAcksList.Add($ea) }
+  }
+  foreach ($na in $acks.ToArray()) { $mergedAcksList.Add($na) }
+  Set-Prop -Obj $data -Name "syncAcks" -Value $mergedAcksList.ToArray()
 
   # Actualizar syncMeta sin romper flujos pendientes de Outlook en Power Automate
   $remainingPending = @($remainingOutbox | Where-Object { (Get-Prop $_ "status" "") -eq "pending" }).Count
@@ -703,7 +720,7 @@ function Sync-Cycle {
   $secCount = @($exported.sections).Count
   $pageCount = 0
   foreach ($nb in $nbList) {
-    $stack = New-Object System.Collections.Stack
+    $stack = [System.Collections.Stack]::new()
     $stack.Push($nb)
     while ($stack.Count -gt 0) {
       $cur = $stack.Pop()
@@ -735,7 +752,8 @@ while ($true) {
     Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $firstRun
     $firstRun = $false
   } catch {
-    Write-Log "Error en ciclo de sincronizacion: $($_.Exception.Message)" "WARN"
+    $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
+    Write-Log "Error en ciclo de sincronizacion (linea $lineNum): $($_.Exception.Message)" "WARN"
     # Reintentar reconectar COM si OneNote se reinicio
     try { $oneNote = Get-OneNoteCom } catch {}
   }
