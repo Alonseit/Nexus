@@ -6052,6 +6052,7 @@
             <div class="bisync-toolbar-group">
               <button type="button" id="biSyncCopyOutboxBtn" class="btn btn-sm">Copiar JSON outbox</button>
               <button type="button" id="biSyncClearHistoryBtn" class="btn btn-sm">Limpiar historial</button>
+              <button type="button" id="biSyncClearDeletedBtn" class="btn btn-sm" hidden title="Permitir que tarjetas eliminadas anteriormente puedan volver a importarse desde OneNote/Outlook">Olvidar borradas (0)</button>
             </div>
           </div>
 
@@ -6329,6 +6330,8 @@
           syncOutbox: [],
           syncAcks: [],
           syncHistory: [],
+          syncDeleted: [],
+          syncDeletedIds: [],
           columnGroups: [],
           columns: [
             { id: 'col_backlog', title: 'Pendiente', order: 0, wipLimit: null, groupId: null },
@@ -6694,6 +6697,7 @@
         biSyncReloadRemoteBtn: document.getElementById('biSyncReloadRemoteBtn'),
         biSyncCopyOutboxBtn: document.getElementById('biSyncCopyOutboxBtn'),
         biSyncClearHistoryBtn: document.getElementById('biSyncClearHistoryBtn'),
+        biSyncClearDeletedBtn: document.getElementById('biSyncClearDeletedBtn'),
         biSyncOutboxList: document.getElementById('biSyncOutboxList'),
         biSyncHistoryDetails: document.getElementById('biSyncHistoryDetails'),
         biSyncHistorySummary: document.getElementById('biSyncHistorySummary'),
@@ -7231,6 +7235,149 @@
         };
       }
 
+      function normalizeSyncDeletedEntry(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const cardId = typeof raw.cardId === 'string' ? raw.cardId.trim() : '';
+        const onenotePageId = typeof raw.onenotePageId === 'string' ? raw.onenotePageId.trim() : '';
+        const desktopPageGuid = typeof raw.desktopPageGuid === 'string' ? raw.desktopPageGuid.trim().toLowerCase() : '';
+        const webUrl = typeof raw.webUrl === 'string' ? raw.webUrl.trim() : '';
+        const outlookEventId = typeof raw.outlookEventId === 'string' ? raw.outlookEventId.trim() : '';
+        if (!cardId && !onenotePageId && !desktopPageGuid && !webUrl && !outlookEventId) return null;
+        return {
+          cardId,
+          onenotePageId,
+          desktopPageGuid,
+          webUrl,
+          outlookEventId,
+          title: typeof raw.title === 'string' ? raw.title.trim() : '',
+          deletedAt: typeof raw.deletedAt === 'string' && raw.deletedAt.trim() ? raw.deletedAt.trim() : new Date().toISOString()
+        };
+      }
+
+      function buildSyncDeletedIds(deletedList) {
+        const ids = new Set();
+        (Array.isArray(deletedList) ? deletedList : []).forEach(entry => {
+          if (!entry || typeof entry !== 'object') return;
+          if (entry.cardId) ids.add(entry.cardId);
+          if (entry.onenotePageId) {
+            ids.add(entry.onenotePageId);
+            ids.add(`on_${entry.onenotePageId}`);
+          }
+          if (entry.desktopPageGuid) ids.add(entry.desktopPageGuid);
+          if (entry.outlookEventId) {
+            ids.add(entry.outlookEventId);
+            ids.add(`out_${entry.outlookEventId}`);
+          }
+        });
+        return Array.from(ids);
+      }
+
+      function mergeSyncDeletedLists(primary, secondary) {
+        const merged = [];
+        const seenKeys = new Set();
+        const addEntry = (raw) => {
+          const entry = normalizeSyncDeletedEntry(raw);
+          if (!entry) return;
+          const key = [
+            entry.cardId,
+            entry.onenotePageId.toLowerCase(),
+            entry.desktopPageGuid,
+            entry.outlookEventId
+          ].filter(Boolean).join('|') || entry.webUrl;
+          if (!key || seenKeys.has(key)) return;
+          seenKeys.add(key);
+          merged.push(entry);
+        };
+        (Array.isArray(primary) ? primary : []).forEach(addEntry);
+        (Array.isArray(secondary) ? secondary : []).forEach(addEntry);
+        return merged.slice(0, 500);
+      }
+
+      function cardMatchesDeletedTombstone(card, tombstone) {
+        if (!card || !tombstone) return false;
+        if (tombstone.cardId && card.id === tombstone.cardId) return true;
+        const pageId = extractOneNotePageId(card);
+        if (tombstone.onenotePageId && pageId && pageId.toLowerCase() === tombstone.onenotePageId.toLowerCase()) return true;
+        const desktopGuid = extractDesktopPageGuid(card.onenote && card.onenote.desktopUri).toLowerCase();
+        if (tombstone.desktopPageGuid && desktopGuid && desktopGuid === tombstone.desktopPageGuid) return true;
+        const webUrl = card.onenote && typeof card.onenote.webUrl === 'string' ? card.onenote.webUrl.trim() : '';
+        if (tombstone.webUrl && webUrl && webUrl === tombstone.webUrl) return true;
+        const eventId = extractOutlookEventId(card);
+        if (tombstone.outlookEventId && eventId && eventId === tombstone.outlookEventId) return true;
+        return false;
+      }
+
+      function recordDeletedCardTombstone(card) {
+        if (!state || !card) return;
+        const pageId = extractOneNotePageId(card);
+        const desktopGuid = extractDesktopPageGuid(card.onenote && card.onenote.desktopUri).toLowerCase();
+        const webUrl = card.onenote && typeof card.onenote.webUrl === 'string' ? card.onenote.webUrl.trim() : '';
+        const eventId = extractOutlookEventId(card);
+        // Solo registramos tombstone si la tarjeta tiene vínculo externo o prefijo de importación (OneNote / Outlook)
+        const isExternal = Boolean(
+          pageId || desktopGuid || webUrl || eventId ||
+          (typeof card.id === 'string' && (card.id.startsWith('on_') || card.id.startsWith('out_')))
+        );
+        if (!isExternal) return;
+        const entry = normalizeSyncDeletedEntry({
+          cardId: card.id || '',
+          onenotePageId: pageId,
+          desktopPageGuid: desktopGuid,
+          webUrl,
+          outlookEventId: eventId,
+          title: card.title || '',
+          deletedAt: new Date().toISOString()
+        });
+        if (!entry) return;
+        state.syncDeleted = mergeSyncDeletedLists([entry], state.syncDeleted);
+        state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
+      }
+
+      function clearTombstonesMatchingCard(card) {
+        if (!state || !card || !Array.isArray(state.syncDeleted) || state.syncDeleted.length === 0) return;
+        const next = state.syncDeleted.filter(t => !cardMatchesDeletedTombstone(card, t));
+        if (next.length !== state.syncDeleted.length) {
+          state.syncDeleted = next;
+          state.syncDeletedIds = buildSyncDeletedIds(next);
+        }
+      }
+
+      function pruneResurrectedCardsInState(targetState) {
+        if (!targetState || !Array.isArray(targetState.syncDeleted) || targetState.syncDeleted.length === 0) {
+          return { prunedCount: 0 };
+        }
+        const beforeCards = Array.isArray(targetState.cards) ? targetState.cards.length : 0;
+        const beforeArchived = Array.isArray(targetState.archivedCards) ? targetState.archivedCards.length : 0;
+        const tombstones = targetState.syncDeleted;
+        const affectedCols = new Set();
+
+        if (Array.isArray(targetState.cards)) {
+          targetState.cards = targetState.cards.filter(card => {
+            const resurrected = tombstones.some(t => cardMatchesDeletedTombstone(card, t));
+            if (resurrected && card.columnId) affectedCols.add(card.columnId);
+            return !resurrected;
+          });
+        }
+        if (Array.isArray(targetState.archivedCards)) {
+          targetState.archivedCards = targetState.archivedCards.filter(
+            card => !tombstones.some(t => cardMatchesDeletedTombstone(card, t))
+          );
+        }
+
+        const prunedCount = (beforeCards - (targetState.cards ? targetState.cards.length : 0)) +
+          (beforeArchived - (targetState.archivedCards ? targetState.archivedCards.length : 0));
+
+        if (prunedCount > 0 && affectedCols.size > 0 && Array.isArray(targetState.cards)) {
+          affectedCols.forEach(colId => {
+            targetState.cards
+              .filter(c => c.columnId === colId)
+              .sort((a, b) => a.order - b.order)
+              .forEach((c, idx) => { c.order = idx; });
+          });
+        }
+        return { prunedCount };
+      }
+
       function normalizeSyncMeta(raw, pendingCount = 0) {
         const def = createDefaultSyncMeta();
         if (!raw || typeof raw !== 'object') {
@@ -7382,6 +7529,8 @@
         const syncHistory = Array.isArray(data.syncHistory)
           ? data.syncHistory.map(normalizeSyncOutboxItem).filter(Boolean).slice(0, 50)
           : [];
+        const syncDeleted = mergeSyncDeletedLists(data.syncDeleted, []);
+        const syncDeletedIds = buildSyncDeletedIds(syncDeleted);
         const pendingCount = syncOutbox.filter(op => op.status === 'pending').length;
         const syncMeta = normalizeSyncMeta(data.syncMeta, pendingCount);
 
@@ -7393,6 +7542,8 @@
           syncOutbox,
           syncAcks,
           syncHistory,
+          syncDeleted,
+          syncDeletedIds,
           tags,
           columnGroups: activeColumnGroups,
           columns,
@@ -8453,8 +8604,14 @@
             return false;
           }
           const previousOutbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
+          const previousDeleted = state && Array.isArray(state.syncDeleted) ? state.syncDeleted : [];
           state = valid;
+          const remoteDeletedCount = Array.isArray(state.syncDeleted) ? state.syncDeleted.length : 0;
+          state.syncDeleted = mergeSyncDeletedLists(state.syncDeleted, previousDeleted);
+          state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
+          const deletedRestored = state.syncDeleted.length > remoteDeletedCount;
           const ackSummary = reconcileRemoteSyncAcks(state, previousOutbox);
+          const prunedRemote = pruneResurrectedCardsInState(state);
           const routedRemote = routeOutlookCardsInState(state);
           saveLocalState();
           syncState.lastKnownModified = file.lastModified;
@@ -8462,7 +8619,7 @@
           syncState.hasPendingLocalChanges = false;
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (recovered || routedRemote.movedCount > 0 || ackSummary.mutated) {
+          if (recovered || routedRemote.movedCount > 0 || ackSummary.mutated || prunedRemote.prunedCount > 0 || deletedRestored) {
             scheduleAutoSave();
           }
           updateArchiveCounter();
@@ -8842,8 +8999,13 @@
         const borderColor = isDeleted ? '#dc2626' : (done || isArchived ? '#059669' : '#7719aa');
         const bgColor = isDeleted ? '#fef2f2' : (done || isArchived ? '#ecfdf5' : '#f5ebfb');
 
+        const deletedBanner = isDeleted
+          ? `<p style="margin:0 0 6px 0;color:#b91c1c;font-size:12pt;"><strong>[BORRADA EN NEXUS]</strong></p>`
+          : '';
+
         return (
           `<div data-id="nexus-meta" style="border-left:4px solid ${borderColor};background-color:${bgColor};padding:8px 12px;margin:8px 0;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;">` +
+          deletedBanner +
           `<p style="margin:0 0 4px 0;"><strong>NEXUS · Tarea:</strong> ${escapeHtmlForOneNote(card.title || 'Sin título')}</p>` +
           `<p style="margin:0 0 4px 0;"><strong>Estado:</strong> ${escapeHtmlForOneNote(statusText)} &#160;|&#160; <strong>Columna:</strong> ${escapeHtmlForOneNote(colTitle)} &#160;|&#160; <strong>Prioridad:</strong> ${escapeHtmlForOneNote(prioLabel)}</p>` +
           `<p style="margin:0 0 4px 0;"><strong>Fecha límite:</strong> ${escapeHtmlForOneNote(dueLabel)} &#160;|&#160; <strong>Etiquetas:</strong> ${escapeHtmlForOneNote(tagsText)}</p>` +
@@ -8902,6 +9064,21 @@
               content: statusHtml
             });
           }
+        } else if (action === 'delete') {
+          const rawTitle = card.title || 'Sin título';
+          const deletedTitle = /^\[BORRADA\]/i.test(rawTitle) ? rawTitle : `[BORRADA] ${rawTitle}`;
+          graphPatchCommands.push(
+            {
+              target: 'title',
+              action: 'replace',
+              content: deletedTitle
+            },
+            {
+              target: 'nexus-meta',
+              action: 'replace',
+              content: statusHtml
+            }
+          );
         }
 
         return {
@@ -9192,16 +9369,23 @@
       }
 
       function enqueueSyncForCardDelete(card) {
-        if (!card) return;
+        if (!card) return { onenoteDeleteQueued: false, missingOneNotePageId: false };
         const cfg = getSyncConfig();
+        // Registrar tombstone para evitar que flujos entrantes (OneNote/Outlook -> NEXUS) resuciten la tarjeta borrada
+        recordDeletedCardTombstone(card);
         // Outlook: nunca borramos eventos de Outlook (solo cancelamos ops pendientes sin enviar)
         removePendingOutboxOpsForCard(card.id, 'outlook');
+
+        let onenoteDeleteQueued = false;
+        let missingOneNotePageId = false;
 
         // OneNote: solo podemos enviar delete si existe un Page ID real de la API
         if (cfg.enabled && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete) {
           const pageId = extractOneNotePageId(card);
+          const hasOneNoteLinks = Boolean(card.onenote && (card.onenote.desktopUri || card.onenote.webUrl));
           if (!pageId) {
             removePendingOutboxOpsForCard(card.id, 'onenote');
+            if (hasOneNoteLinks) missingOneNotePageId = true;
           } else {
             const now = new Date().toISOString();
             coalesceOutboxOperation({
@@ -9219,11 +9403,13 @@
               lastError: '',
               payload: buildOneNotePayload(card, 'delete', ['delete'])
             });
+            onenoteDeleteQueued = true;
           }
         } else {
           removePendingOutboxOpsForCard(card.id, 'onenote');
         }
         updateBiSyncIndicators();
+        return { onenoteDeleteQueued, missingOneNotePageId };
       }
 
       function reconcileRemoteSyncAcks(targetState, previousOutbox = []) {
@@ -9506,6 +9692,8 @@
             },
             syncAcks: { type: 'array' },
             syncHistory: { type: 'array' },
+            syncDeleted: { type: 'array' },
+            syncDeletedIds: { type: 'array', items: { type: 'string' } },
             columns: { type: 'array' },
             columnGroups: { type: 'array' },
             cards: { type: 'array' },
@@ -9767,6 +9955,11 @@
 
         if (dom.biSyncRetryErrorsBtn) dom.biSyncRetryErrorsBtn.hidden = errors.length === 0;
         if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !syncState.handle;
+        if (dom.biSyncClearDeletedBtn) {
+          const deletedCount = Array.isArray(state.syncDeleted) ? state.syncDeleted.length : 0;
+          dom.biSyncClearDeletedBtn.hidden = deletedCount === 0;
+          dom.biSyncClearDeletedBtn.textContent = `Olvidar borradas (${deletedCount})`;
+        }
 
         if (dom.biSyncOutboxList) {
           dom.biSyncOutboxList.innerHTML = '';
@@ -9927,10 +10120,16 @@
         if (idx === -1) return;
         const [removed] = state.cards.splice(idx, 1);
         reindexColumnCards(removed.columnId);
-        enqueueSyncForCardDelete(removed);
+        const delSync = enqueueSyncForCardDelete(removed);
         persistState();
         renderActiveView();
-        showToast('Tarjeta eliminada del tablero.');
+        if (delSync && delSync.onenoteDeleteQueued) {
+          showToast('Tarjeta eliminada · borrado encolado para OneNote.', 'success');
+        } else if (delSync && delSync.missingOneNotePageId) {
+          showToast('Tarjeta eliminada en NEXUS (sin Page ID de API: no se pudo notificar a OneNote).', 'warning');
+        } else {
+          showToast('Tarjeta eliminada del tablero.');
+        }
       }
 
       function archiveCard(cardId) {
@@ -9997,10 +10196,16 @@
         const idx = state.archivedCards.findIndex(c => c.id === cardId);
         if (idx === -1) return;
         const [removed] = state.archivedCards.splice(idx, 1);
-        enqueueSyncForCardDelete(removed);
+        const delSync = enqueueSyncForCardDelete(removed);
         persistState();
         renderArchiveList();
-        showToast('Tarjeta eliminada permanentemente.');
+        if (delSync && delSync.onenoteDeleteQueued) {
+          showToast('Tarjeta eliminada · borrado encolado para OneNote.', 'success');
+        } else if (delSync && delSync.missingOneNotePageId) {
+          showToast('Tarjeta eliminada en NEXUS (sin Page ID de API: no se pudo notificar a OneNote).', 'warning');
+        } else {
+          showToast('Tarjeta eliminada permanentemente.');
+        }
       }
 
       function moveCardToPosition(cardId, targetColId, targetIndex) {
@@ -14000,6 +14205,7 @@
             createdAt: now,
             updatedAt: now
           };
+          clearTombstonesMatchingCard(newCard);
           state.cards.push(newCard);
           syncResult = enqueueSyncForCardChange(null, newCard);
           const queuedTargets = [
@@ -14546,7 +14752,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v9';
+const CACHE_NAME = 'nexus-pwa-v10';
 const APP_SHELL = [
   './',
   './${currentFile}',
@@ -15426,6 +15632,16 @@ self.addEventListener('fetch', (event) => {
             persistState();
             renderBiSyncModal();
             showToast('Historial de sincronización limpiado.');
+          });
+        }
+        if (dom.biSyncClearDeletedBtn) {
+          dom.biSyncClearDeletedBtn.addEventListener('click', () => {
+            if (!state.syncDeleted || state.syncDeleted.length === 0) return;
+            state.syncDeleted = [];
+            state.syncDeletedIds = [];
+            persistState();
+            renderBiSyncModal();
+            showToast('Registro de tarjetas borradas limpiado.');
           });
         }
 

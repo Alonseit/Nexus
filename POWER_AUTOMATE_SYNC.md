@@ -84,6 +84,8 @@ Esta guía documenta el protocolo de **cola de salida (`syncOutbox`)** incorpora
     },
     "syncAcks": { "type": "array" },
     "syncHistory": { "type": "array" },
+    "syncDeleted": { "type": "array" },
+    "syncDeletedIds": { "type": "array", "items": { "type": "string" } },
     "syncConfig": { "type": "object" },
     "columns": { "type": "array" },
     "columnGroups": { "type": "array" },
@@ -193,7 +195,7 @@ Configura los 5 casos del **Switch**:
 - **Opción A — Con Microsoft Graph HTTP (borrado real de la página):**
   - `DELETE https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}`
 - **Opción B — Alternativa conector estándar OneNote (Business):**
-  - El conector estándar de OneNote en Power Automate no incluye una acción nativa *Delete page*. Como alternativa sin Premium, usa **Update page content** con `items('Apply_to_each')?['payload']?['statusHtml']`, que estampa un banner rojo `[Eliminada en NEXUS]` en la página para identificarla y purgarla manualmente.
+  - El conector estándar de OneNote en Power Automate no incluye una acción nativa *Delete page*. Como alternativa sin Premium, usa **Update page content** con `items('Apply_to_each')?['payload']?['statusHtml']`, que estampa un banner rojo **`[BORRADA EN NEXUS]`** en la página para identificarla y purgarla manualmente.
 - Añade el ACK a `varAcks` con `status: "synced"`.
 
 > **Manejo de errores recomendado:** envuelve cada rama en un `Scope` (*Try*) y añade un bloque paralelo configurado con *Run after → has failed* que añada a `varAcks` un objeto con `"status": "error"` y `"error": "@{result('Scope_Try')}"`. NEXUS mostrará la insignia roja en la tarjeta y un botón **Reintentar** en el Centro Bidireccional.
@@ -232,8 +234,13 @@ Al guardar con `lastWriter: "power_automate"` y `pendingCount: 0`, el disparador
 
 Para que tus flujos **entrantes** actuales convivan en armonía con el flujo saliente:
 
-1. **Establece `syncMeta.lastWriter = "power_automate"`** al escribir cambios entrantes en `onenote-kanban.json` (y conserva intactos `syncOutbox`, `syncConfig`, `syncAcks` y `syncHistory` del JSON actual).
-2. **Guarda los IDs reales en cada tarjeta importada:**
+1. **Establece `syncMeta.lastWriter = "power_automate"`** al escribir cambios entrantes en `onenote-kanban.json` (y conserva intactos `syncOutbox`, `syncConfig`, `syncAcks`, `syncHistory`, `syncDeleted` y `syncDeletedIds` del JSON actual).
+2. **Evita resucitar tarjetas borradas en NEXUS:** antes de crear una tarjeta nueva desde OneNote u Outlook, comprueba que su ID no esté en `syncDeletedIds`:
+   ```text
+   not(contains(coalesce(body('Parse_JSON')?['syncDeletedIds'], json('[]')), items('Apply_to_each')?['id']))
+   ```
+   *(Además, NEXUS filtra automáticamente en cliente cualquier tarjeta reimportada que figure en `syncDeleted`.)*
+3. **Guarda los IDs reales en cada tarjeta importada:**
    - Para Outlook: guarda `outlookEventId` (o usa `id: "out_<eventId>"`).
    - Para OneNote: guarda `onenote.pageId` (o usa `id: "on_<pageId>"`), además de `onenote.desktopUri` y `onenote.webUrl`.
-3. **(Opcional) Autocompletar secciones de OneNote:** un flujo programado semanal puede ejecutar `OneNote (Business) → Get sections in notebook` y volcar el array `[{ "id": "...", "name": "...", "notebookName": "..." }]` en `syncConfig.onenote.sections` para que aparezcan automáticamente en el selector de NEXUS al crear nuevas páginas.
+4. **(Opcional) Autocompletar secciones de OneNote:** un flujo programado semanal puede ejecutar `OneNote (Business) → Get sections in notebook` y volcar el array `[{ "id": "...", "name": "...", "notebookName": "..." }]` en `syncConfig.onenote.sections` para que aparezcan automáticamente en el selector de NEXUS al crear nuevas páginas.
