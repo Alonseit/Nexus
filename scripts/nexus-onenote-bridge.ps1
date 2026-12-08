@@ -21,6 +21,8 @@
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TuUsuario\OneDrive\NEXUS\onenote-kanban.json"
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -InstallStartup
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -Stop
 #>
 
 [CmdletBinding()]
@@ -28,9 +30,12 @@ param(
   [string]$JsonPath = "",
   [int]$PollSeconds = 3,
   [int]$TreeRefreshSeconds = 60,
+  [string]$LogPath = "",
+  [int]$MaxLogKB = 512,
   [switch]$Once,
   [switch]$InstallStartup,
-  [switch]$UninstallStartup
+  [switch]$UninstallStartup,
+  [switch]$Stop
 )
 
 Set-StrictMode -Version Latest
@@ -39,16 +44,38 @@ $ErrorActionPreference = "Stop"
 # Codificacion UTF-8 sin BOM para evitar problemas con JSON / OneDrive / Power Automate
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
+$ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
+$ResolvedLogPath = if ($LogPath) { $LogPath } else { Join-Path $ScriptDir "nexus-onenote-bridge.log" }
+
 function Write-Log {
   param([string]$Message, [string]$Level = "INFO")
-  $ts = (Get-Date).ToString("HH:mm:ss")
+  $now = Get-Date
+  $tsShort = $now.ToString("HH:mm:ss")
+  $tsFull = $now.ToString("yyyy-MM-dd HH:mm:ss")
   $color = switch ($Level) {
     "OK"    { "Green" }
     "WARN"  { "Yellow" }
     "ERROR" { "Red" }
     default { "Cyan" }
   }
-  Write-Host "[$ts] [$Level] $Message" -ForegroundColor $color
+  try {
+    Write-Host "[$tsShort] [$Level] $Message" -ForegroundColor $color
+  } catch {}
+
+  if ($ResolvedLogPath) {
+    try {
+      if (Test-Path -LiteralPath $ResolvedLogPath) {
+        $fi = Get-Item -LiteralPath $ResolvedLogPath -ErrorAction SilentlyContinue
+        if ($fi -and $MaxLogKB -gt 0 -and $fi.Length -gt ($MaxLogKB * 1024)) {
+          $backupPath = "$ResolvedLogPath.old"
+          if (Test-Path -LiteralPath $backupPath) { Remove-Item -LiteralPath $backupPath -Force -ErrorAction SilentlyContinue }
+          Move-Item -LiteralPath $ResolvedLogPath -Destination $backupPath -Force -ErrorAction SilentlyContinue
+        }
+      }
+      $line = "[$tsFull] [$Level] $Message`r`n"
+      [System.IO.File]::AppendAllText($ResolvedLogPath, $line, $Utf8NoBom)
+    } catch {}
+  }
 }
 
 function Find-NexusJsonFile {
@@ -789,17 +816,50 @@ if ($InstallStartup) {
   exit 0
 }
 
-# ==================== ARRANQUE ====================
-$resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-Write-Log "NEXUS OneNote Desktop Bridge iniciado." "OK"
-Write-Log "Archivo JSON: $resolvedPath"
+if ($Stop) {
+  $stopped = 0
+  try {
+    $procs = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object {
+      $_.ProcessId -ne $PID -and $_.CommandLine -like "*nexus-onenote-bridge*"
+    })
+    foreach ($pr in $procs) {
+      Stop-Process -Id $pr.ProcessId -Force -ErrorAction SilentlyContinue
+      $stopped++
+    }
+  } catch {}
+  if ($stopped -gt 0) {
+    Write-Log "Detenido(s) $stopped proceso(s) del puente NEXUS OneNote." "OK"
+  } else {
+    Write-Log "No habia ningun proceso activo del puente NEXUS OneNote." "INFO"
+  }
+  exit 0
+}
 
-$oneNote = Get-OneNoteCom
+# ==================== ARRANQUE ====================
+try {
+  $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
+  Write-Log "NEXUS OneNote Desktop Bridge iniciado (PID $PID)." "OK"
+  Write-Log "Archivo JSON: $resolvedPath"
+  Write-Log "Archivo log: $ResolvedLogPath"
+
+  $oneNote = Get-OneNoteCom
+} catch {
+  $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
+  Write-Log "Error fatal al iniciar (linea $lineNum): $($_.Exception.Message)" "ERROR"
+  throw
+}
+
 $lastTreeAt = [DateTime]::MinValue
 $lastReqToken = ""
 
 if ($Once) {
-  Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $true
+  try {
+    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $true
+  } catch {
+    $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
+    Write-Log "Error en ejecucion -Once (linea $lineNum): $($_.Exception.Message)" "ERROR"
+    throw
+  }
   exit 0
 }
 
