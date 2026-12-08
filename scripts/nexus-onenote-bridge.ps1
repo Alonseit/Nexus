@@ -29,7 +29,7 @@
 param(
   [string]$JsonPath = "",
   [int]$PollSeconds = 3,
-  [int]$TreeRefreshSeconds = 60,
+  [int]$TreeRefreshSeconds = 300,
   [string]$LogPath = "",
   [int]$MaxLogKB = 512,
   [switch]$Once,
@@ -643,12 +643,62 @@ function Invoke-OneNoteDelete {
   }
 }
 
+function Get-OneNoteTreeSignature {
+  param([object]$TreeObj)
+  if ($null -eq $TreeObj) { return "" }
+  $nbs = Get-Prop $TreeObj "notebooks" $null
+  if ($null -eq $nbs) { return "" }
+  $sb = [System.Text.StringBuilder]::new()
+  $walk = $null
+  $walk = {
+    param([object]$Node, [string]$Tag)
+    $id = [string](Get-Prop $Node "id" "")
+    $nm = [string](Get-Prop $Node "name" "")
+    [void]$sb.Append("$Tag|$id|$nm`n")
+    $secs = Get-Prop $Node "sections" $null
+    if ($null -ne $secs) {
+      foreach ($s in @($secs)) {
+        $sid = [string](Get-Prop $s "id" "")
+        $snm = [string](Get-Prop $s "name" "")
+        [void]$sb.Append("S|$sid|$snm`n")
+        $pgs = Get-Prop $s "pages" $null
+        if ($null -ne $pgs) {
+          foreach ($p in @($pgs)) {
+            $pgId = [string](Get-Prop $p "id" "")
+            $pgTitle = [string](Get-Prop $p "title" "")
+            $pgLvl = [string](Get-Prop $p "level" "1")
+            [void]$sb.Append("P|$pgId|$pgTitle|$pgLvl`n")
+          }
+        }
+      }
+    }
+    $grps = Get-Prop $Node "sectionGroups" $null
+    if ($null -ne $grps) {
+      foreach ($g in @($grps)) {
+        & $walk $g "G"
+      }
+    }
+  }
+  foreach ($nb in @($nbs)) {
+    & $walk $nb "N"
+  }
+  $bytes = $Utf8NoBom.GetBytes($sb.ToString())
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $hashBytes = $sha.ComputeHash($bytes)
+    return ([System.BitConverter]::ToString($hashBytes)).Replace("-", "")
+  } finally {
+    $sha.Dispose()
+  }
+}
+
 function Sync-Cycle {
   param(
     [string]$ResolvedJsonPath,
     $OneNote,
     [ref]$LastTreeExportAt,
     [ref]$LastRefreshToken,
+    [ref]$LastTreeHash,
     [int]$TreeIntervalSec,
     [bool]$ForceTree = $false
   )
@@ -663,6 +713,7 @@ function Sync-Cycle {
   if ($null -ne $rawOutbox) { $outbox = @($rawOutbox) }
 
   $pendingOneNote = @($outbox | Where-Object { (Get-Prop $_ "target" "") -eq "onenote" -and (Get-Prop $_ "status" "") -eq "pending" })
+  $pendingOutlook = @($outbox | Where-Object { (Get-Prop $_ "target" "") -eq "outlook" -and (Get-Prop $_ "status" "") -eq "pending" })
   $reqToken = [string](Get-Prop $onCfg "treeRefreshRequestedAt" "")
   $refreshRequested = ($reqToken -and $reqToken -ne $LastRefreshToken.Value)
   $existingTree = Get-Prop $onCfg "tree" $null
@@ -671,6 +722,12 @@ function Sync-Cycle {
   $treeDue = $ForceTree -or $treeMissing -or $refreshRequested -or (((Get-Date) - $LastTreeExportAt.Value).TotalSeconds -ge $TreeIntervalSec)
 
   if ($pendingOneNote.Count -eq 0 -and -not $treeDue) {
+    return
+  }
+
+  # Si hay cambios de Outlook esperando a Power Automate y no hay ops de OneNote ni refresco manual,
+  # cedemos el archivo en OneDrive para evitar bloqueos con Power Automate.
+  if ($pendingOneNote.Count -eq 0 -and -not $refreshRequested -and -not $treeMissing -and $pendingOutlook.Count -gt 0) {
     return
   }
 
@@ -719,6 +776,21 @@ function Sync-Cycle {
     $exported = Export-OneNoteTree -OneNote $OneNote
   }
 
+  # Comprobar si el arbol realmente cambio antes de tocar onenote-kanban.json en OneDrive
+  $newTreeSig = Get-OneNoteTreeSignature -TreeObj $exported.tree
+  $existingTreeSig = if (-not $treeMissing) {
+    if ($LastTreeHash.Value) { $LastTreeHash.Value } else { Get-OneNoteTreeSignature -TreeObj $existingTree }
+  } else { "" }
+
+  if (-not $didProcessOps -and -not $treeMissing -and -not $refreshRequested -and $newTreeSig -eq $existingTreeSig) {
+    $LastTreeExportAt.Value = Get-Date
+    $LastTreeHash.Value = $newTreeSig
+    if ($ForceTree) {
+      Write-Log "Arbol de OneNote sin cambios respecto al JSON (escritura en OneDrive omitida)." "INFO"
+    }
+    return
+  }
+
   # Actualizar arbol y secciones en syncConfig.onenote
   Set-Prop -Obj $onCfg -Name "tree" -Value $exported.tree
   Set-Prop -Obj $onCfg -Name "sections" -Value $exported.sections
@@ -759,6 +831,7 @@ function Sync-Cycle {
 
   Write-NexusJson -Path $ResolvedJsonPath -Data $data
   $LastTreeExportAt.Value = Get-Date
+  $LastTreeHash.Value = $newTreeSig
   if ($reqToken) { $LastRefreshToken.Value = $reqToken }
 
   $nbList = @($exported.tree.notebooks)
@@ -851,10 +924,11 @@ try {
 
 $lastTreeAt = [DateTime]::MinValue
 $lastReqToken = ""
+$lastTreeHash = ""
 
 if ($Once) {
   try {
-    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $true
+    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $true
   } catch {
     $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
     Write-Log "Error en ejecucion -Once (linea $lineNum): $($_.Exception.Message)" "ERROR"
@@ -863,11 +937,11 @@ if ($Once) {
   exit 0
 }
 
-Write-Log "Vigilando cambios cada $PollSeconds s (refresco de arbol cada $TreeRefreshSeconds s). Pulsa Ctrl+C para detener."
+Write-Log "Vigilando cambios cada $PollSeconds s (comprobacion de arbol cada $TreeRefreshSeconds s; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
 $firstRun = $true
 while ($true) {
   try {
-    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $firstRun
+    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $firstRun
     $firstRun = $false
   } catch {
     $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
