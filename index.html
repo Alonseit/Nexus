@@ -8452,8 +8452,9 @@
             showToast('El archivo JSON de OneDrive no tiene un formato Kanban válido.', 'error');
             return false;
           }
+          const previousOutbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
           state = valid;
-          const ackSummary = reconcileRemoteSyncAcks(state);
+          const ackSummary = reconcileRemoteSyncAcks(state, previousOutbox);
           const routedRemote = routeOutlookCardsInState(state);
           saveLocalState();
           syncState.lastKnownModified = file.lastModified;
@@ -9225,11 +9226,12 @@
         updateBiSyncIndicators();
       }
 
-      function reconcileRemoteSyncAcks(targetState) {
+      function reconcileRemoteSyncAcks(targetState, previousOutbox = []) {
         if (!targetState) return { ackedCount: 0, errorCount: 0, mutated: false };
         if (!Array.isArray(targetState.syncOutbox)) targetState.syncOutbox = [];
         if (!Array.isArray(targetState.syncAcks)) targetState.syncAcks = [];
         if (!Array.isArray(targetState.syncHistory)) targetState.syncHistory = [];
+        const prevOps = Array.isArray(previousOutbox) ? previousOutbox : [];
 
         const findCard = (cardId) =>
           targetState.cards.find(c => c.id === cardId) ||
@@ -9240,6 +9242,15 @@
         let ackedCount = 0;
         let errorCount = 0;
         let mutated = false;
+
+        const pushToSyncHistory = (entry) => {
+          const normalized = normalizeSyncOutboxItem(entry);
+          if (!normalized) return;
+          if (normalized.opId) {
+            targetState.syncHistory = targetState.syncHistory.filter(h => h && h.opId !== normalized.opId);
+          }
+          targetState.syncHistory.unshift(normalized);
+        };
 
         const applyResultToCard = (target, action, cardId, result) => {
           const card = findCard(cardId);
@@ -9287,6 +9298,7 @@
 
         // 1. Procesar syncAcks explícitos escritos por Power Automate
         const ackedOpIds = new Set();
+        const recoveredErrorOps = [];
         if (targetState.syncAcks.length > 0) {
           targetState.syncAcks.forEach(rawAck => {
             let ack = rawAck;
@@ -9296,39 +9308,89 @@
             if (!ack || typeof ack !== 'object') return;
             const opIdx = targetState.syncOutbox.findIndex(op => op.opId === ack.opId);
             const matchedOp = opIdx !== -1 ? targetState.syncOutbox[opIdx] : null;
-            const target = ack.target || (matchedOp ? matchedOp.target : '');
-            const action = ack.action || (matchedOp ? matchedOp.action : 'update');
-            const cardId = ack.cardId || (matchedOp ? matchedOp.cardId : '');
+            const prevMatchedOp = !matchedOp
+              ? (
+                  prevOps.find(op => op && ack.opId && op.opId === ack.opId) ||
+                  prevOps.find(op => op && ack.cardId && op.cardId === ack.cardId && (!ack.target || op.target === ack.target)) ||
+                  null
+                )
+              : null;
+            const sourceOp = matchedOp || prevMatchedOp;
+            const target = ack.target || (sourceOp ? sourceOp.target : '');
+            const action = ack.action || (sourceOp ? sourceOp.action : 'update');
+            const cardId = ack.cardId || (sourceOp ? sourceOp.cardId : '');
             const status = ack.status === 'error' ? 'error' : 'synced';
+            const processedAt = ack.processedAt || now;
+            const extId = String(ack.externalId || ack.resultExternalId || (sourceOp && sourceOp.externalId) || '').trim();
+            const errMsg = status === 'error' ? (ack.error || ack.lastError || 'Error en Power Automate') : '';
 
             applyResultToCard(target, action, cardId, {
               status,
-              externalId: ack.externalId || ack.resultExternalId || '',
+              externalId: extId,
               desktopUri: ack.desktopUri || ack.resultDesktopUri || '',
               webUrl: ack.webUrl || ack.resultWebUrl || '',
               sectionId: ack.sectionId || '',
-              error: ack.error || ack.lastError || '',
-              processedAt: ack.processedAt || now
+              error: errMsg,
+              processedAt
             });
 
             if (matchedOp) {
               matchedOp.status = status;
-              matchedOp.updatedAt = ack.processedAt || now;
-              matchedOp.lastError = status === 'error' ? (ack.error || ack.lastError || 'Error en Power Automate') : '';
-              if (ack.externalId || ack.resultExternalId) {
-                matchedOp.externalId = String(ack.externalId || ack.resultExternalId).trim();
-              }
+              matchedOp.updatedAt = processedAt;
+              matchedOp.lastError = errMsg;
+              if (extId) matchedOp.externalId = extId;
               if (status === 'synced') {
                 ackedOpIds.add(matchedOp.opId);
-                targetState.syncHistory.unshift({ ...matchedOp });
+                pushToSyncHistory({ ...matchedOp });
                 ackedCount++;
               } else {
                 errorCount++;
               }
-            } else if (status === 'synced') {
-              ackedCount++;
             } else {
-              errorCount++;
+              // Power Automate vacía syncOutbox a [] al escribir syncAcks: reconstruir registro para historial o reintento
+              const cardObj = findCard(cardId);
+              const reconstructed = sourceOp
+                ? {
+                    ...sourceOp,
+                    opId: (typeof ack.opId === 'string' && ack.opId.trim()) || sourceOp.opId,
+                    target: target || sourceOp.target,
+                    action: action || sourceOp.action,
+                    status,
+                    cardId: cardId || sourceOp.cardId,
+                    cardTitle: sourceOp.cardTitle || (cardObj && cardObj.title) || cardId,
+                    externalId: extId || sourceOp.externalId || '',
+                    updatedAt: processedAt,
+                    lastError: errMsg
+                  }
+                : {
+                    opId: typeof ack.opId === 'string' && ack.opId.trim() ? ack.opId.trim() : generateId('op'),
+                    target,
+                    action,
+                    status,
+                    cardId,
+                    cardTitle: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || (cardObj && cardObj.title) || cardId || 'Tarjeta sincronizada',
+                    externalId: extId,
+                    changedFields: Array.isArray(ack.changedFields) && ack.changedFields.length > 0 ? ack.changedFields : [action],
+                    createdAt: processedAt,
+                    updatedAt: processedAt,
+                    attempts: 1,
+                    lastError: errMsg,
+                    payload: {
+                      ...(ack.desktopUri ? { desktopUri: ack.desktopUri } : {}),
+                      ...(ack.webUrl ? { webUrl: ack.webUrl } : {}),
+                      ...(ack.sectionId ? { sectionId: ack.sectionId } : {}),
+                      ack
+                    }
+                  };
+
+              if (status === 'synced') {
+                pushToSyncHistory(reconstructed);
+                ackedCount++;
+              } else {
+                const normErr = normalizeSyncOutboxItem(reconstructed);
+                if (normErr) recoveredErrorOps.push(normErr);
+                errorCount++;
+              }
             }
             mutated = true;
           });
@@ -9348,7 +9410,7 @@
               sectionId: op.resultSectionId || '',
               processedAt: op.processedAt || op.updatedAt || now
             });
-            targetState.syncHistory.unshift({ ...op });
+            pushToSyncHistory({ ...op });
             ackedCount++;
             mutated = true;
           } else {
@@ -9360,6 +9422,12 @@
               });
             }
             remainingOutbox.push(op);
+          }
+        });
+
+        recoveredErrorOps.forEach(errOp => {
+          if (!remainingOutbox.some(x => x.opId === errOp.opId)) {
+            remainingOutbox.push(errOp);
           }
         });
 
@@ -14478,7 +14546,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v8';
+const CACHE_NAME = 'nexus-pwa-v9';
 const APP_SHELL = [
   './',
   './${currentFile}',
