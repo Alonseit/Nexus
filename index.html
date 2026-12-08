@@ -8277,8 +8277,58 @@
         }
       }
 
+      function parseJsonWithTrailingRecovery(rawText) {
+        const cleanText = String(rawText || '').replace(/^\uFEFF/, '');
+        try {
+          return { parsed: JSON.parse(cleanText), recovered: false };
+        } catch (primaryErr) {
+          // Recuperación automática si OneDrive/Windows dejó bytes sobrantes tras el '}' final
+          const startIdx = cleanText.indexOf('{');
+          if (startIdx === -1) throw primaryErr;
+          let depth = 0;
+          let inString = false;
+          let escaped = false;
+          let endIdx = -1;
+          for (let i = startIdx; i < cleanText.length; i++) {
+            const ch = cleanText[i];
+            if (inString) {
+              if (escaped) {
+                escaped = false;
+              } else if (ch === '\\') {
+                escaped = true;
+              } else if (ch === '"') {
+                inString = false;
+              }
+            } else {
+              if (ch === '"') {
+                inString = true;
+              } else if (ch === '{') {
+                depth++;
+              } else if (ch === '}') {
+                depth--;
+                if (depth === 0) {
+                  endIdx = i;
+                  break;
+                }
+              }
+            }
+          }
+          if (endIdx !== -1) {
+            const candidate = cleanText.slice(startIdx, endIdx + 1);
+            try {
+              const recoveredObj = JSON.parse(candidate);
+              if (recoveredObj && typeof recoveredObj === 'object') {
+                console.warn('NEXUS recuperó JSON con caracteres sobrantes tras la posición', endIdx + 1);
+                return { parsed: recoveredObj, recovered: true };
+              }
+            } catch (_) {}
+          }
+          throw primaryErr;
+        }
+      }
+
       async function readFromLinkedFile(notify = false) {
-        if (!syncState.handle) return;
+        if (!syncState.handle) return false;
         try {
           const file = await syncState.handle.getFile();
           const text = await file.text();
@@ -8286,13 +8336,13 @@
           if (!cleanText.trim()) {
             console.warn('Archivo remoto vacío (posible sincronización en curso de OneDrive). Lectura omitida.');
             if (notify) showToast('El archivo está vacío o sincronizándose. Intenta recargar en unos segundos.', 'warning');
-            return;
+            return false;
           }
-          const parsed = JSON.parse(cleanText);
+          const { parsed, recovered } = parseJsonWithTrailingRecovery(cleanText);
           const valid = validateAndNormalizeSchema(parsed);
           if (!valid) {
             showToast('El archivo JSON de OneDrive no tiene un formato Kanban válido.', 'error');
-            return;
+            return false;
           }
           state = valid;
           const ackSummary = reconcileRemoteSyncAcks(state);
@@ -8303,7 +8353,7 @@
           syncState.hasPendingLocalChanges = false;
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (routedRemote.movedCount > 0 || ackSummary.mutated) {
+          if (recovered || routedRemote.movedCount > 0 || ackSummary.mutated) {
             scheduleAutoSave();
           }
           updateArchiveCounter();
@@ -8315,7 +8365,12 @@
             renderBiSyncModal();
           }
           updateSyncUI();
-          if (ackSummary.errorCount > 0) {
+          if (recovered) {
+            showToast(
+              'Archivo JSON reparado automáticamente (se limpiaron caracteres sobrantes al final de OneDrive).',
+              'warning'
+            );
+          } else if (ackSummary.errorCount > 0) {
             showToast(
               `Power Automate devolvió ${ackSummary.errorCount} error(es) de sincronización. Revisa el Centro Bidireccional.`,
               'error'
@@ -8333,12 +8388,14 @@
           } else if (notify) {
             showToast(`Sincronizado desde ${syncState.fileName}.`, 'success');
           }
+          return true;
         } catch (err) {
           console.error('Error leyendo archivo vinculado:', err);
           syncState.status = 'error';
           updateSyncUI();
           const detail = err && (err.message || err.name) ? ` (${err.message || err.name})` : '';
           showToast(`Error al leer el archivo de OneDrive${detail}.`, 'error');
+          return false;
         }
       }
 
@@ -8365,8 +8422,10 @@
               !isAnyEditingModalOpen();
 
             if (canAutoReload) {
-              await readFromLinkedFile(false);
-              showToast('Actualizado automáticamente desde OneDrive.', 'success');
+              const ok = await readFromLinkedFile(false);
+              if (ok) {
+                showToast('Actualizado automáticamente desde OneDrive.', 'success');
+              }
               return false;
             }
 
@@ -8405,7 +8464,10 @@
           updateSyncUI();
 
           refreshSyncMeta('nexus');
-          writable = await syncState.handle.createWritable();
+          writable = await syncState.handle.createWritable({ keepExistingData: false });
+          if (typeof writable.truncate === 'function') {
+            await writable.truncate(0);
+          }
           await writable.write(JSON.stringify(state, null, 2));
           await writable.close();
           writable = null;
@@ -14304,7 +14366,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v6';
+const CACHE_NAME = 'nexus-pwa-v7';
 const APP_SHELL = [
   './',
   './${currentFile}',
