@@ -3921,6 +3921,196 @@
       color: var(--text-primary);
     }
 
+    /* Diagrama de flujo interactivo en Ayuda + Visor ampliable */
+    .help-section-diagram {
+      border-color: #bfdbfe;
+    }
+
+    .help-section-diagram summary {
+      background-color: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .help-section-diagram[open] summary {
+      border-bottom-color: #bfdbfe;
+    }
+
+    .help-diagram-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .help-diagram-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .help-legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background-color: var(--bg-column);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+
+    .help-legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .help-diagram-preview {
+      position: relative;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 0.75px, transparent 0.75px);
+      background-size: 16px 16px;
+      padding: 10px;
+      cursor: zoom-in;
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .help-diagram-preview:hover {
+      border-color: #2563eb;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+    }
+
+    .help-diagram-preview svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .help-diagram-zoom-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background-color: rgba(15, 23, 42, 0.82);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+
+    .diagram-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background-color: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+    }
+
+    .diagram-lightbox.open {
+      display: flex;
+    }
+
+    .diagram-lightbox-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 16px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .diagram-lightbox-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .diagram-lightbox-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .diagram-zoom-badge {
+      min-width: 48px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      background-color: var(--bg-column);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 3px 6px;
+    }
+
+    .diagram-lightbox-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .diagram-lightbox-stage {
+      flex: 1;
+      overflow: auto;
+      background-color: #eef2f6;
+      background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px);
+      background-size: 18px 18px;
+      cursor: grab;
+      padding: 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .diagram-lightbox-stage.is-panning {
+      cursor: grabbing;
+      user-select: none;
+    }
+
+    .diagram-lightbox-canvas {
+      margin: 0 auto;
+      width: fit-content;
+      background-color: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      padding: 10px;
+    }
+
+    .diagram-lightbox-canvas svg {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .diagram-lightbox-hint {
+        display: none;
+      }
+      .diagram-lightbox-stage {
+        padding: 10px;
+      }
+    }
+
     /* ==========================================================================
        Sincronización Bidireccional (Outbox Power Automate · Outlook / OneNote)
        ========================================================================== */
@@ -5897,6 +6087,239 @@
             </div>
           </details>
 
+          <details class="help-section help-section-diagram" open>
+            <summary>Diagrama de flujo: caminos de tareas, eventos y sincronización</summary>
+            <div class="help-section-body">
+              <div class="help-diagram-toolbar">
+                <div class="help-diagram-legend" aria-label="Leyenda de colores">
+                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#2563eb;"></span>Outlook / Eventos</span>
+                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#7719aa;"></span>OneNote / Notas</span>
+                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#0f766e;"></span>OneDrive + Power Automate</span>
+                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#059669;"></span>Conciliación / Hecho</span>
+                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#dc2626;"></span>Borrado / Anti-resurrección</span>
+                </div>
+                <button type="button" id="openHelpDiagramBtn" class="btn btn-sm btn-primary">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <polyline points="9 21 3 21 3 15"></polyline>
+                    <line x1="21" y1="3" x2="14" y2="10"></line>
+                    <line x1="3" y1="21" x2="10" y2="14"></line>
+                  </svg>
+                  <span>Ampliar y hacer zoom</span>
+                </button>
+              </div>
+
+              <div id="helpDiagramPreview" class="help-diagram-preview" role="button" tabindex="0" aria-label="Ampliar diagrama de flujo en pantalla completa">
+                <svg id="nexusFlowDiagramSvg" viewBox="0 0 1320 1050" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de flujo del funcionamiento de NEXUS con Outlook, OneNote, OneDrive y Power Automate">
+                  <defs>
+                    <marker id="nf-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+                    </marker>
+                    <marker id="nf-arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7719aa" />
+                    </marker>
+                    <marker id="nf-arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#475569" />
+                    </marker>
+                    <marker id="nf-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706" />
+                    </marker>
+                    <marker id="nf-arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0f766e" />
+                    </marker>
+                    <marker id="nf-arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+                    </marker>
+                    <marker id="nf-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626" />
+                    </marker>
+                    <filter id="nf-shadow" x="-4%" y="-6%" width="108%" height="116%">
+                      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.07" />
+                    </filter>
+                  </defs>
+
+                  <rect x="0" y="0" width="1320" height="1050" rx="14" fill="#ffffff" />
+
+                  <!-- ==================== FASE 1: ORIGEN Y CREACIÓN ==================== -->
+                  <rect x="18" y="16" width="1284" height="268" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                  <rect x="34" y="28" width="535" height="22" rx="11" fill="#0f172a" />
+                  <text x="48" y="43" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">1 · ORIGEN Y CREACIÓN — ¿Es evento o tarea? ¿Dónde nace?</text>
+
+                  <!-- Carril Izquierdo: EVENTOS (Outlook) -->
+                  <rect x="36" y="60" width="392" height="210" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2" />
+                  <text x="52" y="79" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="800" fill="#1d4ed8">EVENTO · OUTLOOK ↔ NEXUS</text>
+
+                  <rect x="50" y="88" width="364" height="76" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" filter="url(#nf-shadow)" />
+                  <text x="64" y="108" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">A1 · Creado en Outlook (Calendario)</text>
+                  <text x="64" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Flujo entrante PA → prefijo out_ + outlookEventId</text>
+                  <text x="64" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">Trae fecha/hora, categorías como etiquetas y tag «outlook»</text>
+
+                  <rect x="50" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.6" filter="url(#nf-shadow)" />
+                  <text x="64" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">A2 · Creado en NEXUS como Evento</text>
+                  <text x="64" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Marcar «Sincronizar con Outlook» (o tag outlook) + día</text>
+                  <text x="64" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#1d4ed8" font-weight="600">Encola outlook:create → PA crea y devuelve eventId</text>
+
+                  <!-- Carril Central: TAREA LOCAL O PEGADO MANUAL -->
+                  <rect x="464" y="60" width="392" height="210" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
+                  <text x="480" y="79" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="800" fill="#334155">TAREA LOCAL O ENLACE MANUAL</text>
+
+                  <rect x="478" y="88" width="364" height="76" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" filter="url(#nf-shadow)" />
+                  <text x="492" y="108" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">B1 · Creada solo en NEXUS</text>
+                  <text x="492" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Sin enlace OneNote ni sincronización con Outlook</text>
+                  <text x="492" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">Vive solo en onenote-kanban.json (Tablero + Calendario)</text>
+
+                  <rect x="478" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="5 3" filter="url(#nf-shadow)" />
+                  <text x="492" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">B2 · Pegado manual de vínculo OneNote</text>
+                  <text x="492" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Pegar enlace de Página o Párrafo en la caja morada</text>
+                  <text x="492" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#6d28d9" font-weight="600">Acceso Desktop/Web · Sin pageId API (solo lectura)</text>
+
+                  <!-- Carril Derecho: TAREAS / NOTAS (OneNote) -->
+                  <rect x="892" y="60" width="392" height="210" rx="10" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.2" />
+                  <text x="908" y="79" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="800" fill="#7719aa">TAREA CON NOTA · ONENOTE ↔ NEXUS</text>
+
+                  <rect x="906" y="88" width="364" height="76" rx="8" fill="#ffffff" stroke="#9333ea" stroke-width="1.4" filter="url(#nf-shadow)" />
+                  <text x="920" y="108" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">C1 · Creada en OneNote</text>
+                  <text x="920" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Flujo entrante PA por sección → prefijo on_ + pageId</text>
+                  <text x="920" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">Importa título y enlaces Desktop / Web al tablero</text>
+
+                  <rect x="906" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#7719aa" stroke-width="1.6" filter="url(#nf-shadow)" />
+                  <text x="920" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">C2 · Creada en NEXUS con página OneNote</text>
+                  <text x="920" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Marcar «Crear página en OneNote» y elegir sección</text>
+                  <text x="920" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#7719aa" font-weight="600">Encola onenote:create → PA crea y devuelve enlaces</text>
+
+                  <!-- Flechas Fase 1 -> Fase 2 -->
+                  <line x1="232" y1="270" x2="232" y2="338" stroke="#2563eb" stroke-width="2.2" marker-end="url(#nf-arrow-blue)" />
+                  <rect x="150" y="287" width="164" height="19" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1" />
+                  <text x="232" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#1d4ed8">Auto-enrutado «outlook»</text>
+
+                  <line x1="660" y1="270" x2="660" y2="338" stroke="#475569" stroke-width="2.2" marker-end="url(#nf-arrow-slate)" />
+                  <line x1="1088" y1="270" x2="1088" y2="338" stroke="#7719aa" stroke-width="2.2" marker-end="url(#nf-arrow-purple)" />
+                  <rect x="1002" y="287" width="172" height="19" rx="9" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1" />
+                  <text x="1088" y="300" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#7719aa">Con pageId → bidireccional</text>
+
+                  <!-- ==================== FASE 2: GESTIÓN EN NEXUS ==================== -->
+                  <rect x="18" y="314" width="1284" height="230" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
+                  <rect x="34" y="324" width="555" height="22" rx="11" fill="#312e81" />
+                  <text x="48" y="339" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">2 · GESTIÓN EN NEXUS — Tablero Kanban, Calendario y encolado</text>
+
+                  <!-- Caja Izquierda: Bloque Eventos > Agenda -->
+                  <rect x="36" y="354" width="392" height="102" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="52" y="375" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#1e3a8a">Bloque «Eventos › Agenda»</text>
+                  <text x="52" y="395" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#1e40af">• Regla automática: toda tarjeta pendiente con</text>
+                  <text x="52" y="411" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#1e40af">  etiqueta «outlook» se enruta aquí automáticamente.</text>
+                  <text x="52" y="427" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#1e40af">• Se pinta en el Calendario según color de categoría.</text>
+                  <text x="52" y="443" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#3b82f6">• Si desmarcas Hecho, regresa a Eventos › Agenda.</text>
+
+                  <!-- Caja Derecha: Tablero + Calendario -->
+                  <rect x="464" y="354" width="820" height="102" rx="10" fill="#f8fafc" stroke="#4f46e5" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="482" y="375" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#312e81">Tablero Kanban + Calendario (Panel de ejecución)</text>
+                  <text x="482" y="396" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#334155">• Flujo Kanban: Pendiente → En curso (límite WIP) → Bloqueado / Esperando → Hecho · Bloques y columnas colapsables</text>
+                  <text x="482" y="415" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#334155">• 3 niveles de fecha: Sin fecha (panel lateral) · Semana ISO (panel Semana) · Día/hora (drag-and-drop en Calendario)</text>
+                  <text x="482" y="434" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#334155">• Organización: prioridad, etiquetas multiselección con color, agrupación colapsable, edición masiva y búsqueda</text>
+
+                  <!-- Flechas internas hacia el disparador de cambios -->
+                  <line x1="232" y1="456" x2="232" y2="474" stroke="#d97706" stroke-width="2" />
+                  <line x1="232" y1="474" x2="310" y2="496" stroke="#d97706" stroke-width="2" marker-end="url(#nf-arrow-amber)" />
+                  <line x1="874" y1="456" x2="874" y2="472" stroke="#d97706" stroke-width="2" marker-end="url(#nf-arrow-amber)" />
+
+                  <!-- Barra Disparador de guardado y outbox -->
+                  <rect x="200" y="472" width="920" height="60" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" filter="url(#nf-shadow)" />
+                  <text x="660" y="494" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#92400e">Al crear, editar, mover columna, cambiar fecha/hora, etiquetar o completar en NEXUS</text>
+                  <text x="660" y="515" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#78350f">Autoguarda en localStorage + onenote-kanban.json (OneDrive) · Si es Outlook o OneNote con pageId → encola en syncOutbox</text>
+
+                  <!-- Flecha Fase 2 -> Fase 3 -->
+                  <line x1="335" y1="532" x2="335" y2="594" stroke="#0f766e" stroke-width="2.4" marker-end="url(#nf-arrow-teal)" />
+                  <rect x="205" y="547" width="260" height="19" rx="9" fill="#f0fdfa" stroke="#5eead4" stroke-width="1" />
+                  <text x="335" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#0f766e">lastWriter="nexus" · pendingCount &gt; 0</text>
+
+                  <!-- Flecha retorno Fase 3 -> Fase 2 -->
+                  <line x1="985" y1="596" x2="985" y2="536" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#nf-arrow-emerald)" />
+                  <rect x="868" y="547" width="234" height="19" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1" />
+                  <text x="985" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#047857">Tarjetas y enlaces actualizados</text>
+
+                  <!-- ==================== FASE 3: MOTOR BIDIRECCIONAL ==================== -->
+                  <rect x="18" y="568" width="1284" height="206" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2" />
+                  <rect x="34" y="578" width="650" height="22" rx="11" fill="#0f766e" />
+                  <text x="48" y="593" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">3 · SINCRONIZACIÓN BIDIRECCIONAL ANTI-BUCLE (OneDrive + Power Automate)</text>
+
+                  <!-- Flujo Saliente PA -->
+                  <rect x="36" y="608" width="588" height="152" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="52" y="629" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#115e59">Flujo Saliente · Power Automate (NEXUS → Outlook / OneNote)</text>
+                  <text x="52" y="650" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">1. Disparador: OneDrive for Business → When a file is modified (onenote-kanban.json)</text>
+                  <text x="52" y="669" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">2. Condición anti-bucle: solo ejecuta si lastWriter == "nexus" y pendingCount &gt; 0</text>
+                  <text x="52" y="688" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">3. Switch: outlook:create/update · onenote:create/update · onenote:delete</text>
+                  <text x="52" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">4. Guarda resultados/IDs en syncAcks, vacía syncOutbox: [] y cambia</text>
+                  <text x="52" y="724" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#0f766e" font-weight="600">   lastWriter = "power_automate" y pendingCount = 0 (evita bucles infinitos)</text>
+                  <text x="52" y="746" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#64748b">Nota OneNote Desktop: los cambios API sincronizan en Desktop con Shift+F9 o al abrir Web.</text>
+
+                  <!-- Flecha horizontal PA -> Conciliación NEXUS -->
+                  <line x1="624" y1="684" x2="692" y2="684" stroke="#059669" stroke-width="2.4" marker-end="url(#nf-arrow-emerald)" />
+                  <rect x="628" y="658" width="60" height="19" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1" />
+                  <text x="658" y="671" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#047857">syncAcks</text>
+
+                  <!-- Conciliación NEXUS -->
+                  <rect x="696" y="608" width="588" height="152" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="712" y="629" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">Conciliación en NEXUS (recarga cada 25 s o al volver a la pestaña)</text>
+                  <text x="712" y="650" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">1. Detecta cambios en OneDrive (si editas a la vez → muestra banner de conflicto)</text>
+                  <text x="712" y="669" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">2. Aplica syncAcks: vincula nuevos eventId, pageId, desktopUri y webUrl a la tarjeta</text>
+                  <text x="712" y="688" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">3. Registra cada confirmación en Historial reciente (syncHistory) o en Errores</text>
+                  <text x="712" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">4. Guardia anti-resurrección (syncDeleted): si un flujo entrante reimporta una tarjeta</text>
+                  <text x="712" y="724" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#059669" font-weight="600">   que borraste en NEXUS, se descarta sola para no resucitarla</text>
+                  <text x="712" y="746" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#64748b">Recuperación automática de JSON (BOM y bytes sobrantes al final en OneDrive).</text>
+
+                  <!-- Flechas hacia Fase 4 -->
+                  <line x1="232" y1="774" x2="232" y2="830" stroke="#059669" stroke-width="2.2" marker-end="url(#nf-arrow-emerald)" />
+                  <line x1="660" y1="774" x2="660" y2="830" stroke="#475569" stroke-width="2.2" marker-end="url(#nf-arrow-slate)" />
+                  <line x1="1088" y1="774" x2="1088" y2="830" stroke="#dc2626" stroke-width="2.2" marker-end="url(#nf-arrow-red)" />
+
+                  <!-- ==================== FASE 4: CIERRE, ARCHIVO Y BORRADO ==================== -->
+                  <rect x="18" y="800" width="1284" height="232" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+                  <rect x="34" y="810" width="650" height="22" rx="11" fill="#334155" />
+                  <text x="48" y="825" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">4 · FIN DE CICLO — Efecto en cada aplicación al completar, archivar o borrar</text>
+
+                  <!-- Completar -->
+                  <rect x="36" y="842" width="392" height="174" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="52" y="864" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#065f46">✓ Completar (Tick de tarjeta)</text>
+                  <text x="52" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Mueve la tarjeta a la columna Hecho.</text>
+                  <text x="52" y="905" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Si desmarcas el tick, regresa a su columna</text>
+                  <text x="52" y="921" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  anterior (o a Eventos › Agenda si es outlook).</text>
+                  <text x="52" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: encola onenote:update (Completada)</text>
+                  <text x="52" y="963" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: mantiene el evento en tu calendario</text>
+                  <text x="52" y="988" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#047857">Ideal para seguimiento diario antes de archivar.</text>
+
+                  <!-- Archivar -->
+                  <rect x="464" y="842" width="392" height="174" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="480" y="864" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Archivar (Archivo histórico)</text>
+                  <text x="480" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Despeja el tablero pasando a archivedCards.</text>
+                  <text x="480" y="905" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Conserva todos los vínculos a OneNote y</text>
+                  <text x="480" y="921" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  puede restaurarse en cualquier momento.</text>
+                  <text x="480" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: encola update (Archivada; no borra)</text>
+                  <text x="480" y="963" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: nunca borra el evento</text>
+                  <text x="480" y="988" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#475569">Opción recomendada para conservar histórico.</text>
+
+                  <!-- Eliminar definitivamente -->
+                  <rect x="892" y="842" width="392" height="174" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="908" y="864" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#991b1b">Eliminar definitivamente (Papelera)</text>
+                  <text x="908" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Registra tombstone en syncDeleted /</text>
+                  <text x="908" y="902" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  syncDeletedIds (impide resurrecciones).</text>
+                  <text x="908" y="924" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: NUNCA borra eventos del calendario</text>
+                  <text x="908" y="944" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#b91c1c" font-weight="600">• OneNote (con pageId): encola onenote:delete</text>
+                  <text x="908" y="960" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#7f1d1d">  (Graph DELETE o banner [BORRADA EN NEXUS])</text>
+                  <text x="908" y="982" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">• OneNote (sin pageId): solo borra en NEXUS</text>
+                </svg>
+                <span class="help-diagram-zoom-hint">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                  </svg>
+                  Clic para ampliar y hacer zoom
+                </span>
+              </div>
+            </div>
+          </details>
+
           <div class="help-group-label">Referencia rápida de funciones</div>
 
           <details class="help-section">
@@ -5997,6 +6420,27 @@
         <span class="form-hint">Esta guía se mantiene actualizada con cada nueva función de la aplicación.</span>
         <button type="button" id="closeHelpFooterBtn" class="btn btn-primary">Entendido</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Visor ampliable del diagrama de flujo (Zoom y arrastre) -->
+  <div id="helpDiagramLightbox" class="diagram-lightbox" role="dialog" aria-modal="true" aria-labelledby="helpDiagramLightboxTitle">
+    <div class="diagram-lightbox-header">
+      <div id="helpDiagramLightboxTitle" class="diagram-lightbox-title">
+        <span>Diagrama de flujo · Funcionamiento completo de NEXUS</span>
+      </div>
+      <div class="diagram-lightbox-controls">
+        <span class="diagram-lightbox-hint">Rueda para zoom · Arrastra para mover</span>
+        <button type="button" id="diagramZoomOutBtn" class="btn btn-sm" title="Alejar (−)" aria-label="Alejar">−</button>
+        <span id="diagramZoomLabel" class="diagram-zoom-badge">100%</span>
+        <button type="button" id="diagramZoomInBtn" class="btn btn-sm" title="Acercar (+)" aria-label="Acercar">+</button>
+        <button type="button" id="diagramZoomFitBtn" class="btn btn-sm" title="Ajustar a pantalla">Ajustar</button>
+        <button type="button" id="diagramZoomResetBtn" class="btn btn-sm" title="Tamaño real 100%">100%</button>
+        <button type="button" id="closeHelpDiagramBtn" class="icon-btn" aria-label="Cerrar visor">&times;</button>
+      </div>
+    </div>
+    <div id="helpDiagramStage" class="diagram-lightbox-stage">
+      <div id="helpDiagramCanvas" class="diagram-lightbox-canvas"></div>
     </div>
   </div>
 
@@ -6676,6 +7120,18 @@
         helpModalBackdrop: document.getElementById('helpModalBackdrop'),
         closeHelpModalBtn: document.getElementById('closeHelpModalBtn'),
         closeHelpFooterBtn: document.getElementById('closeHelpFooterBtn'),
+        openHelpDiagramBtn: document.getElementById('openHelpDiagramBtn'),
+        helpDiagramPreview: document.getElementById('helpDiagramPreview'),
+        nexusFlowDiagramSvg: document.getElementById('nexusFlowDiagramSvg'),
+        helpDiagramLightbox: document.getElementById('helpDiagramLightbox'),
+        helpDiagramStage: document.getElementById('helpDiagramStage'),
+        helpDiagramCanvas: document.getElementById('helpDiagramCanvas'),
+        diagramZoomOutBtn: document.getElementById('diagramZoomOutBtn'),
+        diagramZoomInBtn: document.getElementById('diagramZoomInBtn'),
+        diagramZoomFitBtn: document.getElementById('diagramZoomFitBtn'),
+        diagramZoomResetBtn: document.getElementById('diagramZoomResetBtn'),
+        diagramZoomLabel: document.getElementById('diagramZoomLabel'),
+        closeHelpDiagramBtn: document.getElementById('closeHelpDiagramBtn'),
 
         // Modal Centro de Sincronización Bidireccional
         biSyncModalBackdrop: document.getElementById('biSyncModalBackdrop'),
@@ -14752,7 +15208,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v10';
+const CACHE_NAME = 'nexus-pwa-v11';
 const APP_SHELL = [
   './',
   './${currentFile}',
@@ -14915,7 +15371,82 @@ self.addEventListener('fetch', (event) => {
       }
 
       function closeHelpModal() {
+        closeHelpDiagramLightbox();
         dom.helpModalBackdrop.classList.remove('open');
+      }
+
+      const HELP_DIAGRAM_BASE_W = 1320;
+      const HELP_DIAGRAM_BASE_H = 1050;
+      let helpDiagramZoom = 1;
+      let helpDiagramSvgEl = null;
+
+      function applyHelpDiagramZoom(nextZoom, { keepCenter = true } = {}) {
+        if (!helpDiagramSvgEl || !dom.helpDiagramStage) return;
+        const clamped = Math.max(0.45, Math.min(2.8, Math.round(nextZoom * 100) / 100));
+        const stage = dom.helpDiagramStage;
+
+        let centerRatioX = 0.5;
+        let centerRatioY = 0.5;
+        if (keepCenter && stage.scrollWidth > 0 && stage.scrollHeight > 0) {
+          centerRatioX = (stage.scrollLeft + stage.clientWidth / 2) / stage.scrollWidth;
+          centerRatioY = (stage.scrollTop + stage.clientHeight / 2) / stage.scrollHeight;
+        }
+
+        helpDiagramZoom = clamped;
+        helpDiagramSvgEl.style.width = `${Math.round(HELP_DIAGRAM_BASE_W * clamped)}px`;
+        helpDiagramSvgEl.style.height = `${Math.round(HELP_DIAGRAM_BASE_H * clamped)}px`;
+        if (dom.diagramZoomLabel) {
+          dom.diagramZoomLabel.textContent = `${Math.round(clamped * 100)}%`;
+        }
+
+        if (keepCenter) {
+          stage.scrollLeft = Math.max(0, centerRatioX * stage.scrollWidth - stage.clientWidth / 2);
+          stage.scrollTop = Math.max(0, centerRatioY * stage.scrollHeight - stage.clientHeight / 2);
+        }
+      }
+
+      function fitHelpDiagramToStage() {
+        if (!dom.helpDiagramStage) return;
+        const pad = window.innerWidth <= 768 ? 44 : 68;
+        const availW = Math.max(300, dom.helpDiagramStage.clientWidth - pad);
+        const availH = Math.max(260, dom.helpDiagramStage.clientHeight - pad);
+        const fitRatio = Math.min(availW / HELP_DIAGRAM_BASE_W, availH / HELP_DIAGRAM_BASE_H, 1.15);
+        applyHelpDiagramZoom(Math.max(0.55, fitRatio), { keepCenter: false });
+        dom.helpDiagramStage.scrollLeft = 0;
+        dom.helpDiagramStage.scrollTop = 0;
+      }
+
+      function openHelpDiagramLightbox() {
+        if (!dom.helpDiagramLightbox || !dom.helpDiagramCanvas || !dom.nexusFlowDiagramSvg) return;
+        if (!helpDiagramSvgEl) {
+          const clone = dom.nexusFlowDiagramSvg.cloneNode(true);
+          clone.removeAttribute('id');
+          // Evitar IDs duplicados en <defs> y atributos url(#...)
+          clone.querySelectorAll('[id^="nf-"]').forEach(el => {
+            el.setAttribute('id', el.getAttribute('id').replace(/^nf-/, 'nflb-'));
+          });
+          clone.querySelectorAll('[marker-end], [filter]').forEach(el => {
+            ['marker-end', 'filter'].forEach(attr => {
+              const val = el.getAttribute(attr);
+              if (val && val.includes('#nf-')) {
+                el.setAttribute(attr, val.replace(/#nf-/g, '#nflb-'));
+              }
+            });
+          });
+          dom.helpDiagramCanvas.innerHTML = '';
+          dom.helpDiagramCanvas.appendChild(clone);
+          helpDiagramSvgEl = clone;
+        }
+        dom.helpDiagramLightbox.classList.add('open');
+        requestAnimationFrame(() => {
+          fitHelpDiagramToStage();
+        });
+      }
+
+      function closeHelpDiagramLightbox() {
+        if (!dom.helpDiagramLightbox) return;
+        dom.helpDiagramLightbox.classList.remove('open');
+        if (dom.helpDiagramStage) dom.helpDiagramStage.classList.remove('is-panning');
       }
 
       /* ========================================================================
@@ -15567,6 +16098,69 @@ self.addEventListener('fetch', (event) => {
           if (e.target === dom.helpModalBackdrop) closeHelpModal();
         });
 
+        // Visor ampliable del diagrama de flujo en Ayuda
+        if (dom.openHelpDiagramBtn) {
+          dom.openHelpDiagramBtn.addEventListener('click', openHelpDiagramLightbox);
+        }
+        if (dom.helpDiagramPreview) {
+          dom.helpDiagramPreview.addEventListener('click', openHelpDiagramLightbox);
+          dom.helpDiagramPreview.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              openHelpDiagramLightbox();
+            }
+          });
+        }
+        if (dom.closeHelpDiagramBtn) {
+          dom.closeHelpDiagramBtn.addEventListener('click', closeHelpDiagramLightbox);
+        }
+        if (dom.diagramZoomInBtn) {
+          dom.diagramZoomInBtn.addEventListener('click', () => applyHelpDiagramZoom(helpDiagramZoom + 0.25));
+        }
+        if (dom.diagramZoomOutBtn) {
+          dom.diagramZoomOutBtn.addEventListener('click', () => applyHelpDiagramZoom(helpDiagramZoom - 0.25));
+        }
+        if (dom.diagramZoomFitBtn) {
+          dom.diagramZoomFitBtn.addEventListener('click', fitHelpDiagramToStage);
+        }
+        if (dom.diagramZoomResetBtn) {
+          dom.diagramZoomResetBtn.addEventListener('click', () => applyHelpDiagramZoom(1));
+        }
+        if (dom.helpDiagramStage) {
+          dom.helpDiagramStage.addEventListener('wheel', (e) => {
+            if (!dom.helpDiagramLightbox || !dom.helpDiagramLightbox.classList.contains('open')) return;
+            e.preventDefault();
+            const step = e.deltaY < 0 ? 0.15 : -0.15;
+            applyHelpDiagramZoom(helpDiagramZoom + step);
+          }, { passive: false });
+
+          let isDiagramPanning = false;
+          let panStartX = 0;
+          let panStartY = 0;
+          let panScrollLeft = 0;
+          let panScrollTop = 0;
+
+          dom.helpDiagramStage.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            isDiagramPanning = true;
+            panStartX = e.clientX;
+            panStartY = e.clientY;
+            panScrollLeft = dom.helpDiagramStage.scrollLeft;
+            panScrollTop = dom.helpDiagramStage.scrollTop;
+            dom.helpDiagramStage.classList.add('is-panning');
+          });
+          window.addEventListener('mousemove', (e) => {
+            if (!isDiagramPanning || !dom.helpDiagramStage) return;
+            dom.helpDiagramStage.scrollLeft = panScrollLeft - (e.clientX - panStartX);
+            dom.helpDiagramStage.scrollTop = panScrollTop - (e.clientY - panStartY);
+          });
+          window.addEventListener('mouseup', () => {
+            if (!isDiagramPanning) return;
+            isDiagramPanning = false;
+            if (dom.helpDiagramStage) dom.helpDiagramStage.classList.remove('is-panning');
+          });
+        }
+
         // Modal Centro de Sincronización Bidireccional
         if (dom.openBiSyncBtn) {
           dom.openBiSyncBtn.addEventListener('click', () => {
@@ -15744,6 +16338,10 @@ self.addEventListener('fetch', (event) => {
 
           if (e.key === 'Escape') {
             closeAllFilterDropdowns();
+            if (dom.helpDiagramLightbox && dom.helpDiagramLightbox.classList.contains('open')) {
+              closeHelpDiagramLightbox();
+              return;
+            }
             if (anyModalOpen) {
               if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
                 closeBiSyncModal();
