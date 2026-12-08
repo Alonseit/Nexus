@@ -325,9 +325,11 @@ function Escape-XmlCData {
 
 function Build-NexusStatusLines {
   param([object]$Op)
+  $dot = [string][char]0x00B7
+  $iAcute = [string][char]0x00ED
   $p = Get-Prop $Op "payload" $null
   $title = [string](Get-Prop $p "title" "")
-  if (-not $title) { $title = [string](Get-Prop $Op "cardTitle" "Sin titulo") }
+  if (-not $title) { $title = [string](Get-Prop $Op "cardTitle" "Sin t${iAcute}tulo") }
   $col = [string](Get-Prop $p "columnTitle" "")
   if (-not $col) { $col = "Tablero" }
   $prio = [string](Get-Prop $p "priorityLabel" "")
@@ -348,10 +350,10 @@ function Build-NexusStatusLines {
   $stamp = (Get-Date).ToString("dd/MM/yyyy HH:mm")
   $cardIdStr = [string](Get-Prop $Op "cardId" "")
   return @(
-    "<b>NEXUS · Tarea:</b> $([System.Security.SecurityElement]::Escape($title))",
+    "<b>NEXUS $dot Tarea:</b> $([System.Security.SecurityElement]::Escape($title))",
     "<b>Estado:</b> $([System.Security.SecurityElement]::Escape($statusTxt)) | <b>Columna:</b> $([System.Security.SecurityElement]::Escape($col)) | <b>Prioridad:</b> $([System.Security.SecurityElement]::Escape($prio))",
-    "<b>Fecha limite:</b> $([System.Security.SecurityElement]::Escape($due)) | <b>Etiquetas:</b> $([System.Security.SecurityElement]::Escape($tags))",
-    "<span style='color:#64748b;font-size:9pt'>Actualizado desde NEXUS ($stamp) · ID: $([System.Security.SecurityElement]::Escape($cardIdStr))</span>"
+    "<b>Fecha l${iAcute}mite:</b> $([System.Security.SecurityElement]::Escape($due)) | <b>Etiquetas:</b> $([System.Security.SecurityElement]::Escape($tags))",
+    "<span style='color:#64748b;font-size:9pt'>Actualizado desde NEXUS ($stamp) $dot ID: $([System.Security.SecurityElement]::Escape($cardIdStr))</span>"
   )
 }
 
@@ -406,7 +408,7 @@ function Update-PageTitleAndMeta {
     $targetOutline = $null
     $outlines = $pageDoc.SelectNodes("//one:Outline", $nsm)
     foreach ($ol in $outlines) {
-      if ($ol.InnerText -like "*NEXUS · Tarea:*" -or ($cardIdStr -and $ol.InnerText -like "*$cardMarker*")) {
+      if ($ol.InnerText -like "*NEXUS * Tarea:*" -or ($cardIdStr -and $ol.InnerText -like "*$cardMarker*")) {
         $targetOutline = $ol
         break
       }
