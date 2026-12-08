@@ -1,47 +1,58 @@
-# NEXUS — Sincronización Bidireccional con Outlook y OneNote (Power Automate)
+# NEXUS — Sincronización Bidireccional Dual (Outlook + OneNote)
 
-Esta guía documenta el protocolo de **cola de salida (`syncOutbox`)** incorporado en **NEXUS** para sincronizar cambios en ambos sentidos con **Outlook** y **OneNote** a través de `onenote-kanban.json` en OneDrive y **Power Automate** (compatible con cuentas corporativas Microsoft 365 sin registro de apps en Entra ID ni licencia Premium).
+Esta guía documenta la arquitectura recomendada de **cola de salida (`syncOutbox`)** incorporada en **NEXUS** sin licencia Premium ni registro de apps en Entra ID:
+
+- **Outlook (Calendario):** sincronizado en la nube mediante **Power Automate** (`Office 365 Outlook V4`), disparándose **solo** cuando hay cambios de Outlook (`syncMeta.pendingOutlookCount > 0`).
+- **OneNote Desktop:** sincronizado directamente mediante el puente local Windows [`scripts/nexus-onenote-bridge.ps1`](scripts/nexus-onenote-bridge.ps1) (API COM nativa), que exporta el árbol completo de blocs/grupos/secciones/páginas, inserta notas debajo de otra con indentado exacto (niveles 1..3) y sincroniza al instante en OneNote Desktop sin pasar por Power Automate.
 
 ---
 
-## 1. Cómo funciona (arquitectura anti-bucle)
+## 1. Cómo funciona (arquitectura dual sin bucles ni conflictos)
 
 ```text
 [NEXUS en el navegador]
   1. Editas, creas, mueves, reprogramas, completas, archivas o borras una tarjeta.
   2. NEXUS encola la operación deduplicada en `syncOutbox` dentro de `onenote-kanban.json`
-     y actualiza:
+     y actualiza `syncMeta` con contadores separados por destino:
        - syncMeta.lastWriter = "nexus"
-       - syncMeta.pendingCount = <N>
-  3. OneDrive sincroniza el archivo JSON a la nube.
+       - syncMeta.pendingOutlookCount = <N>   (solo Outlook)
+       - syncMeta.pendingOneNoteCount = <M>   (solo OneNote)
+       - syncMeta.pendingCount = <N + M>
+  3. OneDrive sincroniza el archivo JSON.
             │
-            ▼
-[Power Automate — Flujo Saliente]
-  4. Disparador: OneDrive for Business → "When a file is modified" (onenote-kanban.json).
-  5. Condición anti-bucle: solo continúa si:
-       syncMeta.lastWriter == "nexus"  AND  syncMeta.pendingCount > 0
-  6. Filtra `syncOutbox` donde `status == "pending"` y ejecuta cada operación en Outlook / OneNote.
-  7. Escribe el resultado en `syncAcks` (incluyendo los nuevos IDs/enlaces creados),
-     cambia `syncMeta.lastWriter = "power_automate"` y `syncMeta.pendingCount = 0`,
-     y actualiza `onenote-kanban.json` en OneDrive.
-            │
-            ▼
+            ├──────────────────────────────┐
+            ▼                              ▼
+[Power Automate — solo Outlook]   [Puente Windows COM — solo OneNote]
+  4a. Disparador OneDrive.          4b. Vigila el JSON local cada 3 s.
+  5a. Condición:                    5b. Procesa únicamente:
+      lastWriter == "nexus"             target == "onenote"
+      AND pendingOutlookCount > 0       (create con posición/indentado,
+  6a. Procesa solo target=="outlook"    update in-place, delete a papelera).
+      (create / update).            6b. Conserva intactas las ops de Outlook,
+  7a. Conserva Resto_Outbox         7b. Re-exporta el árbol `syncConfig.onenote.tree`,
+      (ops de OneNote intactas),        escribe ACKs en `syncAcks` y guarda
+      escribe ACKs y fija               `pendingOneNoteCount = 0`.
+      lastWriter = "power_automate"
+      y pendingOutlookCount = 0.
+            │                              │
+            └──────────────┬───────────────┘
+                           ▼
 [NEXUS en el navegador]
-  8. NEXUS detecta el cambio remoto (al volver a la pestaña o cada 25 s), recarga el JSON,
-     procesa `syncAcks`, vincula los nuevos `outlookEventId` / `onenote.pageId` / `desktopUri` / `webUrl`,
-     pasa las operaciones a `syncHistory` y actualiza las insignias a "Sincronizado".
+  8. NEXUS recarga el JSON automáticamente (al enfocar la pestaña o cada 25 s),
+     aplica `syncAcks`, vincula `outlookEventId` / `onenote.pageId` / `desktopUri` / `webUrl`,
+     actualiza el árbol de OneNote y pasa las operaciones confirmadas a `syncHistory`.
 ```
 
 ### Alcance configurado por defecto en NEXUS
 
-| Destino | Acciones enviadas desde NEXUS | Notas importantes |
-| :--- | :--- | :--- |
-| **Outlook (Calendario)** | `outlook:update` (título, fecha, hora inicio/fin, todo el día, categorías/etiquetas)<br>`outlook:create` (crear nuevo evento al activar Outlook o añadir la etiqueta `outlook` en una tarjeta con día concreto) | **Nunca borra** eventos de Outlook al eliminar o archivar tarjetas en NEXUS. La etiqueta del sistema `outlook` se excluye de `categories`. |
-| **OneNote** | `onenote:create` (crear nueva página en la sección elegida)<br>`onenote:update` (renombrar título + bloque visual de estado: columna, prioridad, fecha/semana, etiquetas, completada/archivada)<br>`onenote:delete` (al eliminar definitivamente una tarjeta vinculada; no al archivar) | Incluye tanto `createPageHtml` / `statusHtml` (conector estándar OneNote Business) como `graphPatchCommands` (para Graph HTTP si está disponible). |
+| Destino | Motor | Acciones enviadas desde NEXUS | Notas importantes |
+| :--- | :--- | :--- | :--- |
+| **Outlook (Calendario)** | **Power Automate Cloud** | `outlook:update` (título, fecha, hora inicio/fin, todo el día, categorías/etiquetas)<br>`outlook:create` (crear nuevo evento al activar Outlook o añadir la etiqueta `outlook` en una tarjeta con día concreto) | **Nunca borra** eventos de Outlook al eliminar o archivar tarjetas en NEXUS. La etiqueta del sistema `outlook` se excluye de `categories`. |
+| **OneNote Desktop** | **Puente Windows COM** (`nexus-onenote-bridge.ps1`) | `onenote:create` (sección en árbol, nota padre e indentado 1..3)<br>`onenote:update` (renombrar título + bloque visual NEXUS in-place)<br>`onenote:delete` (mover a la Papelera del bloc al eliminar tarjeta; no al archivar) | Ya **no hace falta** configurar ramas de OneNote en Power Automate. Sincroniza al instante en OneNote Desktop. |
 
 ---
 
-## 2. Flujo Saliente en Power Automate (NEXUS → Outlook y OneNote)
+## 2. Flujo Saliente en Power Automate (solo Outlook)
 
 ### Paso 1: Disparador y lectura del archivo
 1. **Trigger:** `OneDrive for Business` → **When a file is modified** (selecciona tu archivo `onenote-kanban.json`).
@@ -62,7 +73,9 @@ Esta guía documenta el protocolo de **cola de salida (`syncOutbox`)** incorpora
         "lastWriter": { "type": "string" },
         "lastWriteAt": { "type": "string" },
         "revision": { "type": "integer" },
-        "pendingCount": { "type": "integer" }
+        "pendingCount": { "type": "integer" },
+        "pendingOutlookCount": { "type": "integer" },
+        "pendingOneNoteCount": { "type": "integer" }
       }
     },
     "syncOutbox": {
@@ -96,28 +109,40 @@ Esta guía documenta el protocolo de **cola de salida (`syncOutbox`)** incorpora
 }
 ```
 
-### Paso 2: Condición anti-bucle
+### Paso 2: Condición anti-bucle (solo si hay pendientes de Outlook)
 Añade un control **Condition**:
-- Expresión izquierda: `and(equals(body('Parse_JSON')?['syncMeta']?['lastWriter'], 'nexus'), greater(body('Parse_JSON')?['syncMeta']?['pendingCount'], 0))`
+- Expresión izquierda:
+  ```text
+  and(equals(body('Parse_JSON')?['syncMeta']?['lastWriter'], 'nexus'), greater(coalesce(body('Parse_JSON')?['syncMeta']?['pendingOutlookCount'], 0), 0))
+  ```
 - Operador: `is equal to`
 - Valor derecho: `true`
-- En la rama **If no**: añade **Terminate** (`Succeeded`) para terminar inmediatamente sin tocar el archivo.
+- En la rama **If no**: añade **Terminate** (`Succeeded`). Así, si solo editas notas de OneNote, Power Automate sale al instante sin tocar el archivo.
 
-### Paso 3: Inicializar acumulador de ACKs y filtrar pendientes
+### Paso 3: Inicializar `varAcks` y separar Outlook de OneNote
 En la rama **If yes**:
 1. **Initialize variable:** `varAcks`, tipo `Array`, valor `[]`.
-2. **Filter array** (`Filtrar_pendientes`):
+2. **Filter array** (`Filtrar_Outlook` — operaciones que procesará Power Automate):
    - **From:** `body('Parse_JSON')?['syncOutbox']`
-   - **Condition:** `item()?['status']` `is equal to` `pending`
+   - **Condition (modo avanzado):**
+     ```text
+     @and(equals(item()?['target'], 'outlook'), equals(item()?['status'], 'pending'))
+     ```
+3. **Filter array** (`Resto_Outbox` — conserva intactas las operaciones de OneNote para el puente local):
+   - **From:** `body('Parse_JSON')?['syncOutbox']`
+   - **Condition (modo avanzado):**
+     ```text
+     @not(equals(item()?['target'], 'outlook'))
+     ```
 
-### Paso 4: Recorrer cada operación (`Apply to each`) + `Switch`
-Añade un **Apply to each** sobre `body('Filtrar_pendientes')` (con *Concurrency Control* = `1` para evitar escrituras simultáneas) y dentro un **Switch** evaluando:
+### Paso 4: Recorrer `Filtrar_Outlook` (`Apply to each`) + `Switch`
+Añade un **Apply to each** sobre `body('Filtrar_Outlook')` (con *Concurrency Control* = `1`) y dentro un **Switch** evaluando:
 
 ```text
 concat(items('Apply_to_each')?['target'], ':', items('Apply_to_each')?['action'])
 ```
 
-Configura los 5 casos del **Switch**:
+Solo necesitas **2 casos** en el **Switch**:
 
 #### Caso 1: `outlook:update`
 - Acción: **Office 365 Outlook → Update event (V4)**
@@ -144,7 +169,7 @@ Configura los 5 casos del **Switch**:
 
 #### Caso 2: `outlook:create`
 - Acción: **Office 365 Outlook → Create event (V4)** con los mismos campos que `outlook:update` (sin `Id`).
-- Acción siguiente: **Append to array variable (`varAcks`)** devolviendo el nuevo `id` creado para que NEXUS enlace la tarjeta automáticamente:
+- Acción siguiente: **Append to array variable (`varAcks`)** devolviendo el nuevo `id` creado:
 ```json
 {
   "opId": "@{items('Apply_to_each')?['opId']}",
@@ -157,52 +182,11 @@ Configura los 5 casos del **Switch**:
 }
 ```
 
-#### Caso 3: `onenote:create`
-- Acción: **OneNote (Business) → Create page in a section**
-  - **Notebook Key:** tu bloc de notas (o el correspondiente a `items('Apply_to_each')?['payload']?['notebookName']`)
-  - **Notebook Section:** `items('Apply_to_each')?['payload']?['sectionId']`
-  - **Page Content:** `items('Apply_to_each')?['payload']?['createPageHtml']`
-- Acción siguiente: **Append to array variable (`varAcks`)** devolviendo el nuevo Page ID y los enlaces directo y web:
-```json
-{
-  "opId": "@{items('Apply_to_each')?['opId']}",
-  "cardId": "@{items('Apply_to_each')?['cardId']}",
-  "target": "onenote",
-  "action": "create",
-  "status": "synced",
-  "externalId": "@{outputs('Create_page_in_a_section')?['body/id']}",
-  "desktopUri": "@{outputs('Create_page_in_a_section')?['body/links/oneNoteClientUrl/href']}",
-  "webUrl": "@{outputs('Create_page_in_a_section')?['body/links/oneNoteWebUrl/href']}",
-  "sectionId": "@{items('Apply_to_each')?['payload']?['sectionId']}",
-  "processedAt": "@{utcNow()}"
-}
-```
+> **Manejo de errores recomendado:** envuelve cada rama en un `Scope` (*Try*) y añade un bloque paralelo con *Run after → has failed* que añada a `varAcks` un objeto con `"status": "error"` y `"error": "@{result('Scope_Try')}"`. NEXUS mostrará la insignia roja y el botón **Reintentar**.
 
-#### Caso 4: `onenote:update`
-- **Opción A — Conector estándar OneNote (Business) (sin Premium):**
-  - Acción: **OneNote (Business) → Update page content**
-    - **Page Id:** `items('Apply_to_each')?['externalId']`
-    - **Page Content:** `items('Apply_to_each')?['payload']?['statusHtml']`
-  - Añade el bloque visual de estado actualizado (columna, prioridad, fecha, etiquetas, completada/archivada) en la página.
-- **Opción B — Con Microsoft Graph HTTP (si tu organización permite HTTP con Entra ID):**
-  - `PATCH https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}/content`
-  - Header: `Content-Type: application/json`
-  - Body: `items('Apply_to_each')?['payload']?['graphPatchCommands']`
-  - Esta opción renombra el título nativo de la página (`target: "title"`) **y** reemplaza in-place `<div data-id="nexus-meta">` sin duplicar bloques.
-- En ambos casos, añade el ACK a `varAcks` con `status: "synced"`.
-
-#### Caso 5: `onenote:delete`
-- **Opción A — Con Microsoft Graph HTTP (borrado real de la página):**
-  - `DELETE https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}`
-- **Opción B — Alternativa conector estándar OneNote (Business):**
-  - El conector estándar de OneNote en Power Automate no incluye una acción nativa *Delete page*. Como alternativa sin Premium, usa **Update page content** con `items('Apply_to_each')?['payload']?['statusHtml']`, que estampa un banner rojo **`[BORRADA EN NEXUS]`** en la página para identificarla y purgarla manualmente.
-- Añade el ACK a `varAcks` con `status: "synced"`.
-
-> **Manejo de errores recomendado:** envuelve cada rama en un `Scope` (*Try*) y añade un bloque paralelo configurado con *Run after → has failed* que añada a `varAcks` un objeto con `"status": "error"` y `"error": "@{result('Scope_Try')}"`. NEXUS mostrará la insignia roja en la tarjeta y un botón **Reintentar** en el Centro Bidireccional.
-
-### Paso 5: Guardar la confirmación (`ACK`) sin disparar bucles
+### Paso 5: Guardar la confirmación (`ACK`) preservando OneNote
 Fuera del `Apply to each`:
-1. Usa **Compose** (`Nuevo_JSON`) para reconstruir el objeto raíz cambiando únicamente `syncAcks`, `syncOutbox` y `syncMeta`:
+1. Usa **Compose** (`Nuevo_JSON`) para actualizar `syncAcks`, `syncOutbox` (conservando `Resto_Outbox`) y `syncMeta`:
 ```text
 setProperty(
   setProperty(
@@ -217,22 +201,26 @@ setProperty(
       utcNow(),
       '","revision":',
       coalesce(body('Parse_JSON')?['syncMeta']?['revision'], 1),
-      ',"pendingCount":0}'
+      ',"pendingCount":',
+      length(body('Resto_Outbox')),
+      ',"pendingOutlookCount":0,"pendingOneNoteCount":',
+      length(body('Resto_Outbox')),
+      '}'
     ))
   ),
   'syncOutbox',
-  json('[]')
+  body('Resto_Outbox')
 )
 ```
 2. **Action:** `OneDrive for Business` → **Update file** sobre `onenote-kanban.json` con contenido `outputs('Nuevo_JSON')`.
 
-Al guardar con `lastWriter: "power_automate"` y `pendingCount: 0`, el disparador de OneDrive se detendrá instantáneamente en el Paso 2 (**cero bucles**).
+Al guardar con `lastWriter: "power_automate"` y `pendingOutlookCount: 0`, Power Automate no vuelve a dispararse (**cero bucles**) y cualquier operación de OneNote pendiente sigue intacta para que el puente local la procese.
 
 ---
 
 ## 3. Ajuste recomendado en tus flujos entrantes existentes (Outlook / OneNote → NEXUS)
 
-Para que tus flujos **entrantes** actuales convivan en armonía con el flujo saliente:
+Para que tus flujos **entrantes** actuales convivan en armonía con los motores salientes:
 
 1. **Establece `syncMeta.lastWriter = "power_automate"`** al escribir cambios entrantes en `onenote-kanban.json` (y conserva intactos `syncOutbox`, `syncConfig`, `syncAcks`, `syncHistory`, `syncDeleted` y `syncDeletedIds` del JSON actual).
 2. **Evita resucitar tarjetas borradas en NEXUS:** antes de crear una tarjeta nueva desde OneNote u Outlook, comprueba que su ID no esté en `syncDeletedIds`:
@@ -243,38 +231,31 @@ Para que tus flujos **entrantes** actuales convivan en armonía con el flujo sal
 3. **Guarda los IDs reales en cada tarjeta importada:**
    - Para Outlook: guarda `outlookEventId` (o usa `id: "out_<eventId>"`).
    - Para OneNote: guarda `onenote.pageId` (o usa `id: "on_<pageId>"`), además de `onenote.desktopUri` y `onenote.webUrl`.
-4. **(Opcional) Autocompletar secciones de OneNote:** un flujo programado semanal puede ejecutar `OneNote (Business) → Get sections in notebook` y volcar el array `[{ "id": "...", "name": "...", "notebookName": "..." }]` en `syncConfig.onenote.sections` para que aparezcan automáticamente en el selector de NEXUS al crear nuevas páginas.
 
 ---
 
 ## 4. Puente local Windows para OneNote Desktop (`scripts/nexus-onenote-bridge.ps1`)
 
-Microsoft Graph y el conector cloud de Power Automate permiten crear páginas en una sección de OneNote, pero **siempre al final y a nivel 1** (la API cloud no permite elegir debajo de qué página insertarla ni crearla como subpágina indentada).
-
-Para desbloquear el **árbol completo de secciones (`Bloc › Grupo de secciones › Sección`)**, la **lista de notas existentes** y la **inserción exacta debajo de otra nota (mismo nivel o `+1` indentado / subpágina)** —además de sincronizar al instante en OneNote Desktop sin necesidad de abrir OneNote Web— NEXUS incluye el puente ligero sin dependencias [`scripts/nexus-onenote-bridge.ps1`](scripts/nexus-onenote-bridge.ps1).
+El puente sustituye por completo las ramas de OneNote en Power Automate y desbloquea capacidades que la API cloud no soporta: **árbol completo de secciones (`Bloc › Grupo de secciones › Sección`)**, **lista de notas existentes**, **inserción debajo de otra nota con indentado exacto (niveles 1..3)** y **sincronización instantánea en OneNote Desktop**.
 
 ### Cómo ejecutarlo en Windows
 1. Abre **OneNote Desktop** (Microsoft 365 / Office para Windows).
-2. Descarga el script desde **NEXUS → Centro de Sincronización Bidireccional → Configuración → Descargar puente (.ps1)** (o usa `scripts/nexus-onenote-bridge.ps1` del repositorio).
-3. Ejecuta en PowerShell:
+2. Descarga el script desde **NEXUS → Centro de Sincronización Bidireccional → Configuración → Descargar puente (.ps1)**.
+3. Ejecuta en PowerShell en la carpeta donde lo guardaste:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\nexus-onenote-bridge.ps1
+   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1
    ```
-   - Autodetecta `onenote-kanban.json` dentro de tus carpetas de OneDrive; si quieres especificar la ruta exacta:
+   - **Autoarranque silencioso al iniciar Windows (recomendado):**
      ```powershell
-     powershell -ExecutionPolicy Bypass -File .\scripts\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TU_USUARIO\OneDrive\onenote-kanban.json"
+     powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -InstallStartup
      ```
-   - Para una sola pasada (exportar árbol + procesar cola y salir), añade `-Once`.
+     *(Crea un acceso directo oculto en la carpeta de Inicio de Windows. Para quitarlo: añade `-UninstallStartup`.)*
+   - **Una sola pasada puntual (sin dejarlo abierto):** añade `-Once`.
+   - **Ruta explícita del JSON** (si no quieres autodetección en OneDrive): añade `-JsonPath "C:\ruta\a\onenote-kanban.json"`.
 
 ### Qué hace automáticamente
-- **Exporta el árbol jerárquico** (`syncConfig.onenote.tree`) con todos los **blocs → grupos de secciones (anidados) → secciones → páginas existentes (`id`, `title`, `level` 1..3)** y sincroniza la lista plana `syncConfig.onenote.sections` con `groupPath`.
+- **Exporta el árbol jerárquico** (`syncConfig.onenote.tree`) con todos los **blocs → grupos de secciones (anidados) → secciones → páginas existentes (`id`, `title`, `level` 1..3)** y sincroniza `syncConfig.onenote.sections` con `groupPath`.
 - **Responde al botón «Actualizar árbol»** de NEXUS (`syncConfig.onenote.treeRefreshRequestedAt`) en menos de 3 segundos.
-- **Ejecuta `onenote:create` con posición e indentado exactos** usando los campos del payload:
-  - `sectionId`, `sectionName`, `notebookName`, `sectionGroupPath`
-  - `insertAfterPageId`, `insertAfterPageTitle`
-  - `indentMode` (`"same"` o `"child"`) y `targetPageLevel` (`1`, `2` o `3`)
-  - Cuando `indentMode == "same"`, salta automáticamente las subpáginas existentes de la nota de referencia para no adoptarlas por error.
-  - Devuelve `externalId` (`pageId`), `desktopUri` (`onenote:...`) y `webUrl` en `syncAcks` y re-exporta el árbol inmediatamente.
-- **También ejecuta `onenote:update` y `onenote:delete`** (mueve la página a la papelera del bloc en OneNote Desktop).
-- **Convivencia con Power Automate Cloud:** el puente procesa **solo** las operaciones con `target == "onenote"` y deja intactas las operaciones de `target == "outlook"` en `syncOutbox` para que tu flujo de Power Automate las siga atendiendo. Si ya usas el puente para OneNote, puedes desactivar los casos `onenote:*` en el `Switch` de Power Automate para evitar duplicados.
-
+- **Ejecuta `onenote:create` con posición e indentado exactos** (`insertAfterPageId`, `indentMode: "same" | "child"`, `targetPageLevel: 1..3`), saltando subpáginas existentes cuando se inserta al mismo nivel para no adoptarlas, y devolviendo `externalId`, `desktopUri` y `webUrl` en `syncAcks`.
+- **Ejecuta `onenote:update` y `onenote:delete`** (mueve la página a la papelera del bloc en OneNote Desktop).
+- **Cero conflictos con Power Automate:** solo procesa `target == "onenote"`, deja intactas las operaciones `outlook` en `syncOutbox` y mantiene `syncMeta.lastWriter` sin alterar si todavía queda alguna operación de Outlook pendiente (`pendingOutlookCount > 0`).

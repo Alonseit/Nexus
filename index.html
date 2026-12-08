@@ -6499,8 +6499,8 @@
 
                   <rect x="906" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#7719aa" stroke-width="1.6" filter="url(#nf-shadow)" />
                   <text x="920" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">C2 · Creada en NEXUS con página OneNote</text>
-                  <text x="920" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Marcar «Crear página en OneNote» y elegir sección</text>
-                  <text x="920" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#7719aa" font-weight="600">Encola onenote:create → PA crea y devuelve enlaces</text>
+                  <text x="920" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Elegir sección en árbol, nota padre e indentado (N1–N3)</text>
+                  <text x="920" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#7719aa" font-weight="600">Encola onenote:create → Puente COM crea al instante</text>
 
                   <!-- Flechas Fase 1 -> Fase 2 -->
                   <line x1="232" y1="270" x2="232" y2="338" stroke="#2563eb" stroke-width="2.2" marker-end="url(#nf-arrow-blue)" />
@@ -6540,34 +6540,35 @@
                   <!-- Barra Disparador de guardado y outbox -->
                   <rect x="200" y="472" width="920" height="60" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" filter="url(#nf-shadow)" />
                   <text x="660" y="494" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#92400e">Al crear, editar, mover columna, cambiar fecha/hora, etiquetar o completar en NEXUS</text>
-                  <text x="660" y="515" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#78350f">Autoguarda en localStorage + onenote-kanban.json (OneDrive) · Si es Outlook o OneNote con pageId → encola en syncOutbox</text>
+                  <text x="660" y="515" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#78350f">Autoguarda en localStorage + onenote-kanban.json (OneDrive) · Separa pendingOutlookCount y pendingOneNoteCount</text>
 
                   <!-- Flecha Fase 2 -> Fase 3 -->
                   <line x1="335" y1="532" x2="335" y2="594" stroke="#0f766e" stroke-width="2.4" marker-end="url(#nf-arrow-teal)" />
-                  <rect x="205" y="547" width="260" height="19" rx="9" fill="#f0fdfa" stroke="#5eead4" stroke-width="1" />
-                  <text x="335" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#0f766e">lastWriter="nexus" · pendingCount &gt; 0</text>
+                  <rect x="175" y="547" width="320" height="19" rx="9" fill="#f0fdfa" stroke="#5eead4" stroke-width="1" />
+                  <text x="335" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#0f766e">Outlook → Power Automate · OneNote → Puente COM</text>
 
                   <!-- Flecha retorno Fase 3 -> Fase 2 -->
                   <line x1="985" y1="596" x2="985" y2="536" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#nf-arrow-emerald)" />
-                  <rect x="868" y="547" width="234" height="19" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1" />
-                  <text x="985" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#047857">Tarjetas y enlaces actualizados</text>
+                  <rect x="850" y="547" width="270" height="19" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1" />
+                  <text x="985" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#047857">Árbol OneNote, tarjetas y enlaces al día</text>
 
                   <!-- ==================== FASE 3: MOTOR BIDIRECCIONAL ==================== -->
                   <rect x="18" y="568" width="1284" height="206" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2" />
-                  <rect x="34" y="578" width="650" height="22" rx="11" fill="#0f766e" />
-                  <text x="48" y="593" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">3 · SINCRONIZACIÓN BIDIRECCIONAL ANTI-BUCLE (OneDrive + Power Automate)</text>
+                  <rect x="34" y="578" width="760" height="22" rx="11" fill="#0f766e" />
+                  <text x="48" y="593" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">3 · SINCRONIZACIÓN BIDIRECCIONAL DUAL ANTI-BUCLE (Power Automate Cloud + Puente Windows COM)</text>
 
-                  <!-- Flujo Saliente PA -->
-                  <rect x="36" y="608" width="588" height="152" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" filter="url(#nf-shadow)" />
-                  <text x="52" y="629" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#115e59">Flujo Saliente · Power Automate (NEXUS → Outlook / OneNote)</text>
-                  <text x="52" y="650" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">1. Disparador: OneDrive for Business → When a file is modified (onenote-kanban.json)</text>
-                  <text x="52" y="669" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">2. Condición anti-bucle: solo ejecuta si lastWriter == "nexus" y pendingCount &gt; 0</text>
-                  <text x="52" y="688" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">3. Switch: outlook:create/update · onenote:create/update · onenote:delete</text>
-                  <text x="52" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">4. Guarda resultados/IDs en syncAcks, vacía syncOutbox: [] y cambia</text>
-                  <text x="52" y="724" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#0f766e" font-weight="600">   lastWriter = "power_automate" y pendingCount = 0 (evita bucles infinitos)</text>
-                  <text x="52" y="746" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#64748b">Nota OneNote Desktop: los cambios API sincronizan en Desktop con Shift+F9 o al abrir Web.</text>
+                  <!-- Motores Salientes (PA Outlook + Puente COM OneNote) -->
+                  <rect x="36" y="608" width="588" height="72" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="50" y="627" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#1e3a8a">Power Automate Cloud (solo Outlook · pendingOutlookCount &gt; 0)</text>
+                  <text x="50" y="645" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#334155">• Filtra target=="outlook" &amp; status=="pending" → Switch: outlook:create / outlook:update</text>
+                  <text x="50" y="663" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#1d4ed8" font-weight="600">• Deja intactas las ops de OneNote en syncOutbox y fija lastWriter="power_automate"</text>
 
-                  <!-- Flecha horizontal PA -> Conciliación NEXUS -->
+                  <rect x="36" y="688" width="588" height="72" rx="10" fill="#ffffff" stroke="#7719aa" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="50" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#581c87">Puente Windows COM · nexus-onenote-bridge.ps1 (solo OneNote Desktop)</text>
+                  <text x="50" y="725" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#334155">• Exporta árbol real (blocs/grupos/secciones/páginas) y ejecuta create (posición+indent), update y delete</text>
+                  <text x="50" y="743" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#7719aa" font-weight="600">• Sincronización directa en OneNote Desktop al instante · deja intactas las ops de Outlook</text>
+
+                  <!-- Flecha horizontal Motores -> Conciliación NEXUS -->
                   <line x1="624" y1="684" x2="692" y2="684" stroke="#059669" stroke-width="2.4" marker-end="url(#nf-arrow-emerald)" />
                   <rect x="628" y="658" width="60" height="19" rx="9" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1" />
                   <text x="658" y="671" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#047857">syncAcks</text>
@@ -6598,7 +6599,7 @@
                   <text x="52" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Mueve la tarjeta a la columna Hecho.</text>
                   <text x="52" y="905" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Si desmarcas el tick, regresa a su columna</text>
                   <text x="52" y="921" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  anterior (o a Eventos › Agenda si es outlook).</text>
-                  <text x="52" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: encola onenote:update (Completada)</text>
+                  <text x="52" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: Puente COM actualiza a Completada</text>
                   <text x="52" y="963" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: mantiene el evento en tu calendario</text>
                   <text x="52" y="988" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#047857">Ideal para seguimiento diario antes de archivar.</text>
 
@@ -6608,7 +6609,7 @@
                   <text x="480" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Despeja el tablero pasando a archivedCards.</text>
                   <text x="480" y="905" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Conserva todos los vínculos a OneNote y</text>
                   <text x="480" y="921" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  puede restaurarse en cualquier momento.</text>
-                  <text x="480" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: encola update (Archivada; no borra)</text>
+                  <text x="480" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: Puente COM actualiza (Archivada)</text>
                   <text x="480" y="963" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: nunca borra el evento</text>
                   <text x="480" y="988" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#475569">Opción recomendada para conservar histórico.</text>
 
@@ -6619,7 +6620,7 @@
                   <text x="908" y="902" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  syncDeletedIds (impide resurrecciones).</text>
                   <text x="908" y="924" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: NUNCA borra eventos del calendario</text>
                   <text x="908" y="944" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#b91c1c" font-weight="600">• OneNote (con pageId): encola onenote:delete</text>
-                  <text x="908" y="960" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#7f1d1d">  (Graph DELETE o banner [BORRADA EN NEXUS])</text>
+                  <text x="908" y="960" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#7f1d1d">  Puente COM la mueve a la Papelera del bloc</text>
                   <text x="908" y="982" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">• OneNote (sin pageId): solo borra en NEXUS</text>
                 </svg>
                 <span class="help-diagram-zoom-hint">
@@ -6956,7 +6957,7 @@
         <!-- TAB 3: Guía de Flujos Power Automate -->
         <div id="biSyncPanelGuide" class="bisync-tab-panel" role="tabpanel" hidden>
           <div class="bisync-toolbar">
-            <span class="form-hint">Flujo único sin licencia Premium (OneDrive + Office 365 Outlook + OneNote Business) con protección anti-bucle.</span>
+            <span class="form-hint">Flujo saliente simplificado para <strong>Outlook</strong> (OneDrive + Office 365 Outlook). Las operaciones de <strong>OneNote</strong> las atiende el puente local <span class="pwa-code-inline">nexus-onenote-bridge.ps1</span> sin conflictos.</span>
             <div class="bisync-toolbar-group">
               <button type="button" id="biSyncDownloadSchemaBtn" class="btn btn-sm">Descargar Parse JSON (.json)</button>
               <button type="button" id="biSyncDownloadGuideBtn" class="btn btn-sm btn-primary">Descargar guía completa (.md)</button>
@@ -6965,44 +6966,44 @@
 
           <div class="bisync-guide-step">
             <div class="bisync-guide-step-header">
-              <span class="bisync-guide-step-title">1. Disparador anti-bucle en OneDrive</span>
+              <span class="bisync-guide-step-title">1. Disparador anti-bucle en OneDrive (solo cuando hay cambios de Outlook)</span>
               <button type="button" class="btn btn-sm" data-copy-snippet="triggerCondition">Copiar condición</button>
             </div>
             <p class="bisync-guide-note">
-              Usa el disparador estándar <strong>OneDrive for Business → When a file is modified</strong> apuntando a <span class="pwa-code-inline">onenote-kanban.json</span>, seguido de <strong>Get file content</strong> y <strong>Parse JSON</strong>. Después, añade una <strong>Condition</strong> para salir al instante si el último escritor fue Power Automate o no hay pendientes (evita bucles infinitos):
+              Usa <strong>OneDrive for Business → When a file is modified</strong> sobre <span class="pwa-code-inline">onenote-kanban.json</span>, seguido de <strong>Get file content</strong> y <strong>Parse JSON</strong>. Con <span class="pwa-code-inline">pendingOutlookCount &gt; 0</span>, el flujo se detiene al instante si el cambio solo afecta a OneNote (evitando conflictos y ejecuciones innecesarias):
             </p>
             <pre id="biSyncSnippetTrigger" class="bisync-code-block"></pre>
           </div>
 
           <div class="bisync-guide-step">
             <div class="bisync-guide-step-header">
-              <span class="bisync-guide-step-title">2. Filtrar operaciones pendientes y ramificar por destino</span>
+              <span class="bisync-guide-step-title">2. Filtrar solo operaciones de Outlook y conservar las de OneNote</span>
               <button type="button" class="btn btn-sm" data-copy-snippet="filterPending">Copiar expresión</button>
             </div>
             <p class="bisync-guide-note">
-              Usa <strong>Filter array</strong> sobre <span class="pwa-code-inline">body('Parse_JSON')?['syncOutbox']</span> filtrando <span class="pwa-code-inline">item()?['status']</span> igual a <span class="pwa-code-inline">pending</span>. Luego recorre cada elemento con <strong>Apply to each</strong> y usa un <strong>Switch</strong> con esta clave:
+              Crea un <strong>Filter array</strong> para procesar únicamente <span class="pwa-code-inline">target == 'outlook'</span> y <span class="pwa-code-inline">status == 'pending'</span>, y un segundo <strong>Filter array</strong> (<span class="pwa-code-inline">Resto_Outbox</span>) para conservar intactas las operaciones de OneNote pendientes para el puente local:
             </p>
             <pre id="biSyncSnippetSwitch" class="bisync-code-block"></pre>
           </div>
 
           <div class="bisync-guide-step">
             <div class="bisync-guide-step-header">
-              <span class="bisync-guide-step-title">3. Casos del Switch (Outlook y OneNote)</span>
+              <span class="bisync-guide-step-title">3. Casos del Switch (solo Outlook: actualizar y crear)</span>
               <button type="button" class="btn btn-sm" data-copy-snippet="switchCases">Copiar referencia</button>
             </div>
             <p class="bisync-guide-note">
-              NEXUS ya precalcula <span class="pwa-code-inline">startDateTime</span>, <span class="pwa-code-inline">endDateTime</span> (incluyendo +1 día en todo el día), <span class="pwa-code-inline">categories</span>, <span class="pwa-code-inline">createPageHtml</span>, <span class="pwa-code-inline">statusHtml</span> y <span class="pwa-code-inline">graphPatchCommands</span>:
+              Ya no necesitas ramas de OneNote en Power Automate. NEXUS precalcula <span class="pwa-code-inline">startDateTime</span>, <span class="pwa-code-inline">endDateTime</span> (incluyendo +1 día en todo el día) y <span class="pwa-code-inline">categories</span>:
             </p>
             <pre id="biSyncSnippetCases" class="bisync-code-block"></pre>
           </div>
 
           <div class="bisync-guide-step">
             <div class="bisync-guide-step-header">
-              <span class="bisync-guide-step-title">4. Confirmación (ACK) de vuelta a NEXUS sin bucles</span>
+              <span class="bisync-guide-step-title">4. Confirmación (ACK) sin borrar operaciones pendientes de OneNote</span>
               <button type="button" class="btn btn-sm" data-copy-snippet="ackFormat">Copiar formato ACK</button>
             </div>
             <p class="bisync-guide-note">
-              Al terminar el bucle, añade el resultado en <span class="pwa-code-inline">syncAcks</span> (o marca el item de <span class="pwa-code-inline">syncOutbox</span> como <span class="pwa-code-inline">"synced"</span>), fija <span class="pwa-code-inline">syncMeta.lastWriter = "power_automate"</span> y <span class="pwa-code-inline">syncMeta.pendingCount = 0</span>, y guarda con <strong>OneDrive → Update file</strong>. NEXUS recargará solo y enlazará los nuevos IDs y enlaces de OneNote/Outlook.
+              Al terminar el bucle, añade el resultado en <span class="pwa-code-inline">syncAcks</span>, escribe <span class="pwa-code-inline">body('Resto_Outbox')</span> en <span class="pwa-code-inline">syncOutbox</span>, fija <span class="pwa-code-inline">lastWriter = "power_automate"</span> y <span class="pwa-code-inline">pendingOutlookCount = 0</span>, y guarda con <strong>OneDrive → Update file</strong>.
             </p>
             <pre id="biSyncSnippetAck" class="bisync-code-block"></pre>
           </div>
@@ -7089,7 +7090,9 @@
           lastWriter: 'nexus',
           lastWriteAt: new Date().toISOString(),
           revision: 1,
-          pendingCount: 0
+          pendingCount: 0,
+          pendingOutlookCount: 0,
+          pendingOneNoteCount: 0
         };
       }
 
@@ -8377,17 +8380,42 @@
         return { prunedCount };
       }
 
-      function normalizeSyncMeta(raw, pendingCount = 0) {
+      function countPendingOutbox(outbox) {
+        const list = Array.isArray(outbox) ? outbox : [];
+        let pendingCount = 0;
+        let pendingOutlookCount = 0;
+        let pendingOneNoteCount = 0;
+        list.forEach(op => {
+          if (!op || op.status !== 'pending') return;
+          pendingCount++;
+          if (op.target === 'outlook') pendingOutlookCount++;
+          else if (op.target === 'onenote') pendingOneNoteCount++;
+        });
+        return { pendingCount, pendingOutlookCount, pendingOneNoteCount };
+      }
+
+      function normalizeSyncMeta(raw, pendingCounts = 0) {
         const def = createDefaultSyncMeta();
+        const counts = typeof pendingCounts === 'object' && pendingCounts !== null
+          ? {
+              pendingCount: Number(pendingCounts.pendingCount) || 0,
+              pendingOutlookCount: Number(pendingCounts.pendingOutlookCount) || 0,
+              pendingOneNoteCount: Number(pendingCounts.pendingOneNoteCount) || 0
+            }
+          : {
+              pendingCount: Number(pendingCounts) || 0,
+              pendingOutlookCount: 0,
+              pendingOneNoteCount: 0
+            };
         if (!raw || typeof raw !== 'object') {
-          return { ...def, pendingCount };
+          return { ...def, ...counts };
         }
         return {
           protocolVersion: typeof raw.protocolVersion === 'string' ? raw.protocolVersion : '1.0',
           lastWriter: typeof raw.lastWriter === 'string' && raw.lastWriter.trim() ? raw.lastWriter.trim() : 'nexus',
           lastWriteAt: typeof raw.lastWriteAt === 'string' ? raw.lastWriteAt : def.lastWriteAt,
           revision: typeof raw.revision === 'number' && Number.isFinite(raw.revision) ? raw.revision : 1,
-          pendingCount
+          ...counts
         };
       }
 
@@ -8530,8 +8558,7 @@
           : [];
         const syncDeleted = mergeSyncDeletedLists(data.syncDeleted, []);
         const syncDeletedIds = buildSyncDeletedIds(syncDeleted);
-        const pendingCount = syncOutbox.filter(op => op.status === 'pending').length;
-        const syncMeta = normalizeSyncMeta(data.syncMeta, pendingCount);
+        const syncMeta = normalizeSyncMeta(data.syncMeta, countPendingOutbox(syncOutbox));
 
         return {
           ...data,
@@ -9884,14 +9911,14 @@
         if (!Array.isArray(state.syncOutbox)) state.syncOutbox = [];
         if (!Array.isArray(state.syncAcks)) state.syncAcks = [];
         if (!Array.isArray(state.syncHistory)) state.syncHistory = [];
-        const pendingCount = state.syncOutbox.filter(op => op.status === 'pending').length;
+        const counts = countPendingOutbox(state.syncOutbox);
         const prevRev = state.syncMeta && typeof state.syncMeta.revision === 'number' ? state.syncMeta.revision : 0;
         state.syncMeta = {
           protocolVersion: '1.0',
           lastWriter: writer,
           lastWriteAt: new Date().toISOString(),
           revision: writer === 'nexus' ? prevRev + 1 : prevRev,
-          pendingCount
+          ...counts
         };
       }
 
@@ -10635,8 +10662,7 @@
 
         targetState.syncOutbox = remainingOutbox;
         targetState.syncHistory = targetState.syncHistory.slice(0, 50);
-        const pendingCount = targetState.syncOutbox.filter(op => op.status === 'pending').length;
-        targetState.syncMeta = normalizeSyncMeta(targetState.syncMeta, pendingCount);
+        targetState.syncMeta = normalizeSyncMeta(targetState.syncMeta, countPendingOutbox(targetState.syncOutbox));
 
         return { ackedCount, errorCount, mutated };
       }
@@ -10660,15 +10686,15 @@
         persistState();
         renderActiveView();
         renderBiSyncModal();
-        showToast(`${queued} operación(es) encoladas para Power Automate.`, 'success');
+        showToast(`${queued} operación(es) encoladas (Outlook → Power Automate · OneNote → Puente COM).`, 'success');
       }
 
-      // Snippets y generadores de documentación para Power Automate
+      // Snippets y generadores de documentación para Power Automate (solo Outlook; OneNote vía Puente Windows COM)
       const PA_SNIPPETS = {
-        triggerCondition: `Condición inicial (tras Parse JSON):\n@and(\n  equals(body('Parse_JSON')?['syncMeta']?['lastWriter'], 'nexus'),\n  greater(body('Parse_JSON')?['syncMeta']?['pendingCount'], 0)\n)`,
-        filterPending: `Filter array (From):\nbody('Parse_JSON')?['syncOutbox']\n\nCondition:\n@equals(item()?['status'], 'pending')\n\nClave del Switch (dentro de Apply to each):\n@{concat(items('Apply_to_each')?['target'], ':', items('Apply_to_each')?['action'])}`,
-        switchCases: `• outlook:update → Office 365 Outlook · Update event (V4)\n    Event ID:    items('Apply_to_each')?['externalId']\n    Subject:     items('Apply_to_each')?['payload']?['subject']\n    Start time:  items('Apply_to_each')?['payload']?['startDateTime']\n    End time:    items('Apply_to_each')?['payload']?['endDateTime']\n    Time zone:   items('Apply_to_each')?['payload']?['timeZone']\n    Is all day:  items('Apply_to_each')?['payload']?['isAllDay']\n    Categories:  items('Apply_to_each')?['payload']?['categories']\n\n• outlook:create → Office 365 Outlook · Create event (V4)\n    (mismos campos; devuelve outputs('Create_event_(V4)')?['body/id'] para ACK)\n\n• onenote:create → OneNote (Business) · Create page in a section\n    Section:     items('Apply_to_each')?['payload']?['sectionId']\n    Body:        items('Apply_to_each')?['payload']?['createPageHtml']\n    (devuelve id, links.oneNoteClientUrl.href y links.oneNoteWebUrl.href para ACK)\n\n• onenote:update →\n    [Estándar]   OneNote (Business) · Update page content\n                 Page ID: items('Apply_to_each')?['externalId']\n                 Body:    items('Apply_to_each')?['payload']?['statusHtml']\n    [Graph HTTP] PATCH https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}/content\n                 Body: items('Apply_to_each')?['payload']?['graphPatchCommands']\n                 (renombra el título y reemplaza <div data-id="nexus-meta"> sin duplicados)\n\n• onenote:delete →\n    [Graph HTTP] DELETE https://graph.microsoft.com/v1.0/me/onenote/pages/@{items('Apply_to_each')?['externalId']}\n    [Fallback estándar] Update page content con payload.statusHtml ([Eliminada en NEXUS])`,
-        ackFormat: `Objeto a añadir en el array syncAcks (y fijar syncMeta.lastWriter = "power_automate" y syncMeta.pendingCount = 0):\n{\n  "opId": "@{items('Apply_to_each')?['opId']}",\n  "cardId": "@{items('Apply_to_each')?['cardId']}",\n  "target": "@{items('Apply_to_each')?['target']}",\n  "action": "@{items('Apply_to_each')?['action']}",\n  "status": "synced",\n  "externalId": "@{coalesce(outputs('Create_event_(V4)')?['body/id'], outputs('Create_page_in_a_section')?['body/id'], items('Apply_to_each')?['externalId'])}",\n  "desktopUri": "@{outputs('Create_page_in_a_section')?['body/links/oneNoteClientUrl/href']}",\n  "webUrl": "@{outputs('Create_page_in_a_section')?['body/links/oneNoteWebUrl/href']}",\n  "processedAt": "@{utcNow()}"\n}`
+        triggerCondition: `Condición inicial (tras Parse JSON — solo se ejecuta si hay cambios pendientes de Outlook):\n@and(\n  equals(body('Parse_JSON')?['syncMeta']?['lastWriter'], 'nexus'),\n  greater(coalesce(body('Parse_JSON')?['syncMeta']?['pendingOutlookCount'], 0), 0)\n)`,
+        filterPending: `1) Filter array (Filtrar_Outlook — lo que procesará Power Automate):\nFrom:      body('Parse_JSON')?['syncOutbox']\nCondition: @and(equals(item()?['target'], 'outlook'), equals(item()?['status'], 'pending'))\n\n2) Filter array (Resto_Outbox — conserva intactas las operaciones de OneNote para el puente COM):\nFrom:      body('Parse_JSON')?['syncOutbox']\nCondition: @not(equals(item()?['target'], 'outlook'))\n\n3) Clave del Switch (dentro de Apply to each sobre body('Filtrar_Outlook')):\n@{concat(items('Apply_to_each')?['target'], ':', items('Apply_to_each')?['action'])}`,
+        switchCases: `• outlook:update → Office 365 Outlook · Update event (V4)\n    Event ID:    items('Apply_to_each')?['externalId']\n    Subject:     items('Apply_to_each')?['payload']?['subject']\n    Start time:  items('Apply_to_each')?['payload']?['startDateTime']\n    End time:    items('Apply_to_each')?['payload']?['endDateTime']\n    Time zone:   items('Apply_to_each')?['payload']?['timeZone']\n    Is all day:  items('Apply_to_each')?['payload']?['isAllDay']\n    Categories:  items('Apply_to_each')?['payload']?['categories']\n\n• outlook:create → Office 365 Outlook · Create event (V4)\n    (mismos campos sin Event ID; devuelve outputs('Create_event_(V4)')?['body/id'] para ACK)\n\n(OneNote ya no hace falta en Power Automate: lo atiende directamente nexus-onenote-bridge.ps1 en OneNote Desktop.)`,
+        ackFormat: `1) Objeto a añadir en varAcks dentro de cada rama:\n{\n  "opId": "@{items('Apply_to_each')?['opId']}",\n  "cardId": "@{items('Apply_to_each')?['cardId']}",\n  "target": "outlook",\n  "action": "@{items('Apply_to_each')?['action']}",\n  "status": "synced",\n  "externalId": "@{coalesce(outputs('Create_event_(V4)')?['body/id'], items('Apply_to_each')?['externalId'])}",\n  "processedAt": "@{utcNow()}"\n}\n\n2) Compose (Nuevo_JSON — guarda ACKs, conserva Resto_Outbox de OneNote y pone pendingOutlookCount = 0):\nsetProperty(\n  setProperty(\n    setProperty(\n      body('Parse_JSON'),\n      'syncAcks',\n      union(coalesce(body('Parse_JSON')?['syncAcks'], json('[]')), variables('varAcks'))\n    ),\n    'syncMeta',\n    json(concat(\n      '{"protocolVersion":"1.0","lastWriter":"power_automate","lastWriteAt":"',\n      utcNow(),\n      '","revision":',\n      coalesce(body('Parse_JSON')?['syncMeta']?['revision'], 1),\n      ',"pendingCount":',\n      length(body('Resto_Outbox')),\n      ',"pendingOutlookCount":0,"pendingOneNoteCount":',\n      length(body('Resto_Outbox')),\n      '}'\n    ))\n  ),\n  'syncOutbox',\n  body('Resto_Outbox')\n)`
       };
 
       function buildPowerAutomateParseJsonSchema() {
@@ -10683,7 +10709,9 @@
                 lastWriter: { type: 'string' },
                 lastWriteAt: { type: 'string' },
                 revision: { type: 'integer' },
-                pendingCount: { type: 'integer' }
+                pendingCount: { type: 'integer' },
+                pendingOutlookCount: { type: 'integer' },
+                pendingOneNoteCount: { type: 'integer' }
               }
             },
             syncConfig: { type: 'object' },
@@ -10721,43 +10749,50 @@
 
       function buildPowerAutomateGuideMarkdown() {
         return [
-          '# NEXUS — Guía de Sincronización Bidireccional con Power Automate',
+          '# NEXUS — Guía de Sincronización Bidireccional Dual (Outlook + OneNote)',
           '',
-          'Esta guía explica cómo configurar el flujo de **Power Automate** (sin licencia Premium ni registro de apps en Entra ID) para que cualquier cambio hecho en **NEXUS** se refleje automáticamente en **Outlook** y **OneNote** sin bucles infinitos.',
+          'Arquitectura recomendada sin licencia Premium ni registro de apps en Entra ID:',
+          '- **Outlook (Calendario):** sincronizado mediante **Power Automate Cloud** (`Office 365 Outlook V4`).',
+          '- **OneNote Desktop:** sincronizado directamente mediante el puente local **`scripts/nexus-onenote-bridge.ps1`** (exporta el árbol completo de secciones/páginas y permite elegir nota padre e indentado exacto).',
           '',
-          '## Arquitectura anti-bucle',
-          '1. Cuando modificas, creas, reprogramas, completas, archivas o borras una tarjeta en NEXUS, la app encola una operación deduplicada en `syncOutbox` dentro de `onenote-kanban.json` y actualiza `syncMeta`:',
+          '## Arquitectura anti-bucle y sin conflictos',
+          '1. Cuando modificas, creas, reprogramas, completas, archivas o borras una tarjeta en NEXUS, la app encola la operación en `syncOutbox` y actualiza `syncMeta`:',
           '   - `syncMeta.lastWriter = "nexus"`',
-          '   - `syncMeta.pendingCount = <n>`',
-          '2. Power Automate escucha modificaciones en `onenote-kanban.json` con **OneDrive for Business → When a file is modified**.',
-          '3. Si `lastWriter == "nexus"` y `pendingCount > 0`, procesa cada operación pendiente (`outlook:create`, `outlook:update`, `onenote:create`, `onenote:update`, `onenote:delete`).',
-          '4. Al finalizar, Power Automate guarda el resultado en `syncAcks`, cambia `syncMeta.lastWriter = "power_automate"` y `syncMeta.pendingCount = 0`, y guarda el JSON en OneDrive.',
-          '5. NEXUS recarga el JSON automáticamente (al enfocar la pestaña o cada 25 s), vincula los nuevos IDs/enlaces de Outlook y OneNote y marca las tarjetas como sincronizadas.',
+          '   - `syncMeta.pendingOutlookCount = <n>` (solo cambios de Outlook)',
+          '   - `syncMeta.pendingOneNoteCount = <m>` (solo cambios de OneNote)',
+          '2. **Power Automate Cloud** solo actúa si `lastWriter == "nexus"` y `pendingOutlookCount > 0`. Procesa únicamente `target == "outlook"`, conserva intactas las operaciones de OneNote (`Resto_Outbox`) y guarda `lastWriter = "power_automate"`, `pendingOutlookCount = 0`.',
+          '3. **Puente local Windows (`nexus-onenote-bridge.ps1`)** procesa únicamente `target == "onenote"` y deja intactas las operaciones de Outlook.',
+          '4. NEXUS recarga el JSON automáticamente, procesa `syncAcks`, vincula los nuevos IDs/enlaces y marca las tarjetas como sincronizadas.',
           '',
-          '## Paso 1 — Disparador y condición anti-bucle',
+          '## Paso 1 — Disparador y condición anti-bucle (Outlook)',
           '```text',
           PA_SNIPPETS.triggerCondition,
           '```',
           '',
-          '## Paso 2 — Filtrar pendientes y Switch',
+          '## Paso 2 — Filtrar Outlook y preservar OneNote',
           '```text',
           PA_SNIPPETS.filterPending,
           '```',
           '',
-          '## Paso 3 — Ramas del Switch (Outlook y OneNote)',
+          '## Paso 3 — Ramas del Switch (solo Outlook)',
           '```text',
           PA_SNIPPETS.switchCases,
           '```',
           '',
           '## Paso 4 — Confirmación (ACK) de vuelta a NEXUS',
-          '```json',
+          '```text',
           PA_SNIPPETS.ackFormat,
           '```',
           '',
-          '## Nota sobre conectores OneNote estándar vs Microsoft Graph HTTP',
-          '- **Outlook (`create` y `update`)**: 100% soportado con el conector estándar **Office 365 Outlook (V4)**.',
-          '- **OneNote (`create` y actualización de estado)**: 100% soportado con el conector estándar **OneNote (Business)** usando `payload.createPageHtml` y `payload.statusHtml`.',
-          '- **OneNote (renombrar título, reemplazo en el sitio de `data-id="nexus-meta"` y borrado real de página)**: el conector estándar de OneNote en Power Automate no expone acciones nativas de renombrado/borrado; NEXUS incluye `payload.graphPatchCommands` listo para usar si dispones de una acción HTTP contra Microsoft Graph, y `payload.statusHtml` como alternativa estándar.'
+          '## OneNote Desktop (Puente Windows COM)',
+          'Descarga `nexus-onenote-bridge.ps1` desde **Configuración → Descargar puente (.ps1)** y ejecútalo en PowerShell:',
+          '```powershell',
+          'powershell -ExecutionPolicy Bypass -File .\\nexus-onenote-bridge.ps1',
+          '```',
+          'Para que arranque automáticamente en segundo plano al iniciar Windows:',
+          '```powershell',
+          'powershell -ExecutionPolicy Bypass -File .\\nexus-onenote-bridge.ps1 -InstallStartup',
+          '```'
         ].join('\n');
       }
 
@@ -16385,7 +16420,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v12';
+const CACHE_NAME = 'nexus-pwa-v13';
 const APP_SHELL = [
   './',
   './${currentFile}',

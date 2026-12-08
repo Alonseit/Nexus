@@ -19,6 +19,8 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TuUsuario\OneDrive\NEXUS\onenote-kanban.json"
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -InstallStartup
 #>
 
 [CmdletBinding()]
@@ -26,7 +28,9 @@ param(
   [string]$JsonPath = "",
   [int]$PollSeconds = 3,
   [int]$TreeRefreshSeconds = 60,
-  [switch]$Once
+  [switch]$Once,
+  [switch]$InstallStartup,
+  [switch]$UninstallStartup
 )
 
 Set-StrictMode -Version Latest
@@ -705,16 +709,22 @@ function Sync-Cycle {
 
   # Actualizar syncMeta sin romper flujos pendientes de Outlook en Power Automate
   $remainingPending = @($remainingOutbox | Where-Object { (Get-Prop $_ "status" "") -eq "pending" }).Count
+  $remainingOutlookPending = @($remainingOutbox | Where-Object { (Get-Prop $_ "target" "") -eq "outlook" -and (Get-Prop $_ "status" "") -eq "pending" }).Count
+  $remainingOneNotePending = @($remainingOutbox | Where-Object { (Get-Prop $_ "target" "") -eq "onenote" -and (Get-Prop $_ "status" "") -eq "pending" }).Count
   $syncMeta = Ensure-Prop -Obj $data -Name "syncMeta" -DefaultValue ([pscustomobject]@{
-    protocolVersion = "1.0"
-    lastWriter      = "onenote_desktop_bridge"
-    lastWriteAt     = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-    revision        = 1
-    pendingCount    = 0
+    protocolVersion     = "1.0"
+    lastWriter          = "onenote_desktop_bridge"
+    lastWriteAt         = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    revision            = 1
+    pendingCount        = 0
+    pendingOutlookCount = 0
+    pendingOneNoteCount = 0
   })
   Set-Prop -Obj $syncMeta -Name "pendingCount" -Value $remainingPending
+  Set-Prop -Obj $syncMeta -Name "pendingOutlookCount" -Value $remainingOutlookPending
+  Set-Prop -Obj $syncMeta -Name "pendingOneNoteCount" -Value $remainingOneNotePending
   Set-Prop -Obj $syncMeta -Name "lastWriteAt" -Value ((Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"))
-  if ($remainingPending -eq 0) {
+  if ($remainingOutlookPending -eq 0) {
     Set-Prop -Obj $syncMeta -Name "lastWriter" -Value "onenote_desktop_bridge"
   }
 
@@ -736,6 +746,45 @@ function Sync-Cycle {
     }
   }
   Write-Log "Arbol sincronizado en JSON: $nbCount bloc(s), $secCount seccion(es), $pageCount pagina(s)." "OK"
+}
+
+function Get-StartupShortcutPath {
+  $startupDir = [Environment]::GetFolderPath("Startup")
+  return (Join-Path $startupDir "NEXUS OneNote Bridge.lnk")
+}
+
+if ($UninstallStartup) {
+  $lnkPath = Get-StartupShortcutPath
+  if (Test-Path -LiteralPath $lnkPath) {
+    Remove-Item -LiteralPath $lnkPath -Force
+    Write-Log "Inicio automatico desactivado (eliminado: $lnkPath)." "OK"
+  } else {
+    Write-Log "No existia ningun acceso directo de inicio automatico en $lnkPath." "INFO"
+  }
+  exit 0
+}
+
+if ($InstallStartup) {
+  $scriptFullPath = $MyInvocation.MyCommand.Path
+  if (-not $scriptFullPath) {
+    throw "No se pudo determinar la ruta del script actual."
+  }
+  $lnkPath = Get-StartupShortcutPath
+  $psArgs = "-WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptFullPath`""
+  if ($JsonPath) {
+    $psArgs = "$psArgs -JsonPath `"$JsonPath`""
+  }
+  $wshell = New-Object -ComObject WScript.Shell
+  $shortcut = $wshell.CreateShortcut($lnkPath)
+  $shortcut.TargetPath = "powershell.exe"
+  $shortcut.Arguments = $psArgs
+  $shortcut.WorkingDirectory = Split-Path -Parent $scriptFullPath
+  $shortcut.WindowStyle = 7
+  $shortcut.Description = "NEXUS OneNote Desktop Bridge (segundo plano)"
+  $shortcut.Save()
+  Write-Log "Inicio automatico instalado en: $lnkPath" "OK"
+  Write-Log "El puente arrancara oculto al iniciar sesion en Windows. Puedes quitarlo con -UninstallStartup." "INFO"
+  exit 0
 }
 
 # ==================== ARRANQUE ====================
