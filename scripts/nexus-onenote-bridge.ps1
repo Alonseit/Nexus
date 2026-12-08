@@ -331,8 +331,13 @@ function Build-NexusStatusLines {
   $due = [string](Get-Prop $p "dueLabel" "")
   if (-not $due) { $due = "Sin fecha" }
   $rawTags = Get-Prop $p "tags" $null
-  $tagArr = if ($null -ne $rawTags) { @($rawTags | Where-Object { $_ }) } else { @() }
-  $tags = if ($tagArr.Count -gt 0) { ($tagArr -join ", ") } else { "Sin etiquetas" }
+  $tagList = [System.Collections.Generic.List[string]]::new()
+  if ($null -ne $rawTags) {
+    foreach ($tg in @($rawTags)) {
+      if ($null -ne $tg -and [string]$tg) { $tagList.Add([string]$tg) }
+    }
+  }
+  $tags = if ($tagList.Count -gt 0) { ($tagList.ToArray() -join ", ") } else { "Sin etiquetas" }
   $isArch = [bool](Get-Prop $p "isArchived" $false)
   $isDone = [bool](Get-Prop $p "isDone" $false)
   $statusTxt = if ($isArch) { "Archivada" } elseif ($isDone) { "Completada" } else { $col }
@@ -621,7 +626,8 @@ function Sync-Cycle {
   $syncConfig = Ensure-Prop -Obj $data -Name "syncConfig" -DefaultValue ([pscustomobject]@{})
   $onCfg = Ensure-Prop -Obj $syncConfig -Name "onenote" -DefaultValue ([pscustomobject]@{})
   $rawOutbox = Get-Prop $data "syncOutbox" $null
-  $outbox = if ($null -ne $rawOutbox) { @($rawOutbox) } else { @() }
+  $outbox = @()
+  if ($null -ne $rawOutbox) { $outbox = @($rawOutbox) }
 
   $pendingOneNote = @($outbox | Where-Object { (Get-Prop $_ "target" "") -eq "onenote" -and (Get-Prop $_ "status" "") -eq "pending" })
   $reqToken = [string](Get-Prop $onCfg "treeRefreshRequestedAt" "")
@@ -658,8 +664,9 @@ function Sync-Cycle {
       $didProcessOps = $true
       Write-Log "OK onenote:$opAction -> '$opTitle'" "OK"
     } catch {
+      $errLine = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
       $errMsg = $_.Exception.Message
-      Write-Log "Error en onenote:$opAction ('$opTitle'): $errMsg" "ERROR"
+      Write-Log "Error en onenote:$opAction ('$opTitle', linea $errLine): $errMsg" "ERROR"
       $acks.Add([ordered]@{
         opId        = $opIdStr
         cardId      = [string](Get-Prop $op "cardId" "")
