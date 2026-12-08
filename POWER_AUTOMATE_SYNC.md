@@ -47,7 +47,7 @@ Esta guía documenta la arquitectura recomendada de **cola de salida (`syncOutbo
 
 | Destino | Motor | Acciones enviadas desde NEXUS | Notas importantes |
 | :--- | :--- | :--- | :--- |
-| **Outlook (Calendario)** | **Power Automate Cloud** | `outlook:update` (título, fecha, hora inicio/fin, todo el día, categorías/etiquetas)<br>`outlook:create` (crear nuevo evento al activar Outlook o añadir la etiqueta `outlook` en una tarjeta con día concreto) | **Nunca borra** eventos de Outlook al eliminar o archivar tarjetas en NEXUS. La etiqueta del sistema `outlook` se excluye de `categories`. |
+| **Outlook (Calendario)** | **Power Automate Cloud** | `outlook:update` (título, fecha, hora inicio/fin, todo el día, categorías/etiquetas)<br>`outlook:create` (crear nuevo evento al activar Outlook o añadir la etiqueta `outlook` en una tarjeta con día concreto)<br>`outlook:delete` (al eliminar definitivamente una tarjeta vinculada; configurable y nunca al archivar) | La etiqueta del sistema `outlook` se excluye de `categories`. Al *archivar* una tarjeta, el evento de Outlook nunca se borra. |
 | **OneNote Desktop** | **Puente Windows COM** (`nexus-onenote-bridge.ps1`) | `onenote:create` (sección en árbol, nota padre e indentado 1..3)<br>`onenote:update` (renombrar título + bloque visual NEXUS in-place)<br>`onenote:delete` (mover a la Papelera del bloc al eliminar tarjeta; no al archivar) | Ya **no hace falta** configurar ramas de OneNote en Power Automate. Sincroniza al instante en OneNote Desktop. |
 
 ---
@@ -142,7 +142,7 @@ Añade un **Apply to each** sobre `body('Filtrar_Outlook')` (con *Concurrency Co
 concat(items('Apply_to_each')?['target'], ':', items('Apply_to_each')?['action'])
 ```
 
-Solo necesitas **2 casos** en el **Switch**:
+Solo necesitas **3 casos** en el **Switch**:
 
 #### Caso 1: `outlook:update`
 - Acción: **Office 365 Outlook → Update event (V4)**
@@ -178,6 +178,23 @@ Solo necesitas **2 casos** en el **Switch**:
   "action": "create",
   "status": "synced",
   "externalId": "@{outputs('Create_event_(V4)')?['body/id']}",
+  "processedAt": "@{utcNow()}"
+}
+```
+
+#### Caso 3: `outlook:delete`
+- Acción: **Office 365 Outlook → Delete event (V2)**
+  - **Calendar id:** tu calendario (`Calendar`)
+  - **Id:** `items('Apply_to_each')?['externalId']`
+- Acción siguiente: **Append to array variable (`varAcks`)**:
+```json
+{
+  "opId": "@{items('Apply_to_each')?['opId']}",
+  "cardId": "@{items('Apply_to_each')?['cardId']}",
+  "target": "outlook",
+  "action": "delete",
+  "status": "synced",
+  "externalId": "@{items('Apply_to_each')?['externalId']}",
   "processedAt": "@{utcNow()}"
 }
 ```

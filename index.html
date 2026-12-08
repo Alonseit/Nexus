@@ -6560,7 +6560,7 @@
                   <!-- Motores Salientes (PA Outlook + Puente COM OneNote) -->
                   <rect x="36" y="608" width="588" height="72" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" filter="url(#nf-shadow)" />
                   <text x="50" y="627" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#1e3a8a">Power Automate Cloud (solo Outlook · pendingOutlookCount &gt; 0)</text>
-                  <text x="50" y="645" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#334155">• Filtra target=="outlook" &amp; status=="pending" → Switch: outlook:create / outlook:update</text>
+                  <text x="50" y="645" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#334155">• Filtra target=="outlook" &amp; status=="pending" → Switch: outlook:create / update / delete</text>
                   <text x="50" y="663" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#1d4ed8" font-weight="600">• Deja intactas las ops de OneNote en syncOutbox y fija lastWriter="power_automate"</text>
 
                   <rect x="36" y="688" width="588" height="72" rx="10" fill="#ffffff" stroke="#7719aa" stroke-width="1.5" filter="url(#nf-shadow)" />
@@ -6610,7 +6610,7 @@
                   <text x="480" y="905" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Conserva todos los vínculos a OneNote y</text>
                   <text x="480" y="921" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  puede restaurarse en cualquier momento.</text>
                   <text x="480" y="943" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#7719aa" font-weight="600">• OneNote: Puente COM actualiza (Archivada)</text>
-                  <text x="480" y="963" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: nunca borra el evento</text>
+                  <text x="480" y="963" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: nunca borra el evento al archivar</text>
                   <text x="480" y="988" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#475569">Opción recomendada para conservar histórico.</text>
 
                   <!-- Eliminar definitivamente -->
@@ -6618,10 +6618,11 @@
                   <text x="908" y="864" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#991b1b">Eliminar definitivamente (Papelera)</text>
                   <text x="908" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Registra tombstone en syncDeleted /</text>
                   <text x="908" y="902" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  syncDeletedIds (impide resurrecciones).</text>
-                  <text x="908" y="924" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook: NUNCA borra eventos del calendario</text>
-                  <text x="908" y="944" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#b91c1c" font-weight="600">• OneNote (con pageId): encola onenote:delete</text>
-                  <text x="908" y="960" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#7f1d1d">  Puente COM la mueve a la Papelera del bloc</text>
-                  <text x="908" y="982" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">• OneNote (sin pageId): solo borra en NEXUS</text>
+                  <text x="908" y="924" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook (con eventId): encola outlook:delete</text>
+                  <text x="908" y="940" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#1e40af">  Power Automate borra el evento (configurable)</text>
+                  <text x="908" y="962" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#b91c1c" font-weight="600">• OneNote (con pageId): encola onenote:delete</text>
+                  <text x="908" y="978" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#7f1d1d">  Puente COM la mueve a la Papelera del bloc</text>
+                  <text x="908" y="998" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#475569">• Sin ID externo: solo se elimina en NEXUS</text>
                 </svg>
                 <span class="help-diagram-zoom-hint">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -6879,8 +6880,15 @@
               </div>
               <input type="checkbox" id="biSyncCfgOutlookCreateOnTag">
             </label>
+            <label class="bisync-switch-row">
+              <div class="bisync-switch-text">
+                <strong>Eliminar evento en Outlook al borrar tarjeta</strong>
+                <span>Al eliminar definitivamente una tarjeta vinculada con Event ID (no al archivarla), encola <span class="pwa-code-inline">outlook:delete</span> para borrar el evento del calendario.</span>
+              </div>
+              <input type="checkbox" id="biSyncCfgOutlookDeleteOnDelete">
+            </label>
             <p class="bisync-guide-note" style="padding-top:4px;">
-              <strong>Seguridad de calendario:</strong> Al eliminar o archivar una tarjeta en NEXUS, el evento de Outlook <em>no</em> se borra automáticamente.
+              <strong>Seguridad de calendario:</strong> Al <em>archivar</em> una tarjeta en NEXUS, el evento de Outlook nunca se borra.
             </p>
           </div>
 
@@ -6988,7 +6996,7 @@
 
           <div class="bisync-guide-step">
             <div class="bisync-guide-step-header">
-              <span class="bisync-guide-step-title">3. Casos del Switch (solo Outlook: actualizar y crear)</span>
+              <span class="bisync-guide-step-title">3. Casos del Switch (solo Outlook: actualizar, crear y borrar)</span>
               <button type="button" class="btn btn-sm" data-copy-snippet="switchCases">Copiar referencia</button>
             </div>
             <p class="bisync-guide-note">
@@ -7068,7 +7076,8 @@
           outlook: {
             enabled: true,
             syncExisting: true,
-            createOnTag: true
+            createOnTag: true,
+            deleteOnCardDelete: true
           },
           onenote: {
             enabled: true,
@@ -7509,6 +7518,7 @@
         biSyncCfgOutlookEnabled: document.getElementById('biSyncCfgOutlookEnabled'),
         biSyncCfgOutlookSyncExisting: document.getElementById('biSyncCfgOutlookSyncExisting'),
         biSyncCfgOutlookCreateOnTag: document.getElementById('biSyncCfgOutlookCreateOnTag'),
+        biSyncCfgOutlookDeleteOnDelete: document.getElementById('biSyncCfgOutlookDeleteOnDelete'),
         biSyncCfgOneNoteEnabled: document.getElementById('biSyncCfgOneNoteEnabled'),
         biSyncCfgOneNoteSyncTitle: document.getElementById('biSyncCfgOneNoteSyncTitle'),
         biSyncCfgOneNoteSyncStatus: document.getElementById('biSyncCfgOneNoteSyncStatus'),
@@ -8192,7 +8202,8 @@
           outlook: {
             enabled: typeof rawOut.enabled === 'boolean' ? rawOut.enabled : def.outlook.enabled,
             syncExisting: typeof rawOut.syncExisting === 'boolean' ? rawOut.syncExisting : def.outlook.syncExisting,
-            createOnTag: typeof rawOut.createOnTag === 'boolean' ? rawOut.createOnTag : def.outlook.createOnTag
+            createOnTag: typeof rawOut.createOnTag === 'boolean' ? rawOut.createOnTag : def.outlook.createOnTag,
+            deleteOnCardDelete: typeof rawOut.deleteOnCardDelete === 'boolean' ? rawOut.deleteOnCardDelete : def.outlook.deleteOnCardDelete
           },
           onenote: {
             enabled: typeof rawOn.enabled === 'boolean' ? rawOn.enabled : def.onenote.enabled,
@@ -10412,15 +10423,55 @@
       }
 
       function enqueueSyncForCardDelete(card) {
-        if (!card) return { onenoteDeleteQueued: false, missingOneNotePageId: false };
+        if (!card) {
+          return {
+            outlookDeleteQueued: false,
+            missingOutlookEventId: false,
+            onenoteDeleteQueued: false,
+            missingOneNotePageId: false
+          };
+        }
         const cfg = getSyncConfig();
         // Registrar tombstone para evitar que flujos entrantes (OneNote/Outlook -> NEXUS) resuciten la tarjeta borrada
         recordDeletedCardTombstone(card);
-        // Outlook: nunca borramos eventos de Outlook (solo cancelamos ops pendientes sin enviar)
-        removePendingOutboxOpsForCard(card.id, 'outlook');
 
+        let outlookDeleteQueued = false;
+        let missingOutlookEventId = false;
         let onenoteDeleteQueued = false;
         let missingOneNotePageId = false;
+
+        // Outlook: enviar delete si la opción está activa y existe Event ID real
+        if (cfg.enabled && cfg.outlook.enabled && cfg.outlook.deleteOnCardDelete) {
+          const eventId = extractOutlookEventId(card);
+          const isOutlookCard = Boolean(
+            (card.sync && card.sync.outlook && card.sync.outlook.enabled) ||
+            hasOutlookTag(card)
+          );
+          if (!eventId) {
+            removePendingOutboxOpsForCard(card.id, 'outlook');
+            if (isOutlookCard) missingOutlookEventId = true;
+          } else {
+            const now = new Date().toISOString();
+            coalesceOutboxOperation({
+              opId: generateId('op'),
+              target: 'outlook',
+              action: 'delete',
+              status: 'pending',
+              cardId: card.id,
+              cardTitle: card.title,
+              externalId: eventId,
+              changedFields: ['delete'],
+              createdAt: now,
+              updatedAt: now,
+              attempts: 0,
+              lastError: '',
+              payload: buildOutlookPayload(card)
+            });
+            outlookDeleteQueued = true;
+          }
+        } else {
+          removePendingOutboxOpsForCard(card.id, 'outlook');
+        }
 
         // OneNote: solo podemos enviar delete si existe un Page ID real de la API
         if (cfg.enabled && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete) {
@@ -10452,7 +10503,12 @@
           removePendingOutboxOpsForCard(card.id, 'onenote');
         }
         updateBiSyncIndicators();
-        return { onenoteDeleteQueued, missingOneNotePageId };
+        return {
+          outlookDeleteQueued,
+          missingOutlookEventId,
+          onenoteDeleteQueued,
+          missingOneNotePageId
+        };
       }
 
       function reconcileRemoteSyncAcks(targetState, previousOutbox = []) {
@@ -10693,7 +10749,7 @@
       const PA_SNIPPETS = {
         triggerCondition: `Condición inicial (tras Parse JSON — solo se ejecuta si hay cambios pendientes de Outlook):\n@and(\n  equals(body('Parse_JSON')?['syncMeta']?['lastWriter'], 'nexus'),\n  greater(coalesce(body('Parse_JSON')?['syncMeta']?['pendingOutlookCount'], 0), 0)\n)`,
         filterPending: `1) Filter array (Filtrar_Outlook — lo que procesará Power Automate):\nFrom:      body('Parse_JSON')?['syncOutbox']\nCondition: @and(equals(item()?['target'], 'outlook'), equals(item()?['status'], 'pending'))\n\n2) Filter array (Resto_Outbox — conserva intactas las operaciones de OneNote para el puente COM):\nFrom:      body('Parse_JSON')?['syncOutbox']\nCondition: @not(equals(item()?['target'], 'outlook'))\n\n3) Clave del Switch (dentro de Apply to each sobre body('Filtrar_Outlook')):\n@{concat(items('Apply_to_each')?['target'], ':', items('Apply_to_each')?['action'])}`,
-        switchCases: `• outlook:update → Office 365 Outlook · Update event (V4)\n    Event ID:    items('Apply_to_each')?['externalId']\n    Subject:     items('Apply_to_each')?['payload']?['subject']\n    Start time:  items('Apply_to_each')?['payload']?['startDateTime']\n    End time:    items('Apply_to_each')?['payload']?['endDateTime']\n    Time zone:   items('Apply_to_each')?['payload']?['timeZone']\n    Is all day:  items('Apply_to_each')?['payload']?['isAllDay']\n    Categories:  items('Apply_to_each')?['payload']?['categories']\n\n• outlook:create → Office 365 Outlook · Create event (V4)\n    (mismos campos sin Event ID; devuelve outputs('Create_event_(V4)')?['body/id'] para ACK)\n\n(OneNote ya no hace falta en Power Automate: lo atiende directamente nexus-onenote-bridge.ps1 en OneNote Desktop.)`,
+        switchCases: `• outlook:update → Office 365 Outlook · Update event (V4)\n    Event ID:    items('Apply_to_each')?['externalId']\n    Subject:     items('Apply_to_each')?['payload']?['subject']\n    Start time:  items('Apply_to_each')?['payload']?['startDateTime']\n    End time:    items('Apply_to_each')?['payload']?['endDateTime']\n    Time zone:   items('Apply_to_each')?['payload']?['timeZone']\n    Is all day:  items('Apply_to_each')?['payload']?['isAllDay']\n    Categories:  items('Apply_to_each')?['payload']?['categories']\n\n• outlook:create → Office 365 Outlook · Create event (V4)\n    (mismos campos sin Event ID; devuelve outputs('Create_event_(V4)')?['body/id'] para ACK)\n\n• outlook:delete → Office 365 Outlook · Delete event (V2)\n    Calendar id: tu calendario (Calendar)\n    Id:          items('Apply_to_each')?['externalId']\n    (ACK con target: "outlook", action: "delete", status: "synced")\n\n(OneNote ya no hace falta en Power Automate: lo atiende directamente nexus-onenote-bridge.ps1 en OneNote Desktop.)`,
         ackFormat: `1) Objeto a añadir en varAcks dentro de cada rama:\n{\n  "opId": "@{items('Apply_to_each')?['opId']}",\n  "cardId": "@{items('Apply_to_each')?['cardId']}",\n  "target": "outlook",\n  "action": "@{items('Apply_to_each')?['action']}",\n  "status": "synced",\n  "externalId": "@{coalesce(outputs('Create_event_(V4)')?['body/id'], items('Apply_to_each')?['externalId'])}",\n  "processedAt": "@{utcNow()}"\n}\n\n2) Compose (Nuevo_JSON — guarda ACKs, conserva Resto_Outbox de OneNote y pone pendingOutlookCount = 0):\nsetProperty(\n  setProperty(\n    setProperty(\n      body('Parse_JSON'),\n      'syncAcks',\n      union(coalesce(body('Parse_JSON')?['syncAcks'], json('[]')), variables('varAcks'))\n    ),\n    'syncMeta',\n    json(concat(\n      '{"protocolVersion":"1.0","lastWriter":"power_automate","lastWriteAt":"',\n      utcNow(),\n      '","revision":',\n      coalesce(body('Parse_JSON')?['syncMeta']?['revision'], 1),\n      ',"pendingCount":',\n      length(body('Resto_Outbox')),\n      ',"pendingOutlookCount":0,"pendingOneNoteCount":',\n      length(body('Resto_Outbox')),\n      '}'\n    ))\n  ),\n  'syncOutbox',\n  body('Resto_Outbox')\n)`
       };
 
@@ -11070,6 +11126,7 @@
         if (dom.biSyncCfgOutlookEnabled) dom.biSyncCfgOutlookEnabled.checked = Boolean(cfg.outlook.enabled);
         if (dom.biSyncCfgOutlookSyncExisting) dom.biSyncCfgOutlookSyncExisting.checked = Boolean(cfg.outlook.syncExisting);
         if (dom.biSyncCfgOutlookCreateOnTag) dom.biSyncCfgOutlookCreateOnTag.checked = Boolean(cfg.outlook.createOnTag);
+        if (dom.biSyncCfgOutlookDeleteOnDelete) dom.biSyncCfgOutlookDeleteOnDelete.checked = Boolean(cfg.outlook.deleteOnCardDelete);
 
         if (dom.biSyncCfgOneNoteEnabled) dom.biSyncCfgOneNoteEnabled.checked = Boolean(cfg.onenote.enabled);
         if (dom.biSyncCfgOneNoteSyncTitle) dom.biSyncCfgOneNoteSyncTitle.checked = Boolean(cfg.onenote.syncTitle);
@@ -11230,6 +11287,8 @@
         cfg.outlook.enabled = Boolean(dom.biSyncCfgOutlookEnabled && dom.biSyncCfgOutlookEnabled.checked);
         cfg.outlook.syncExisting = Boolean(dom.biSyncCfgOutlookSyncExisting && dom.biSyncCfgOutlookSyncExisting.checked);
         cfg.outlook.createOnTag = Boolean(dom.biSyncCfgOutlookCreateOnTag && dom.biSyncCfgOutlookCreateOnTag.checked);
+        cfg.outlook.deleteOnCardDelete = Boolean(dom.biSyncCfgOutlookDeleteOnDelete && dom.biSyncCfgOutlookDeleteOnDelete.checked);
+
         cfg.onenote.enabled = Boolean(dom.biSyncCfgOneNoteEnabled && dom.biSyncCfgOneNoteEnabled.checked);
         cfg.onenote.syncTitle = Boolean(dom.biSyncCfgOneNoteSyncTitle && dom.biSyncCfgOneNoteSyncTitle.checked);
         cfg.onenote.syncStatusBlock = Boolean(dom.biSyncCfgOneNoteSyncStatus && dom.biSyncCfgOneNoteSyncStatus.checked);
@@ -11252,6 +11311,24 @@
         colCards.forEach((c, idx) => { c.order = idx; });
       }
 
+      function showDeleteSyncToast(delSync, defaultMsg) {
+        const targets = [];
+        if (delSync && delSync.outlookDeleteQueued) targets.push('Outlook');
+        if (delSync && delSync.onenoteDeleteQueued) targets.push('OneNote');
+        if (targets.length > 0) {
+          showToast(`Tarjeta eliminada · borrado encolado para ${targets.join(' y ')}.`, 'success');
+          return;
+        }
+        const missing = [];
+        if (delSync && delSync.missingOutlookEventId) missing.push('Outlook (sin Event ID)');
+        if (delSync && delSync.missingOneNotePageId) missing.push('OneNote (sin Page ID)');
+        if (missing.length > 0) {
+          showToast(`Tarjeta eliminada en NEXUS · no se pudo notificar a ${missing.join(' ni ')}.`, 'warning');
+          return;
+        }
+        showToast(defaultMsg);
+      }
+
       function deleteCard(cardId) {
         const idx = state.cards.findIndex(c => c.id === cardId);
         if (idx === -1) return;
@@ -11260,13 +11337,7 @@
         const delSync = enqueueSyncForCardDelete(removed);
         persistState();
         renderActiveView();
-        if (delSync && delSync.onenoteDeleteQueued) {
-          showToast('Tarjeta eliminada · borrado encolado para OneNote.', 'success');
-        } else if (delSync && delSync.missingOneNotePageId) {
-          showToast('Tarjeta eliminada en NEXUS (sin Page ID de API: no se pudo notificar a OneNote).', 'warning');
-        } else {
-          showToast('Tarjeta eliminada del tablero.');
-        }
+        showDeleteSyncToast(delSync, 'Tarjeta eliminada del tablero.');
       }
 
       function archiveCard(cardId) {
@@ -11336,13 +11407,7 @@
         const delSync = enqueueSyncForCardDelete(removed);
         persistState();
         renderArchiveList();
-        if (delSync && delSync.onenoteDeleteQueued) {
-          showToast('Tarjeta eliminada · borrado encolado para OneNote.', 'success');
-        } else if (delSync && delSync.missingOneNotePageId) {
-          showToast('Tarjeta eliminada en NEXUS (sin Page ID de API: no se pudo notificar a OneNote).', 'warning');
-        } else {
-          showToast('Tarjeta eliminada permanentemente.');
-        }
+        showDeleteSyncToast(delSync, 'Tarjeta eliminada permanentemente.');
       }
 
       function moveCardToPosition(cardId, targetColId, targetIndex) {
@@ -16420,7 +16485,7 @@
       function buildServiceWorkerSource() {
         const currentFile = window.location.pathname.split('/').pop() || 'index.html';
         return `/* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v13';
+const CACHE_NAME = 'nexus-pwa-v14';
 const APP_SHELL = [
   './',
   './${currentFile}',
@@ -17532,6 +17597,7 @@ self.addEventListener('fetch', (event) => {
           dom.biSyncCfgOutlookEnabled,
           dom.biSyncCfgOutlookSyncExisting,
           dom.biSyncCfgOutlookCreateOnTag,
+          dom.biSyncCfgOutlookDeleteOnDelete,
           dom.biSyncCfgOneNoteEnabled,
           dom.biSyncCfgOneNoteSyncTitle,
           dom.biSyncCfgOneNoteSyncStatus,
