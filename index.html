@@ -161,11 +161,30 @@
       line-height: 1;
     }
 
+    .brand-name-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     .brand-name {
       font-size: 13.5px;
       font-weight: 800;
       letter-spacing: 0.11em;
       color: #111520;
+      white-space: nowrap;
+    }
+
+    .brand-version {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-muted);
+      background-color: var(--bg-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 1px 5px;
+      line-height: 1.2;
       white-space: nowrap;
     }
 
@@ -5333,7 +5352,10 @@
         <div class="brand" title="NEXUS — Notes · Calendar · Kanban">
           <img id="brandLogoImg" class="brand-logo" src="data:image/png;base64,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" alt="NEXUS" width="36" height="26">
           <div class="brand-text">
-            <span class="brand-name">NEXUS</span>
+            <span class="brand-name-row">
+              <span class="brand-name">NEXUS</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v18)">v2.18</span>
+            </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
         </div>
@@ -7311,7 +7333,8 @@
         hasPendingLocalChanges: false,
         isWriting: false,
         pendingWrite: false,
-        dispatchedOps: new Map() // opId -> { updatedAt, action } de la última escritura/lectura al JSON
+        dispatchedOps: new Map(), // opId -> { updatedAt, action } de la última escritura/lectura al JSON
+        consumedAckKeys: new Set() // ACKs ya reconciliados en esta sesión para no reaplicarlos al reintentar
       };
 
       /* ========================================================================
@@ -9524,6 +9547,56 @@
         dom.envBanner.hidden = false;
       }
 
+      function buildAckKey(ack) {
+        if (!ack || typeof ack !== 'object') return '';
+        const opId = typeof ack.opId === 'string' ? ack.opId.trim() : '';
+        const cardId = typeof ack.cardId === 'string' ? ack.cardId.trim() : '';
+        const target = typeof ack.target === 'string' ? ack.target.trim() : '';
+        const status = ack.status === 'error' ? 'error' : 'synced';
+        const processedAt = typeof ack.processedAt === 'string' ? ack.processedAt.trim() : '';
+        return `${opId}|${cardId}|${target}|${status}|${processedAt}`;
+      }
+
+      function markAcksAsConsumed(ackList) {
+        if (!Array.isArray(ackList)) return;
+        ackList.forEach(item => {
+          let ack = item;
+          if (typeof ack === 'string') {
+            try { ack = JSON.parse(ack); } catch (_) { return; }
+          }
+          const key = buildAckKey(ack);
+          if (key) syncState.consumedAckKeys.add(key);
+        });
+      }
+
+      function retryOutboxOperation(op, now = new Date().toISOString()) {
+        if (!op || typeof op !== 'object') return false;
+        // Nuevo opId para que ningún ACK de error anterior en disco pueda volver a pisar este reintento
+        op.opId = generateId('op');
+        op.status = 'pending';
+        op.lastError = '';
+        op.updatedAt = now;
+        const card = (state && Array.isArray(state.cards) ? state.cards.find(c => c.id === op.cardId) : null) ||
+          (state && Array.isArray(state.archivedCards) ? state.archivedCards.find(c => c.id === op.cardId) : null);
+        if (card) {
+          op.cardTitle = card.title || op.cardTitle;
+          if (op.target === 'onenote') {
+            op.externalId = extractOneNotePageId(card) || op.externalId || '';
+            op.payload = buildOneNotePayload(card, op.action || 'update', op.changedFields || ['force'], { isArchived: Boolean(card.archivedAt) });
+            const s = ensureCardSyncStruct(card);
+            s.onenote.status = 'pending';
+            s.onenote.lastError = '';
+          } else if (op.target === 'outlook') {
+            op.externalId = extractOutlookEventId(card) || op.externalId || '';
+            op.payload = buildOutlookPayload(card);
+            const s = ensureCardSyncStruct(card);
+            s.outlook.status = 'pending';
+            s.outlook.lastError = '';
+          }
+        }
+        return true;
+      }
+
       function snapshotDispatchedOutboxOps() {
         syncState.dispatchedOps.clear();
         const outbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
@@ -9790,6 +9863,7 @@
           state = valid;
           state.syncDeleted = mergeSyncDeletedLists(state.syncDeleted, previousDeleted);
           state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
+          markAcksAsConsumed(state.syncAcks);
           const ackSummary = reconcileRemoteSyncAcks(state, previousOutbox);
           pruneResurrectedCardsInState(state);
           const routedRemote = routeOutlookCardsInState(state);
@@ -9993,6 +10067,12 @@
         const opIdsToRemove = new Set();
 
         rawAcks.forEach(ack => {
+          const ackKey = buildAckKey(ack);
+          if (ackKey && syncState.consumedAckKeys.has(ackKey)) {
+            return;
+          }
+          if (ackKey) syncState.consumedAckKeys.add(ackKey);
+
           const ackOpId = typeof ack.opId === 'string' ? ack.opId.trim() : '';
           const ackCardId = typeof ack.cardId === 'string' ? ack.cardId.trim() : '';
           const ackTarget = ack.target === 'outlook' || ack.target === 'onenote' ? ack.target : '';
@@ -10004,10 +10084,11 @@
           const sectionId = String(ack.sectionId || ack.resultSectionId || '').trim();
           const errMsg = ackStatus === 'error' ? (ack.error || ack.lastError || 'Error en sincronización externa') : '';
 
+          // Para ACKs de error exigimos coincidencia exacta por opId (nunca pisar un reintento o cambio nuevo)
           const localOpIdx = state.syncOutbox.findIndex(op => {
             if (!op) return false;
             if (ackOpId && op.opId === ackOpId) return true;
-            if (ackCardId && ackTarget && op.cardId === ackCardId && op.target === ackTarget) return true;
+            if (ackStatus === 'synced' && ackCardId && ackTarget && op.cardId === ackCardId && op.target === ackTarget) return true;
             return false;
           });
           const localOp = localOpIdx !== -1 ? state.syncOutbox[localOpIdx] : null;
@@ -10018,7 +10099,13 @@
 
           const card = findCard(cardId);
           const dispatched = localOp ? syncState.dispatchedOps.get(localOp.opId) : null;
-          const modifiedAfterDispatch = Boolean(localOp && dispatched && localOp.updatedAt !== dispatched.updatedAt);
+          const exactOpMatch = Boolean(localOp && ackOpId && localOp.opId === ackOpId);
+          const isFreshOrModifiedLocalOp = Boolean(
+            localOp && (
+              (dispatched && localOp.updatedAt !== dispatched.updatedAt) ||
+              (!dispatched && !exactOpMatch)
+            )
+          );
 
           // 2a. Aplicar IDs/enlaces confirmados a la tarjeta local (si sigue en la sesión)
           if (card) {
@@ -10031,8 +10118,8 @@
                 }
                 s.outlook.lastSyncedAt = processedAt;
                 s.outlook.lastError = '';
-                if (!modifiedAfterDispatch) s.outlook.status = 'synced';
-              } else if (!modifiedAfterDispatch) {
+                if (!isFreshOrModifiedLocalOp) s.outlook.status = 'synced';
+              } else if (exactOpMatch && dispatched && !isFreshOrModifiedLocalOp) {
                 s.outlook.status = 'error';
                 s.outlook.lastError = errMsg;
               }
@@ -10054,8 +10141,8 @@
                 s.onenote.pendingCreate = false;
                 s.onenote.lastSyncedAt = processedAt;
                 s.onenote.lastError = '';
-                if (!modifiedAfterDispatch) s.onenote.status = 'synced';
-              } else if (!modifiedAfterDispatch) {
+                if (!isFreshOrModifiedLocalOp) s.onenote.status = 'synced';
+              } else if (exactOpMatch && dispatched && !isFreshOrModifiedLocalOp) {
                 s.onenote.status = 'error';
                 s.onenote.lastError = errMsg;
               }
@@ -10108,7 +10195,7 @@
             }
           }
 
-          // 2b. Reconciliar la cola local sin perder ediciones hechas después del último envío
+          // 2b. Reconciliar la cola local sin perder ediciones ni reintentos hechos después del último envío
           if (localOp) {
             if (ackStatus === 'synced') {
               pushToHistory({
@@ -10121,7 +10208,7 @@
               });
               result.ackedCount++;
 
-              if (!modifiedAfterDispatch) {
+              if (!isFreshOrModifiedLocalOp) {
                 opIdsToRemove.add(localOp.opId);
               } else if (action === 'create' && localOp.action === 'create' && extId && card) {
                 // La tarjeta ya fue creada en destino y además se editó después en esta sesión:
@@ -10141,7 +10228,7 @@
                 localOp.status = 'pending';
                 localOp.lastError = '';
               }
-            } else if (!modifiedAfterDispatch) {
+            } else if (exactOpMatch && dispatched && !isFreshOrModifiedLocalOp) {
               localOp.status = 'error';
               localOp.lastError = errMsg;
               localOp.updatedAt = processedAt;
@@ -10300,6 +10387,7 @@
         syncState.isWriting = false;
         syncState.pendingWrite = false;
         syncState.dispatchedOps.clear();
+        syncState.consumedAckKeys.clear();
         syncState.status = 'local';
         await clearHandleFromIDB();
         updateSyncUI();
@@ -11434,14 +11522,12 @@
             retryBtn.className = 'btn btn-sm';
             retryBtn.textContent = 'Reintentar';
             retryBtn.addEventListener('click', () => {
-              op.status = 'pending';
-              op.lastError = '';
-              op.updatedAt = new Date().toISOString();
+              retryOutboxOperation(op);
               refreshSyncMeta('nexus');
               persistState();
               renderActiveView();
               renderBiSyncModal();
-              showToast('Operación devuelta a estado pendiente.', 'success');
+              showToast('Operación devuelta a estado pendiente. Pulsa «Sincronizar» para enviarla.', 'success');
             });
             actions.appendChild(retryBtn);
           }
@@ -18023,9 +18109,7 @@ self.addEventListener('fetch', (event) => {
             let retried = 0;
             (state.syncOutbox || []).forEach(op => {
               if (op.status === 'error') {
-                op.status = 'pending';
-                op.lastError = '';
-                op.updatedAt = now;
+                retryOutboxOperation(op, now);
                 retried++;
               }
             });
@@ -18034,7 +18118,7 @@ self.addEventListener('fetch', (event) => {
               persistState();
               renderActiveView();
               renderBiSyncModal();
-              showToast(`${retried} operación(es) marcadas para reintentar.`, 'success');
+              showToast(`${retried} operación(es) marcadas para reintentar. Pulsa «Sincronizar ahora».`, 'success');
             }
           });
         }

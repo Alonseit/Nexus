@@ -1075,7 +1075,7 @@ if ($Stop) {
 # ==================== ARRANQUE ====================
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS OneNote Desktop Bridge iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS OneNote Desktop Bridge v2.2 iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
 
