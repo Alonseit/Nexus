@@ -10227,6 +10227,7 @@
           syncState.hasPendingLocalChanges = false;
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          syncState.isWriting = false;
           snapshotDispatchedOutboxOps();
 
           if (ackAbsorb.ackedCount > 0 || ackAbsorb.errorCount > 0 || ackAbsorb.treeUpdated) {
@@ -10275,6 +10276,7 @@
             try { await writable.abort(); } catch (_) {}
           }
           console.error('Error escribiendo en archivo vinculado:', err);
+          syncState.isWriting = false;
           syncState.status = 'error';
           updateSyncUI();
           showToast('Error guardando en OneDrive (tus cambios siguen seguros en local).', 'error');
@@ -10284,6 +10286,8 @@
           if (syncState.pendingWrite && syncState.handle) {
             syncState.pendingWrite = false;
             writeToLinkedFile({ absorbAcks: true, notify });
+          } else {
+            updateSyncUI();
           }
         }
       }
