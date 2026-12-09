@@ -202,7 +202,8 @@ function Parse-SectionNode {
     [System.Xml.XmlElement]$SecNode,
     [string]$NotebookName,
     [string]$GroupPath,
-    [System.Collections.Generic.List[object]]$FlatSections
+    [System.Collections.Generic.List[object]]$FlatSections,
+    [System.Collections.Generic.List[object]]$FlatPages
   )
   $secId = $SecNode.GetAttribute("ID")
   $secName = $SecNode.GetAttribute("name")
@@ -217,12 +218,24 @@ function Parse-SectionNode {
       if ($lvl -lt 1) { $lvl = 1 }
       if ($lvl -gt 3) { $lvl = 3 }
     }
+    $pgId = $child.GetAttribute("ID")
+    $pgTitle = $child.GetAttribute("name")
     $pages.Add([ordered]@{
-      id       = $child.GetAttribute("ID")
-      title    = $child.GetAttribute("name")
+      id       = $pgId
+      title    = $pgTitle
       level    = $lvl
       dateTime = $child.GetAttribute("dateTime")
     })
+    if ($null -ne $FlatPages) {
+      $FlatPages.Add([ordered]@{
+        id           = $pgId
+        title        = $pgTitle
+        sectionId    = $secId
+        sectionName  = $secName
+        notebookName = $NotebookName
+        groupPath    = $GroupPath
+      })
+    }
   }
 
   $FlatSections.Add([ordered]@{
@@ -246,7 +259,8 @@ function Parse-SectionGroupNode {
     [System.Xml.XmlElement]$SgNode,
     [string]$NotebookName,
     [string]$ParentPath,
-    [System.Collections.Generic.List[object]]$FlatSections
+    [System.Collections.Generic.List[object]]$FlatSections,
+    [System.Collections.Generic.List[object]]$FlatPages
   )
   $sgName = $SgNode.GetAttribute("name")
   $currentPath = if ($ParentPath) { "$ParentPath / $sgName" } else { $sgName }
@@ -257,9 +271,9 @@ function Parse-SectionGroupNode {
     if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
     if (Is-RecycleNode $child) { continue }
     if ($child.LocalName -eq "SectionGroup") {
-      $childGroups.Add((Parse-SectionGroupNode -SgNode $child -NotebookName $NotebookName -ParentPath $currentPath -FlatSections $FlatSections))
+      $childGroups.Add((Parse-SectionGroupNode -SgNode $child -NotebookName $NotebookName -ParentPath $currentPath -FlatSections $FlatSections -FlatPages $FlatPages))
     } elseif ($child.LocalName -eq "Section") {
-      $childSections.Add((Parse-SectionNode -SecNode $child -NotebookName $NotebookName -GroupPath $currentPath -FlatSections $FlatSections))
+      $childSections.Add((Parse-SectionNode -SecNode $child -NotebookName $NotebookName -GroupPath $currentPath -FlatSections $FlatSections -FlatPages $FlatPages))
     }
   }
 
@@ -281,6 +295,7 @@ function Export-OneNoteTree {
 
   $notebooks = [System.Collections.Generic.List[object]]::new()
   $flatSections = [System.Collections.Generic.List[object]]::new()
+  $flatPages = [System.Collections.Generic.List[object]]::new()
 
   foreach ($nb in $doc.DocumentElement.ChildNodes) {
     if ($nb.NodeType -ne [System.Xml.XmlNodeType]::Element -or $nb.LocalName -ne "Notebook") { continue }
@@ -293,9 +308,9 @@ function Export-OneNoteTree {
       if ($child.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
       if (Is-RecycleNode $child) { continue }
       if ($child.LocalName -eq "SectionGroup") {
-        $nbGroups.Add((Parse-SectionGroupNode -SgNode $child -NotebookName $nbName -ParentPath "" -FlatSections $flatSections))
+        $nbGroups.Add((Parse-SectionGroupNode -SgNode $child -NotebookName $nbName -ParentPath "" -FlatSections $flatSections -FlatPages $flatPages))
       } elseif ($child.LocalName -eq "Section") {
-        $nbSections.Add((Parse-SectionNode -SecNode $child -NotebookName $nbName -GroupPath "" -FlatSections $flatSections))
+        $nbSections.Add((Parse-SectionNode -SecNode $child -NotebookName $nbName -GroupPath "" -FlatSections $flatSections -FlatPages $flatPages))
       }
     }
 
@@ -315,6 +330,7 @@ function Export-OneNoteTree {
   return @{
     tree     = $treeObj
     sections = $flatSections.ToArray()
+    pages    = $flatPages.ToArray()
   }
 }
 
@@ -574,45 +590,190 @@ function Invoke-OneNoteCreate {
   }
 }
 
-function Resolve-ExistingPageComId {
-  param($OneNote, [object]$Op)
-  $extId = [string](Get-Prop $Op "externalId" "")
-  # Los IDs COM nativos tienen formato "{GUID}{...}"
-  if ($extId -and $extId.StartsWith("{")) {
-    return $extId
+function Parse-OneNoteDesktopUriHints {
+  param([string]$DesktopUri)
+  $res = @{
+    pageGuid    = ""
+    sectionGuid = ""
+    sectionName = ""
+    pageTitle   = ""
   }
-  # Si la tarjeta viene de Graph/Power Automate, buscar por desktopPageGuid en la jerarquia
+  if (-not $DesktopUri) { return $res }
+
+  if ($DesktopUri -match 'page-id=\{?([0-9a-fA-F-]+)\}?') {
+    $res.pageGuid = $Matches[1].ToLowerInvariant()
+  }
+  if ($DesktopUri -match 'section-id=\{?([0-9a-fA-F-]+)\}?') {
+    $res.sectionGuid = $Matches[1].ToLowerInvariant()
+  }
+  if ($DesktopUri -match '([^/\\?#]+)\.one(?:#([^&]+))?') {
+    try { $res.sectionName = [System.Uri]::UnescapeDataString($Matches[1]).Trim() } catch { $res.sectionName = $Matches[1].Trim() }
+    if ($Matches.Count -ge 3 -and $Matches[2]) {
+      try { $res.pageTitle = [System.Uri]::UnescapeDataString($Matches[2]).Trim() } catch { $res.pageTitle = $Matches[2].Trim() }
+    }
+  }
+  return $res
+}
+
+function Test-PageMatchesDesktopGuid {
+  param($OneNote, [string]$CandidateComId, [string]$ExpectedPageGuid)
+  if (-not $CandidateComId -or -not $ExpectedPageGuid) { return $false }
+  $normExpected = $ExpectedPageGuid.Trim('{}').ToLowerInvariant()
+  if (-not $normExpected) { return $false }
+  try {
+    $link = ""
+    $OneNote.GetHyperLinkToObject($CandidateComId, "", [ref]$link)
+    if ($link -and $link -match 'page-id=\{?([0-9a-fA-F-]+)\}?') {
+      return ($Matches[1].ToLowerInvariant() -eq $normExpected)
+    }
+  } catch {}
+  return $false
+}
+
+function Resolve-ExistingPageComId {
+  param($OneNote, [object]$Op, [array]$FlatPages = @())
+  $extId = [string](Get-Prop $Op "externalId" "")
   $payload = Get-Prop $Op "payload" $null
+  $cardIdStr = [string](Get-Prop $Op "cardId" "")
+  $desktopUri = [string](Get-Prop $payload "desktopUri" "")
+  $hints = Parse-OneNoteDesktopUriHints -DesktopUri $desktopUri
+
   $rawGuid = [string](Get-Prop $payload "desktopPageGuid" "")
-  $guid = if ($rawGuid) { $rawGuid.Trim('{}').ToLowerInvariant() } else { "" }
-  $hsPages = Get-OneNoteEnum -EnumName "HierarchyScope" -MemberName "hsPages" -FallbackInt 4
-  $xmlStr = ""
-  $OneNote.GetHierarchy("", $hsPages, [ref]$xmlStr)
-  [xml]$doc = $xmlStr
-  $nsm = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
-  $nsm.AddNamespace("one", $doc.DocumentElement.NamespaceURI)
-  $pages = $doc.SelectNodes("//one:Page", $nsm)
-  if ($guid) {
-    foreach ($pg in $pages) {
-      if (Is-RecycleNode $pg) { continue }
-      $id = $pg.GetAttribute("ID")
-      if ($id -and $id.ToLowerInvariant().Contains($guid)) {
-        return $id
+  $pageGuid = if ($rawGuid) { $rawGuid.Trim('{}').ToLowerInvariant() } else { $hints.pageGuid }
+
+  # 1. Coincidencia exacta en la jerarquia actual de este equipo
+  # (Evita 0x80042014 cuando externalId proviene de otro PC, otra sesion o un enlace onenote:)
+  if ($extId) {
+    foreach ($pg in @($FlatPages)) {
+      if ($pg.id -eq $extId) {
+        return $pg.id
       }
     }
   }
+
+  # 2. Coincidencia por sufijo COM estable ({E...}) o GUID contenido en el ID
+  if ($extId -and $extId -match '\{[^}]+\}\{[^}]+\}(\{[^}]+\})') {
+    $tailToken = $Matches[1].ToLowerInvariant()
+    $tailMatches = @($FlatPages | Where-Object { $_.id -and $_.id.ToLowerInvariant().EndsWith($tailToken) })
+    if ($tailMatches.Count -eq 1) {
+      Write-Log "Pagina re-vinculada por sufijo COM estable -> '$($tailMatches[0].title)'" "INFO"
+      return $tailMatches[0].id
+    }
+  }
+  if ($pageGuid) {
+    $guidMatches = @($FlatPages | Where-Object { $_.id -and $_.id.ToLowerInvariant().Contains($pageGuid) })
+    if ($guidMatches.Count -eq 1) {
+      Write-Log "Pagina re-vinculada por GUID en jerarquia -> '$($guidMatches[0].title)'" "INFO"
+      return $guidMatches[0].id
+    }
+  }
+
+  # 3. Busqueda nativa por marcador de tarjeta NEXUS ("ID: <cardId>") via FindPages
+  if ($cardIdStr) {
+    try {
+      $foundXml = ""
+      $OneNote.FindPages("", $cardIdStr, [ref]$foundXml)
+      if ($foundXml) {
+        [xml]$fDoc = $foundXml
+        $fNsm = New-Object System.Xml.XmlNamespaceManager($fDoc.NameTable)
+        $fNsm.AddNamespace("one", $fDoc.DocumentElement.NamespaceURI)
+        $fPages = @($fDoc.SelectNodes("//one:Page", $fNsm) | Where-Object { -not (Is-RecycleNode $_) })
+        if ($fPages.Count -eq 1) {
+          $resolvedByMarker = $fPages[0].GetAttribute("ID")
+          if ($resolvedByMarker) {
+            Write-Log "Pagina re-vinculada por marcador NEXUS ($cardIdStr) -> '$($fPages[0].GetAttribute('name'))'" "INFO"
+            return $resolvedByMarker
+          }
+        } elseif ($fPages.Count -gt 1 -and $pageGuid) {
+          foreach ($fp in $fPages) {
+            $candId = $fp.GetAttribute("ID")
+            if (Test-PageMatchesDesktopGuid -OneNote $OneNote -CandidateComId $candId -ExpectedPageGuid $pageGuid) {
+              Write-Log "Pagina re-vinculada por marcador + page-id -> '$($fp.GetAttribute('name'))'" "INFO"
+              return $candId
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  # 4. Coincidencia por titulo (+ seccion de payload o .one de desktopUri), validada con page-id cuando exista
+  $candidateTitles = [System.Collections.Generic.List[string]]::new()
+  $pTitle = [string](Get-Prop $payload "title" "")
+  $opTitle = [string](Get-Prop $Op "cardTitle" "")
+  foreach ($t in @($hints.pageTitle, $pTitle, $opTitle)) {
+    if ($t -and $t.Trim() -and -not $candidateTitles.Contains($t.Trim().ToLowerInvariant())) {
+      $candidateTitles.Add($t.Trim().ToLowerInvariant())
+    }
+  }
+
+  $targetSectionName = [string](Get-Prop $payload "sectionName" "")
+  if (-not $targetSectionName -and $hints.sectionName) { $targetSectionName = $hints.sectionName }
+
+  if ($candidateTitles.Count -gt 0) {
+    $titleMatches = @($FlatPages | Where-Object {
+      $_.title -and $candidateTitles.Contains($_.title.Trim().ToLowerInvariant())
+    })
+
+    # 4a. Validar candidatos por titulo contra page-id real via GetHyperLinkToObject (exacto entre PCs)
+    if ($pageGuid -and $titleMatches.Count -gt 0 -and $titleMatches.Count -le 25) {
+      foreach ($cand in $titleMatches) {
+        if (Test-PageMatchesDesktopGuid -OneNote $OneNote -CandidateComId $cand.id -ExpectedPageGuid $pageGuid) {
+          Write-Log "Pagina re-vinculada por page-id exacto -> '$($cand.title)' (seccion '$($cand.sectionName)')" "INFO"
+          return $cand.id
+        }
+      }
+    }
+
+    # 4b. Filtrar por seccion coincidente
+    if ($targetSectionName -and $titleMatches.Count -gt 0) {
+      $secNorm = $targetSectionName.Trim().ToLowerInvariant()
+      $secMatches = @($titleMatches | Where-Object { $_.sectionName -and $_.sectionName.Trim().ToLowerInvariant() -eq $secNorm })
+      if ($secMatches.Count -eq 1) {
+        Write-Log "Pagina re-vinculada por titulo + seccion '$($secMatches[0].sectionName)' -> '$($secMatches[0].title)'" "INFO"
+        return $secMatches[0].id
+      }
+    }
+
+    # 4c. Coincidencia unica por titulo exacto en todos los blocs abiertos
+    if ($titleMatches.Count -eq 1) {
+      Write-Log "Pagina re-vinculada por titulo unico -> '$($titleMatches[0].title)' (seccion '$($titleMatches[0].sectionName)')" "INFO"
+      return $titleMatches[0].id
+    }
+  }
+
+  # 5. Si la pagina fue renombrada pero conocemos su seccion y page-id, buscarla en esa seccion
+  if ($pageGuid -and $targetSectionName) {
+    $secNorm = $targetSectionName.Trim().ToLowerInvariant()
+    $secPages = @($FlatPages | Where-Object { $_.sectionName -and $_.sectionName.Trim().ToLowerInvariant() -eq $secNorm })
+    if ($secPages.Count -gt 0 -and $secPages.Count -le 250) {
+      foreach ($cand in $secPages) {
+        if (Test-PageMatchesDesktopGuid -OneNote $OneNote -CandidateComId $cand.id -ExpectedPageGuid $pageGuid) {
+          Write-Log "Pagina re-vinculada dentro de seccion '$($cand.sectionName)' por page-id -> '$($cand.title)'" "INFO"
+          return $cand.id
+        }
+      }
+    }
+  }
+
   return ""
 }
 
 function Invoke-OneNoteUpdate {
-  param($OneNote, [object]$Op)
-  $comPageId = Resolve-ExistingPageComId -OneNote $OneNote -Op $Op
+  param($OneNote, [object]$Op, [array]$FlatPages = @())
+  $comPageId = Resolve-ExistingPageComId -OneNote $OneNote -Op $Op -FlatPages $FlatPages
   if (-not $comPageId) {
-    throw "No se encontro la pagina en OneNote Desktop (externalId='$(Get-Prop $Op 'externalId' '')')."
+    throw "No se encontro la pagina '$(Get-Prop $Op 'cardTitle' '')' en los blocs abiertos de OneNote Desktop en este equipo (comprueba que el bloc este abierto en OneNote)."
   }
   $payload = Get-Prop $Op "payload" $null
   $updTitle = [bool](Get-Prop $payload "syncTitle" $true)
   Update-PageTitleAndMeta -OneNote $OneNote -PageId $comPageId -Op $Op -UpdateTitle $updTitle
+
+  $desktopUri = ""
+  try { $OneNote.GetHyperLinkToObject($comPageId, "", [ref]$desktopUri) } catch {}
+  $webUrl = ""
+  try { $OneNote.GetWebHyperlinktoObject($comPageId, "", [ref]$webUrl) } catch {}
+
   return [ordered]@{
     opId        = [string](Get-Prop $Op "opId" "")
     cardId      = [string](Get-Prop $Op "cardId" "")
@@ -620,15 +781,17 @@ function Invoke-OneNoteUpdate {
     action      = "update"
     status      = "synced"
     externalId  = $comPageId
+    desktopUri  = $desktopUri
+    webUrl      = $webUrl
     processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
   }
 }
 
 function Invoke-OneNoteDelete {
-  param($OneNote, [object]$Op)
-  $comPageId = Resolve-ExistingPageComId -OneNote $OneNote -Op $Op
+  param($OneNote, [object]$Op, [array]$FlatPages = @())
+  $comPageId = Resolve-ExistingPageComId -OneNote $OneNote -Op $Op -FlatPages $FlatPages
   if (-not $comPageId) {
-    throw "No se encontro la pagina a borrar en OneNote Desktop (externalId='$(Get-Prop $Op 'externalId' '')')."
+    throw "No se encontro la pagina '$(Get-Prop $Op 'cardTitle' '')' a borrar en los blocs abiertos de OneNote Desktop en este equipo."
   }
   # Mover a la Papelera del bloc (deletePermanently = $false)
   $OneNote.DeleteHierarchy($comPageId, [DateTime]::MinValue, $false)
@@ -733,6 +896,7 @@ function Sync-Cycle {
 
   $exported = Export-OneNoteTree -OneNote $OneNote
   $flatSections = @($exported.sections)
+  $flatPages = @($exported.pages)
   $acks = [System.Collections.Generic.List[object]]::new()
   $processedIds = [System.Collections.Generic.HashSet[string]]::new()
   $didProcessOps = $false
@@ -745,8 +909,8 @@ function Sync-Cycle {
       Write-Log "Procesando onenote:$opAction -> '$opTitle'..."
       $ack = switch ($opAction) {
         "create" { Invoke-OneNoteCreate -OneNote $OneNote -Op $op -FlatSections $flatSections }
-        "update" { Invoke-OneNoteUpdate -OneNote $OneNote -Op $op }
-        "delete" { Invoke-OneNoteDelete -OneNote $OneNote -Op $op }
+        "update" { Invoke-OneNoteUpdate -OneNote $OneNote -Op $op -FlatPages $flatPages }
+        "delete" { Invoke-OneNoteDelete -OneNote $OneNote -Op $op -FlatPages $flatPages }
         default  { throw "Accion no soportada: $opAction" }
       }
       $acks.Add($ack)

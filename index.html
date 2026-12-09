@@ -9542,9 +9542,7 @@
 
         const hasActiveHandle = Boolean(syncState.handle);
         const needsPerm = syncState.status === 'needs_permission' && Boolean(syncState.storedHandle);
-        const outbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
-        const pendingOutboxCount = outbox.filter(op => op && op.status === 'pending').length;
-        const hasUnsynced = Boolean(syncState.hasPendingLocalChanges || pendingOutboxCount > 0);
+        const hasUnsynced = Boolean(syncState.hasPendingLocalChanges);
 
         if (dom.syncNowMenuBtn) dom.syncNowMenuBtn.hidden = !hasActiveHandle;
         dom.reloadOneDriveBtn.hidden = !hasActiveHandle;
