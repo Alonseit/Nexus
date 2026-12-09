@@ -795,6 +795,16 @@
       background-color: #2563eb;
     }
 
+    .sync-status-pill.dirty {
+      background-color: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .sync-status-pill.dirty .sync-dot {
+      background-color: #d97706;
+    }
+
     .sync-status-pill.warning {
       background-color: var(--warning-bg);
       border-color: var(--warning-border);
@@ -815,7 +825,79 @@
       background-color: #dc2626;
     }
 
-    /* Banners informativos / conflictos */
+    /* Botón directo de sincronización manual y reconexión rápida en la barra superior */
+    .manual-sync-btn,
+    .quick-reconnect-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: var(--radius-md);
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .manual-sync-btn:hover:not(:disabled) {
+      background-color: var(--bg-muted);
+      color: var(--text-primary);
+    }
+
+    .manual-sync-btn.has-pending {
+      background-color: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+      box-shadow: 0 1px 2px rgba(245, 158, 11, 0.16);
+    }
+
+    .manual-sync-btn.has-pending:hover:not(:disabled) {
+      background-color: #fde68a;
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    .manual-sync-btn.is-syncing {
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+      cursor: wait;
+    }
+
+    .manual-sync-btn.is-syncing .manual-sync-icon {
+      animation: nexusSpin 0.85s linear infinite;
+    }
+
+    .manual-sync-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #d97706;
+      flex-shrink: 0;
+    }
+
+    .quick-reconnect-btn {
+      background-color: var(--warning-bg);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .quick-reconnect-btn:hover:not(:disabled) {
+      background-color: #fde68a;
+      color: #78350f;
+    }
+
+    @keyframes nexusSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Banners informativos */
     .banner {
       display: flex;
       flex-wrap: wrap;
@@ -826,12 +908,6 @@
       font-size: 12px;
       border-bottom: 1px solid var(--border-subtle);
       flex-shrink: 0;
-    }
-
-    .banner-conflict {
-      background-color: var(--warning-bg);
-      border-bottom-color: var(--warning-border);
-      color: #92400e;
     }
 
     .banner-info {
@@ -5423,6 +5499,26 @@
       </div>
 
       <div class="topbar-right">
+        <!-- Botón directo de sincronización manual (sobrescribe el JSON desde esta sesión) -->
+        <button type="button" id="manualSyncBtn" class="manual-sync-btn" hidden title="Sincronizar ahora: sobrescribir el JSON con esta sesión (Ctrl+S)">
+          <span id="manualSyncDot" class="manual-sync-dot" hidden aria-hidden="true"></span>
+          <svg class="manual-sync-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span id="manualSyncBtnText">Sincronizar</span>
+        </button>
+
+        <!-- Botón rápido de reconexión tras reiniciar el navegador -->
+        <button type="button" id="quickReconnectBtn" class="quick-reconnect-btn" hidden title="Reconectar archivo de OneDrive y cargar la última sincronización">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          <span>Cargar OneDrive</span>
+        </button>
+
         <!-- Menú agrupado de Sincronización OneDrive -->
         <div id="syncMenuWrap" class="toolbar-dropdown">
           <button type="button" id="syncStatusPill" class="sync-status-pill" aria-haspopup="true" aria-expanded="false" title="Modo local (sin archivo OneDrive vinculado)">
@@ -5442,6 +5538,15 @@
             </div>
             <div id="syncMenuStatusDetail" class="toolbar-menu-status">Modo local (sin archivo OneDrive vinculado)</div>
             <div class="toolbar-menu-actions">
+              <button type="button" id="syncNowMenuBtn" class="toolbar-menu-item item-accent" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Sincronizar ahora (sobrescribir JSON)</span>
+                <span class="toolbar-menu-item-meta">Ctrl+S</span>
+              </button>
               <button type="button" id="openBiSyncBtn" class="toolbar-menu-item item-accent">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="17 1 21 5 17 9"></polyline>
@@ -5458,7 +5563,7 @@
                   <polyline points="23 4 23 10 17 10"></polyline>
                   <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
                 </svg>
-                <span>Reconectar archivo</span>
+                <span>Reconectar y cargar JSON</span>
               </button>
               <button type="button" id="openOneDriveBtn" class="toolbar-menu-item">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -5619,15 +5724,6 @@
         <input type="file" id="importFileInput" accept=".json,application/json" hidden>
       </div>
     </header>
-
-    <!-- Banner de conflicto de concurrencia -->
-    <div id="conflictBanner" class="banner banner-conflict" hidden>
-      <span><strong>Conflicto detectado:</strong> El archivo JSON en OneDrive fue modificado externamente. Autoguardado en pausa.</span>
-      <div class="banner-actions">
-        <button type="button" id="resolveLoadRemoteBtn" class="btn btn-sm btn-primary">Cargar versión de OneDrive</button>
-        <button type="button" id="resolveOverwriteRemoteBtn" class="btn btn-sm btn-danger">Sobrescribir con versión local</button>
-      </div>
-    </div>
 
     <!-- Banner informativo (entorno sin File System Access API o iframe restringido) -->
     <div id="envBanner" class="banner banner-info" hidden>
@@ -6702,8 +6798,8 @@
             <div class="help-section-body">
               <ul class="help-list">
                 <li><strong>Archivo compartido:</strong> Usa <em>Abrir JSON (OneDrive)</em> o <em>Crear JSON (OneDrive)</em> para vincular <span class="pwa-code-inline">onenote-kanban.json</span> (requiere Chrome, Edge o Brave en escritorio).</li>
-                <li><strong>Autoguardado y recarga silenciosa:</strong> Cada cambio se guarda en local y en OneDrive. Además, al volver a la pestaña o cada 25 segundos, si Power Automate actualizó el JSON y no tienes ediciones pendientes ni un modal abierto, los cambios se cargan solos.</li>
-                <li><strong>Resolución de conflictos:</strong> Si el JSON cambia externamente mientras editas, el autoguardado se pausa y aparece un aviso para elegir entre cargar la versión de OneDrive o sobrescribirla.</li>
+                <li><strong>Sincronización manual (manda la sesión actual):</strong> Al abrir la app se carga la última versión del JSON de OneDrive. Mientras trabajas, tus cambios se guardan en local sin observar ni escribir continuamente en disco. Cuando quieras subir cambios, pulsa el botón <strong>Sincronizar</strong> (o <span class="pwa-code-inline">Ctrl+S</span>): NEXUS absorbe silenciosamente los <span class="pwa-code-inline">syncAcks</span> y el árbol de OneNote para evitar duplicados y <strong>sobrescribe el JSON</strong> desde tu sesión.</li>
+                <li><strong>Aviso al salir sin sincronizar:</strong> Si intentas cerrar la pestaña con cambios locales pendientes de subir al JSON, el navegador te avisará para que puedas pulsar <strong>Sincronizar</strong> antes de salir. También puedes usar <em>OneDrive → Recargar desde OneDrive</em> si quieres traer la versión remota manualmente.</li>
                 <li><strong>Flujos de Power Automate y enrutado automático de Outlook:</strong> Compatible con los flujos de <em>Outlook</em> (eventos nuevos, actualizados o próximos 30 días, prefijo <span class="pwa-code-inline">out_</span>; las categorías de Outlook en <span class="pwa-code-inline">categories</span> o <span class="pwa-code-inline">tags</span> se importan automáticamente como etiquetas y colorean el evento) y de <em>OneNote</em> (importación por sección, prefijo <span class="pwa-code-inline">on_</span>) sin crear duplicados. Además, cualquier tarjeta pendiente que tenga la etiqueta <span class="pwa-code-inline">outlook</span> se mueve automáticamente al bloque <strong>Eventos</strong>, columna <strong>Agenda</strong> (creándolos si aún no existen).</li>
                 <li><strong>Sincronización bidireccional (Outbox en JSON):</strong> Cada modificación que haces en NEXUS sobre tarjetas vinculadas (o nuevas marcadas para Outlook/OneNote) se encola automáticamente en <span class="pwa-code-inline">syncOutbox</span> dentro de <span class="pwa-code-inline">onenote-kanban.json</span> con protección anti-bucle (<span class="pwa-code-inline">syncMeta.lastWriter</span>). Abre <em>OneDrive → Bidireccional (Outlook / OneNote)</em> para ver la cola de cambios, configurar secciones de OneNote y copiar los flujos de Power Automate listos para usar.</li>
                 <li><strong>Copia de seguridad:</strong> Puedes usar <em>Exportar JSON</em> e <em>Importar JSON</em> en cualquier momento.</li>
@@ -6726,7 +6822,7 @@
             <div class="help-section-body">
               <ul class="help-list">
                 <li><strong>Instalar App:</strong> Pulsa <strong>Instalar App</strong> para abrir el asistente de instalación en ventana independiente o descargar <span class="pwa-code-inline">manifest.json</span> y <span class="pwa-code-inline">sw.js</span>.</li>
-                <li><strong>Atajos de teclado:</strong> <span class="help-kbd">N</span> Nueva tarjeta &middot; <span class="help-kbd">?</span> Abrir ayuda &middot; <span class="help-kbd">Esc</span> Cerrar ventana/desplegable activo o cancelar la selección masiva.</li>
+                <li><strong>Atajos de teclado:</strong> <span class="help-kbd">Ctrl+S</span> Sincronizar ahora (sobrescribir JSON) &middot; <span class="help-kbd">N</span> Nueva tarjeta &middot; <span class="help-kbd">?</span> Abrir ayuda &middot; <span class="help-kbd">Esc</span> Cerrar ventana/desplegable activo o cancelar la selección masiva.</li>
               </ul>
             </div>
           </details>
@@ -6806,9 +6902,10 @@
 
           <div class="bisync-toolbar">
             <div class="bisync-toolbar-group">
+              <button type="button" id="biSyncForceSyncBtn" class="btn btn-sm btn-primary" hidden title="Absorber syncAcks pendientes y sobrescribir onenote-kanban.json con esta sesión">Sincronizar ahora</button>
               <button type="button" id="biSyncPushAllBtn" class="btn btn-sm" title="Encolar actualización de todas las tarjetas vinculadas a Outlook o OneNote">Encolar todas las vinculadas</button>
               <button type="button" id="biSyncRetryErrorsBtn" class="btn btn-sm" hidden>Reintentar errores</button>
-              <button type="button" id="biSyncReloadRemoteBtn" class="btn btn-sm" hidden>Comprobar respuestas de OneDrive</button>
+              <button type="button" id="biSyncReloadRemoteBtn" class="btn btn-sm" hidden>Recargar desde OneDrive</button>
             </div>
             <div class="bisync-toolbar-group">
               <button type="button" id="biSyncCopyOutboxBtn" class="btn btn-sm">Copiar JSON outbox</button>
@@ -7019,7 +7116,7 @@
       </div>
 
       <div class="modal-footer">
-        <span id="biSyncFooterHint" class="form-hint">Los cambios en configuración se guardan automáticamente en onenote-kanban.json.</span>
+        <span id="biSyncFooterHint" class="form-hint">Los cambios se guardan localmente; pulsa «Sincronizar» para sobrescribir onenote-kanban.json.</span>
         <button type="button" id="closeBiSyncFooterBtn" class="btn btn-primary">Cerrar</button>
       </div>
     </div>
@@ -7202,7 +7299,7 @@
       let cardDueMode = 'day'; // 'day' | 'week'
       let biSyncActiveTab = 'outbox'; // 'outbox' | 'config' | 'guide'
 
-      // Estado de sincronización con OneDrive
+      // Estado de sincronización con OneDrive (estrategia manual: siempre manda la sesión activa)
       const syncState = {
         supported: typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function',
         handle: null,
@@ -7210,13 +7307,11 @@
         fileName: '',
         lastKnownModified: 0,
         lastSavedTimeStr: '',
-        status: 'local', // 'local' | 'synced' | 'saving' | 'needs_permission' | 'conflict' | 'error'
-        hasConflict: false,
+        status: 'local', // 'local' | 'synced' | 'dirty' | 'saving' | 'needs_permission' | 'error'
         hasPendingLocalChanges: false,
         isWriting: false,
         pendingWrite: false,
-        saveTimer: null,
-        pollTimer: null
+        dispatchedOps: new Map() // opId -> { updatedAt, action } de la última escritura/lectura al JSON
       };
 
       /* ========================================================================
@@ -7298,11 +7393,16 @@
         newCardBtn: document.getElementById('newCardBtn'),
 
         // Sync menu y banners
+        manualSyncBtn: document.getElementById('manualSyncBtn'),
+        manualSyncDot: document.getElementById('manualSyncDot'),
+        manualSyncBtnText: document.getElementById('manualSyncBtnText'),
+        quickReconnectBtn: document.getElementById('quickReconnectBtn'),
         syncMenuWrap: document.getElementById('syncMenuWrap'),
         syncStatusPill: document.getElementById('syncStatusPill'),
         syncStatusText: document.getElementById('syncStatusText'),
         syncOutboxPillBadge: document.getElementById('syncOutboxPillBadge'),
         syncMenuStatusDetail: document.getElementById('syncMenuStatusDetail'),
+        syncNowMenuBtn: document.getElementById('syncNowMenuBtn'),
         openBiSyncBtn: document.getElementById('openBiSyncBtn'),
         biSyncMenuBadge: document.getElementById('biSyncMenuBadge'),
         reconnectSyncBtn: document.getElementById('reconnectSyncBtn'),
@@ -7310,9 +7410,6 @@
         createOneDriveBtn: document.getElementById('createOneDriveBtn'),
         reloadOneDriveBtn: document.getElementById('reloadOneDriveBtn'),
         unlinkOneDriveBtn: document.getElementById('unlinkOneDriveBtn'),
-        conflictBanner: document.getElementById('conflictBanner'),
-        resolveLoadRemoteBtn: document.getElementById('resolveLoadRemoteBtn'),
-        resolveOverwriteRemoteBtn: document.getElementById('resolveOverwriteRemoteBtn'),
         envBanner: document.getElementById('envBanner'),
         envBannerText: document.getElementById('envBannerText'),
         dismissEnvBannerBtn: document.getElementById('dismissEnvBannerBtn'),
@@ -7502,6 +7599,7 @@
         biSyncMetricError: document.getElementById('biSyncMetricError'),
         biSyncMetricSynced: document.getElementById('biSyncMetricSynced'),
         biSyncMetricWriter: document.getElementById('biSyncMetricWriter'),
+        biSyncForceSyncBtn: document.getElementById('biSyncForceSyncBtn'),
         biSyncPushAllBtn: document.getElementById('biSyncPushAllBtn'),
         biSyncRetryErrorsBtn: document.getElementById('biSyncRetryErrorsBtn'),
         biSyncReloadRemoteBtn: document.getElementById('biSyncReloadRemoteBtn'),
@@ -8613,9 +8711,14 @@
       function persistState() {
         refreshSyncMeta('nexus');
         saveLocalState();
+        if (syncState.handle || syncState.storedHandle) {
+          syncState.hasPendingLocalChanges = true;
+          if (syncState.handle && !syncState.isWriting) {
+            syncState.status = 'dirty';
+          }
+        }
         updateArchiveCounter();
-        updateBiSyncIndicators();
-        scheduleAutoSave();
+        updateSyncUI();
       }
 
       function loadViewPrefs() {
@@ -9421,14 +9524,61 @@
         dom.envBanner.hidden = false;
       }
 
+      function snapshotDispatchedOutboxOps() {
+        syncState.dispatchedOps.clear();
+        const outbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
+        outbox.forEach(op => {
+          if (op && op.opId && op.status === 'pending') {
+            syncState.dispatchedOps.set(op.opId, {
+              updatedAt: op.updatedAt || '',
+              action: op.action || ''
+            });
+          }
+        });
+      }
+
       function updateSyncUI() {
         dom.syncStatusPill.className = 'sync-status-pill';
-        dom.conflictBanner.hidden = !syncState.hasConflict;
 
         const hasActiveHandle = Boolean(syncState.handle);
+        const needsPerm = syncState.status === 'needs_permission' && Boolean(syncState.storedHandle);
+        const outbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
+        const pendingOutboxCount = outbox.filter(op => op && op.status === 'pending').length;
+        const hasUnsynced = Boolean(syncState.hasPendingLocalChanges || pendingOutboxCount > 0);
+
+        if (dom.syncNowMenuBtn) dom.syncNowMenuBtn.hidden = !hasActiveHandle;
         dom.reloadOneDriveBtn.hidden = !hasActiveHandle;
         dom.unlinkOneDriveBtn.hidden = !hasActiveHandle && !syncState.storedHandle;
-        dom.reconnectSyncBtn.hidden = !(syncState.status === 'needs_permission' && syncState.storedHandle);
+        dom.reconnectSyncBtn.hidden = !needsPerm;
+        if (dom.quickReconnectBtn) dom.quickReconnectBtn.hidden = !needsPerm;
+        if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !hasActiveHandle;
+        if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !hasActiveHandle;
+
+        if (dom.manualSyncBtn) {
+          dom.manualSyncBtn.hidden = !hasActiveHandle;
+          dom.manualSyncBtn.className = 'manual-sync-btn';
+          if (syncState.isWriting || syncState.status === 'saving') {
+            dom.manualSyncBtn.classList.add('is-syncing');
+            dom.manualSyncBtn.disabled = true;
+            if (dom.manualSyncDot) dom.manualSyncDot.hidden = true;
+            if (dom.manualSyncBtnText) dom.manualSyncBtnText.textContent = 'Sincronizando…';
+            dom.manualSyncBtn.title = `Sobrescribiendo ${syncState.fileName}...`;
+          } else {
+            dom.manualSyncBtn.disabled = false;
+            if (hasUnsynced || syncState.status === 'error') {
+              dom.manualSyncBtn.classList.add('has-pending');
+              if (dom.manualSyncDot) dom.manualSyncDot.hidden = false;
+              if (dom.manualSyncBtnText) {
+                dom.manualSyncBtnText.textContent = syncState.status === 'error' ? 'Reintentar sync' : 'Sincronizar';
+              }
+              dom.manualSyncBtn.title = `Hay cambios pendientes · Pulsa para sobrescribir ${syncState.fileName} con esta sesión (Ctrl+S)`;
+            } else {
+              if (dom.manualSyncDot) dom.manualSyncDot.hidden = true;
+              if (dom.manualSyncBtnText) dom.manualSyncBtnText.textContent = 'Sincronizar';
+              dom.manualSyncBtn.title = `Forzar sincronización: sobrescribir ${syncState.fileName} con esta sesión (Ctrl+S)`;
+            }
+          }
+        }
 
         const setStatusLabels = (shortLabel, detailLabel) => {
           dom.syncStatusText.textContent = shortLabel;
@@ -9442,12 +9592,6 @@
           dom.openOneDriveBtn.disabled = true;
           dom.createOneDriveBtn.disabled = true;
           setStatusLabels('Local', 'Modo local (navegador sin File System Access API)');
-          return;
-        }
-
-        if (syncState.hasConflict) {
-          dom.syncStatusPill.classList.add('warning');
-          setStatusLabels('Conflicto', `Conflicto en ${syncState.fileName} (autoguardado en pausa)`);
           updateBiSyncIndicators();
           return;
         }
@@ -9455,15 +9599,19 @@
         switch (syncState.status) {
           case 'synced':
             dom.syncStatusPill.classList.add('synced');
-            setStatusLabels('OneDrive', `Sincronizado: ${syncState.fileName}${syncState.lastSavedTimeStr ? ` (${syncState.lastSavedTimeStr})` : ''}`);
+            setStatusLabels('OneDrive', `Sincronizado: ${syncState.fileName}${syncState.lastSavedTimeStr ? ` (${syncState.lastSavedTimeStr})` : ''} · Sincronización manual`);
+            break;
+          case 'dirty':
+            dom.syncStatusPill.classList.add('dirty');
+            setStatusLabels('Sin sincronizar', `Cambios locales en ${syncState.fileName} · Pulsa «Sincronizar» (Ctrl+S) para sobrescribir el JSON`);
             break;
           case 'saving':
             dom.syncStatusPill.classList.add('saving');
-            setStatusLabels('Guardando…', `Guardando en ${syncState.fileName}...`);
+            setStatusLabels('Sincronizando…', `Sobrescribiendo ${syncState.fileName} desde esta sesión...`);
             break;
           case 'needs_permission':
             dom.syncStatusPill.classList.add('warning');
-            setStatusLabels('Reconectar', `Permiso pendiente: ${syncState.fileName || 'archivo OneDrive'}`);
+            setStatusLabels('Reconectar', `Permiso pendiente: ${syncState.fileName || 'archivo OneDrive'} · Pulsa «Cargar OneDrive»`);
             break;
           case 'error':
             dom.syncStatusPill.classList.add('error');
@@ -9558,9 +9706,8 @@
           syncState.storedHandle = handle;
           syncState.fileName = handle.name;
           syncState.lastKnownModified = 0;
-          syncState.hasConflict = false;
           await saveHandleToIDB(handle);
-          await writeToLinkedFile(true);
+          await writeToLinkedFile({ absorbAcks: false, notify: false });
           showToast(`Archivo ${handle.name} creado y vinculado.`, 'success');
         } catch (err) {
           if (err.name === 'AbortError') return;
@@ -9643,22 +9790,17 @@
           const previousOutbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
           const previousDeleted = state && Array.isArray(state.syncDeleted) ? state.syncDeleted : [];
           state = valid;
-          const remoteDeletedCount = Array.isArray(state.syncDeleted) ? state.syncDeleted.length : 0;
           state.syncDeleted = mergeSyncDeletedLists(state.syncDeleted, previousDeleted);
           state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
-          const deletedRestored = state.syncDeleted.length > remoteDeletedCount;
           const ackSummary = reconcileRemoteSyncAcks(state, previousOutbox);
-          const prunedRemote = pruneResurrectedCardsInState(state);
+          pruneResurrectedCardsInState(state);
           const routedRemote = routeOutlookCardsInState(state);
           saveLocalState();
+          snapshotDispatchedOutboxOps();
           syncState.lastKnownModified = file.lastModified;
-          syncState.hasConflict = false;
           syncState.hasPendingLocalChanges = false;
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          if (recovered || routedRemote.movedCount > 0 || ackSummary.mutated || prunedRemote.prunedCount > 0 || deletedRestored) {
-            scheduleAutoSave();
-          }
           updateArchiveCounter();
           renderActiveView();
           if (dom.archiveModalBackdrop.classList.contains('open')) {
@@ -9674,26 +9816,26 @@
           updateSyncUI();
           if (recovered) {
             showToast(
-              'Archivo JSON reparado automáticamente (se limpiaron caracteres sobrantes al final de OneDrive).',
+              'Archivo JSON reparado al cargar (pulsa «Sincronizar» cuando quieras limpiar el archivo en OneDrive).',
               'warning'
             );
           } else if (ackSummary.errorCount > 0) {
             showToast(
-              `Power Automate devolvió ${ackSummary.errorCount} error(es) de sincronización. Revisa el Centro Bidireccional.`,
+              `Power Automate/OneNote devolvió ${ackSummary.errorCount} error(es) de sincronización. Revisa el Centro Bidireccional.`,
               'error'
             );
           } else if (ackSummary.ackedCount > 0) {
             showToast(
-              `Sincronización confirmada: ${ackSummary.ackedCount} cambio(s) aplicado(s) en Outlook/OneNote.`,
+              `Última sincronización cargada (${ackSummary.ackedCount} confirmación(es) aplicada(s) de Outlook/OneNote).`,
               'success'
             );
           } else if (routedRemote.movedCount > 0) {
             showToast(
-              `${routedRemote.movedCount} tarjeta(s) de Outlook movidas automáticamente a «Eventos › Agenda».`,
+              `${routedRemote.movedCount} tarjeta(s) de Outlook movidas a «Eventos › Agenda».`,
               'success'
             );
           } else if (notify) {
-            showToast(`Sincronizado desde ${syncState.fileName}.`, 'success');
+            showToast(`Última versión cargada desde ${syncState.fileName}.`, 'success');
           }
           return true;
         } catch (err) {
@@ -9706,71 +9848,372 @@
         }
       }
 
-      function isAnyEditingModalOpen() {
-        return dom.cardModalBackdrop.classList.contains('open') ||
-          dom.columnModalBackdrop.classList.contains('open') ||
-          dom.columnGroupModalBackdrop.classList.contains('open') ||
-          dom.bulkEditModalBackdrop.classList.contains('open') ||
-          dom.tagManagerModalBackdrop.classList.contains('open') ||
-          (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open') && biSyncActiveTab === 'config');
+      async function confirmAndReloadFromLinkedFile() {
+        if (!syncState.handle) return false;
+        if (syncState.hasPendingLocalChanges) {
+          const ok = window.confirm(
+            `Tienes cambios locales sin sincronizar en esta sesión.\n\n¿Seguro que quieres recargar desde ${syncState.fileName} y descartar los cambios locales?`
+          );
+          if (!ok) return false;
+        }
+        return readFromLinkedFile(true);
       }
 
-      async function checkRemoteConflict({ allowAutoReload = false, ignoreWritingLock = false } = {}) {
-        if (!syncState.handle || !syncState.lastKnownModified) return false;
-        if (syncState.isWriting && !ignoreWritingLock) return false;
-        try {
-          const file = await syncState.handle.getFile();
-          if (file.lastModified > syncState.lastKnownModified) {
-            const canAutoReload =
-              allowAutoReload &&
-              !syncState.hasPendingLocalChanges &&
-              !syncState.isWriting &&
-              syncState.status !== 'saving' &&
-              !isAnyEditingModalOpen();
+      function mergeRemoteOneNoteTreeIfNewer(remoteObj) {
+        const remoteOnCfg = remoteObj && remoteObj.syncConfig && remoteObj.syncConfig.onenote;
+        if (!remoteOnCfg || !remoteOnCfg.tree) return false;
+        const remoteTree = normalizeOneNoteTree(remoteOnCfg.tree);
+        if (!remoteTree || remoteTree.notebooks.length === 0) return false;
 
-            if (canAutoReload) {
-              const ok = await readFromLinkedFile(false);
-              if (ok) {
-                showToast('Actualizado automáticamente desde OneDrive.', 'success');
-              }
-              return false;
-            }
+        const cfg = getSyncConfig();
+        const localTree = cfg.onenote && cfg.onenote.tree ? cfg.onenote.tree : null;
+        const localCount = localTree && Array.isArray(localTree.notebooks) ? localTree.notebooks.length : 0;
+        const localTs = localTree && localTree.updatedAt ? Date.parse(localTree.updatedAt) : 0;
+        const remoteTs = remoteTree.updatedAt ? Date.parse(remoteTree.updatedAt) : 0;
 
-            syncState.hasConflict = true;
-            updateSyncUI();
-            return true;
+        if (localCount === 0 || (remoteTs && (!localTs || remoteTs > localTs))) {
+          cfg.onenote.tree = remoteTree;
+          const flatFromTree = flattenSectionsFromOneNoteTree(remoteTree);
+          if (flatFromTree.length > 0) {
+            const existingSections = Array.isArray(cfg.onenote.sections) ? cfg.onenote.sections : [];
+            const treeIds = new Set(flatFromTree.map(s => s.id));
+            const customExtras = existingSections.filter(s => s && s.id && !treeIds.has(s.id) && !s.groupPath);
+            cfg.onenote.sections = [...flatFromTree, ...customExtras];
           }
-        } catch (err) {
-          console.warn('Error comprobando conflicto remoto:', err);
+          return true;
         }
         return false;
       }
 
-      async function writeToLinkedFile(force = false) {
-        if (!syncState.handle) return;
-        if (syncState.hasConflict && !force) return;
+      async function absorbRemoteOneNoteTreeOnly() {
+        if (!syncState.handle || !state) return false;
+        try {
+          const file = await syncState.handle.getFile();
+          const text = await file.text();
+          const cleanText = text.replace(/^\uFEFF/, '');
+          if (!cleanText.trim()) return false;
+          const { parsed } = parseJsonWithTrailingRecovery(cleanText);
+          if (!parsed || typeof parsed !== 'object') return false;
+          const updated = mergeRemoteOneNoteTreeIfNewer(parsed);
+          if (updated) {
+            saveLocalState();
+            if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
+              renderBiSyncModal();
+            }
+            if (dom.cardModalBackdrop && dom.cardModalBackdrop.classList.contains('open') && dom.cardOneNoteSectionRow && !dom.cardOneNoteSectionRow.hidden) {
+              renderCardOneNoteTreePicker();
+              renderCardOneNotePositionPicker();
+            }
+          }
+          return updated;
+        } catch (err) {
+          console.warn('Error absorbiendo árbol de OneNote:', err);
+          return false;
+        }
+      }
+
+      // Absorción silenciosa antes de sobrescribir el JSON:
+      // Lee solo syncAcks (y el árbol de OneNote) para vincular IDs ya creados y evitar duplicados,
+      // manteniendo siempre intactos las tarjetas, columnas, fechas, etiquetas y borrados de la sesión actual.
+      async function absorbRemoteSyncAcksBeforeWrite() {
+        const result = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false };
+        if (!syncState.handle || !state) return result;
+
+        let remote = null;
+        try {
+          const file = await syncState.handle.getFile();
+          const text = await file.text();
+          const cleanText = text.replace(/^\uFEFF/, '');
+          if (!cleanText.trim()) return result;
+          const { parsed } = parseJsonWithTrailingRecovery(cleanText);
+          if (!parsed || typeof parsed !== 'object') return result;
+          remote = parsed;
+        } catch (err) {
+          console.warn('No se pudieron pre-leer syncAcks remotos antes de sobrescribir (se continúa con la sesión local):', err);
+          return result;
+        }
+
+        // 1. Conservar árbol de OneNote más reciente del puente COM
+        result.treeUpdated = mergeRemoteOneNoteTreeIfNewer(remote);
+
+        // 2. Recopilar ACKs remotos (syncAcks + items de syncOutbox marcados como synced/error)
+        const rawAcks = [];
+        if (Array.isArray(remote.syncAcks)) {
+          remote.syncAcks.forEach(item => {
+            let ack = item;
+            if (typeof ack === 'string') {
+              try { ack = JSON.parse(ack); } catch (_) { return; }
+            }
+            if (ack && typeof ack === 'object') rawAcks.push(ack);
+          });
+        }
+        if (Array.isArray(remote.syncOutbox)) {
+          remote.syncOutbox.forEach(op => {
+            if (!op || typeof op !== 'object') return;
+            if (op.status === 'synced' || op.status === 'error') {
+              const alreadyHas = rawAcks.some(a => a && a.opId && op.opId && a.opId === op.opId);
+              if (!alreadyHas) {
+                rawAcks.push({
+                  opId: op.opId,
+                  cardId: op.cardId,
+                  target: op.target,
+                  action: op.action,
+                  status: op.status,
+                  externalId: op.resultExternalId || op.externalId || '',
+                  desktopUri: op.resultDesktopUri || '',
+                  webUrl: op.resultWebUrl || '',
+                  sectionId: op.resultSectionId || '',
+                  error: op.lastError || '',
+                  processedAt: op.processedAt || op.updatedAt || new Date().toISOString()
+                });
+              }
+            }
+          });
+        }
+
+        if (rawAcks.length === 0) return result;
+
+        if (!Array.isArray(state.syncOutbox)) state.syncOutbox = [];
+        if (!Array.isArray(state.syncHistory)) state.syncHistory = [];
+        if (!Array.isArray(state.syncDeleted)) state.syncDeleted = [];
+
+        const now = new Date().toISOString();
+        const findCard = (cardId) =>
+          state.cards.find(c => c.id === cardId) ||
+          state.archivedCards.find(c => c.id === cardId) ||
+          null;
+
+        const pushToHistory = (entry) => {
+          const normalized = normalizeSyncOutboxItem(entry);
+          if (!normalized) return;
+          if (normalized.opId) {
+            state.syncHistory = state.syncHistory.filter(h => h && h.opId !== normalized.opId);
+          }
+          state.syncHistory.unshift(normalized);
+        };
+
+        const opIdsToRemove = new Set();
+
+        rawAcks.forEach(ack => {
+          const ackOpId = typeof ack.opId === 'string' ? ack.opId.trim() : '';
+          const ackCardId = typeof ack.cardId === 'string' ? ack.cardId.trim() : '';
+          const ackTarget = ack.target === 'outlook' || ack.target === 'onenote' ? ack.target : '';
+          const ackStatus = ack.status === 'error' ? 'error' : 'synced';
+          const processedAt = ack.processedAt || now;
+          const extId = String(ack.externalId || ack.resultExternalId || '').trim();
+          const desktopUri = String(ack.desktopUri || ack.resultDesktopUri || '').trim();
+          const webUrl = String(ack.webUrl || ack.resultWebUrl || '').trim();
+          const sectionId = String(ack.sectionId || ack.resultSectionId || '').trim();
+          const errMsg = ackStatus === 'error' ? (ack.error || ack.lastError || 'Error en sincronización externa') : '';
+
+          const localOpIdx = state.syncOutbox.findIndex(op => {
+            if (!op) return false;
+            if (ackOpId && op.opId === ackOpId) return true;
+            if (ackCardId && ackTarget && op.cardId === ackCardId && op.target === ackTarget) return true;
+            return false;
+          });
+          const localOp = localOpIdx !== -1 ? state.syncOutbox[localOpIdx] : null;
+          const target = ackTarget || (localOp ? localOp.target : '');
+          const cardId = ackCardId || (localOp ? localOp.cardId : '');
+          const action = ack.action || (localOp ? localOp.action : 'update');
+          if (!target || !cardId) return;
+
+          const card = findCard(cardId);
+          const dispatched = localOp ? syncState.dispatchedOps.get(localOp.opId) : null;
+          const modifiedAfterDispatch = Boolean(localOp && dispatched && localOp.updatedAt !== dispatched.updatedAt);
+
+          // 2a. Aplicar IDs/enlaces confirmados a la tarjeta local (si sigue en la sesión)
+          if (card) {
+            const s = ensureCardSyncStruct(card);
+            if (target === 'outlook') {
+              if (ackStatus === 'synced') {
+                if (extId) {
+                  s.outlook.eventId = extId;
+                  card.outlookEventId = extId;
+                }
+                s.outlook.lastSyncedAt = processedAt;
+                s.outlook.lastError = '';
+                if (!modifiedAfterDispatch) s.outlook.status = 'synced';
+              } else if (!modifiedAfterDispatch) {
+                s.outlook.status = 'error';
+                s.outlook.lastError = errMsg;
+              }
+            } else if (target === 'onenote') {
+              if (ackStatus === 'synced') {
+                if (extId) {
+                  s.onenote.pageId = extId;
+                  card.onenote = { ...(card.onenote || {}), pageId: extId };
+                }
+                if (desktopUri) {
+                  card.onenote = { ...(card.onenote || {}), desktopUri };
+                }
+                if (webUrl) {
+                  card.onenote = { ...(card.onenote || {}), webUrl };
+                }
+                if (sectionId) {
+                  s.onenote.sectionId = sectionId;
+                }
+                s.onenote.pendingCreate = false;
+                s.onenote.lastSyncedAt = processedAt;
+                s.onenote.lastError = '';
+                if (!modifiedAfterDispatch) s.onenote.status = 'synced';
+              } else if (!modifiedAfterDispatch) {
+                s.onenote.status = 'error';
+                s.onenote.lastError = errMsg;
+              }
+            }
+          } else if (ackStatus === 'synced' && action === 'create' && extId) {
+            // La tarjeta se borró localmente después de haberse creado en destino:
+            // registrar o enriquecer tombstone y encolar delete si la opción está activa
+            let tomb = state.syncDeleted.find(d => d && d.cardId === cardId);
+            if (tomb) {
+              if (target === 'outlook') tomb.outlookEventId = extId;
+              if (target === 'onenote') tomb.onenotePageId = extId;
+              if (desktopUri) tomb.desktopPageGuid = extractDesktopPageGuid(desktopUri).toLowerCase() || tomb.desktopPageGuid;
+              if (webUrl) tomb.webUrl = webUrl;
+            } else {
+              tomb = normalizeSyncDeletedEntry({
+                cardId,
+                outlookEventId: target === 'outlook' ? extId : '',
+                onenotePageId: target === 'onenote' ? extId : '',
+                desktopPageGuid: desktopUri ? extractDesktopPageGuid(desktopUri).toLowerCase() : '',
+                webUrl,
+                title: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || '',
+                deletedAt: now
+              });
+              if (tomb) {
+                state.syncDeleted = mergeSyncDeletedLists([tomb], state.syncDeleted);
+              }
+            }
+            state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
+            const cfg = getSyncConfig();
+            const shouldDelete =
+              cfg.enabled &&
+              ((target === 'outlook' && cfg.outlook.enabled && cfg.outlook.deleteOnCardDelete) ||
+               (target === 'onenote' && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete));
+            if (shouldDelete && !state.syncOutbox.some(op => op && op.cardId === cardId && op.target === target && op.action === 'delete')) {
+              state.syncOutbox.push({
+                opId: generateId('op'),
+                target,
+                action: 'delete',
+                status: 'pending',
+                cardId,
+                cardTitle: (tomb && tomb.title) || ack.cardTitle || cardId,
+                externalId: extId,
+                changedFields: ['delete'],
+                createdAt: now,
+                updatedAt: now,
+                attempts: 0,
+                lastError: '',
+                payload: target === 'onenote' ? { title: (tomb && tomb.title) || cardId } : {}
+              });
+            }
+          }
+
+          // 2b. Reconciliar la cola local sin perder ediciones hechas después del último envío
+          if (localOp) {
+            if (ackStatus === 'synced') {
+              pushToHistory({
+                ...localOp,
+                action,
+                status: 'synced',
+                externalId: extId || localOp.externalId || '',
+                updatedAt: processedAt,
+                lastError: ''
+              });
+              result.ackedCount++;
+
+              if (!modifiedAfterDispatch) {
+                opIdsToRemove.add(localOp.opId);
+              } else if (action === 'create' && localOp.action === 'create' && extId && card) {
+                // La tarjeta ya fue creada en destino y además se editó después en esta sesión:
+                // convertir a 'update' con el ID real para no duplicar ni perder la edición.
+                localOp.opId = generateId('op');
+                localOp.action = 'update';
+                localOp.externalId = extId;
+                localOp.status = 'pending';
+                localOp.lastError = '';
+                localOp.payload = target === 'onenote'
+                  ? buildOneNotePayload(card, 'update', localOp.changedFields || ['title'], { isArchived: Boolean(card.archivedAt) })
+                  : buildOutlookPayload(card);
+                result.upgradedToUpdate++;
+              } else if (extId) {
+                localOp.opId = generateId('op');
+                localOp.externalId = extId;
+                localOp.status = 'pending';
+                localOp.lastError = '';
+              }
+            } else if (!modifiedAfterDispatch) {
+              localOp.status = 'error';
+              localOp.lastError = errMsg;
+              localOp.updatedAt = processedAt;
+              result.errorCount++;
+            }
+          } else if (ackStatus === 'synced') {
+            pushToHistory({
+              opId: ackOpId || generateId('op'),
+              target,
+              action,
+              status: 'synced',
+              cardId,
+              cardTitle: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || (card && card.title) || cardId,
+              externalId: extId,
+              changedFields: Array.isArray(ack.changedFields) && ack.changedFields.length > 0 ? ack.changedFields : [action],
+              createdAt: processedAt,
+              updatedAt: processedAt,
+              attempts: 1,
+              lastError: '',
+              payload: {
+                ...(desktopUri ? { desktopUri } : {}),
+                ...(webUrl ? { webUrl } : {}),
+                ...(sectionId ? { sectionId } : {})
+              }
+            });
+            result.ackedCount++;
+          }
+        });
+
+        if (opIdsToRemove.size > 0) {
+          state.syncOutbox = state.syncOutbox.filter(op => op && !opIdsToRemove.has(op.opId));
+        }
+        state.syncAcks = [];
+        state.syncHistory = state.syncHistory.slice(0, 50);
+        refreshSyncMeta('nexus');
+        return result;
+      }
+
+      async function writeToLinkedFile({ absorbAcks = true, notify = true } = {}) {
+        if (!syncState.handle) {
+          if (notify) {
+            if (syncState.status === 'needs_permission' && syncState.storedHandle) {
+              showToast('Pulsa primero «Cargar OneDrive» para reconectar el archivo.', 'warning');
+            } else {
+              showToast('Vincula primero un archivo onenote-kanban.json desde el menú OneDrive.', 'warning');
+            }
+          }
+          return false;
+        }
 
         if (syncState.isWriting) {
           syncState.pendingWrite = true;
-          return;
+          return false;
         }
 
         syncState.isWriting = true;
         let writable = null;
+        let ackAbsorb = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false };
 
         try {
-          if (!force) {
-            const conflict = await checkRemoteConflict({ allowAutoReload: false, ignoreWritingLock: true });
-            if (conflict) {
-              showToast('Conflicto detectado en OneDrive. Elige cómo resolverlo.', 'warning');
-              return;
-            }
-          }
-
           syncState.status = 'saving';
           updateSyncUI();
 
+          if (absorbAcks) {
+            ackAbsorb = await absorbRemoteSyncAcksBeforeWrite();
+          }
+
           refreshSyncMeta('nexus');
+          saveLocalState();
+
           writable = await syncState.handle.createWritable({ keepExistingData: false });
           if (typeof writable.truncate === 'function') {
             await writable.truncate(0);
@@ -9781,11 +10224,52 @@
 
           const updatedFile = await syncState.handle.getFile();
           syncState.lastKnownModified = updatedFile.lastModified;
-          syncState.hasConflict = false;
           syncState.hasPendingLocalChanges = false;
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          snapshotDispatchedOutboxOps();
+
+          if (ackAbsorb.ackedCount > 0 || ackAbsorb.errorCount > 0 || ackAbsorb.treeUpdated) {
+            renderActiveView();
+            if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
+              renderBiSyncModal();
+            }
+            if (dom.cardModalBackdrop && dom.cardModalBackdrop.classList.contains('open') && dom.cardOneNoteSectionRow && !dom.cardOneNoteSectionRow.hidden) {
+              renderCardOneNoteTreePicker();
+              renderCardOneNotePositionPicker();
+            }
+          } else if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
+            renderBiSyncModal();
+          }
           updateSyncUI();
+
+          if (notify) {
+            const counts = countPendingOutbox(state.syncOutbox);
+            if (ackAbsorb.errorCount > 0) {
+              showToast(
+                `JSON sobrescrito en OneDrive, pero hubo ${ackAbsorb.errorCount} error(es) previo(s) en Outlook/OneNote. Revisa el Centro Bidireccional.`,
+                'warning'
+              );
+            } else if (ackAbsorb.ackedCount > 0 && counts.pendingCount > 0) {
+              showToast(
+                `Sincronizado: ${ackAbsorb.ackedCount} confirmación(es) absorbida(s) y ${counts.pendingCount} cambio(s) enviado(s) al JSON.`,
+                'success'
+              );
+            } else if (ackAbsorb.ackedCount > 0) {
+              showToast(
+                `Sincronizado con OneDrive (${ackAbsorb.ackedCount} confirmación(es) de Outlook/OneNote absorbida(s)).`,
+                'success'
+              );
+            } else if (counts.pendingCount > 0) {
+              showToast(
+                `Sincronizado con OneDrive (${counts.pendingCount} operación(es) enviadas a Outlook/OneNote).`,
+                'success'
+              );
+            } else {
+              showToast(`Sincronizado: ${syncState.fileName} sobrescrito con esta sesión.`, 'success');
+            }
+          }
+          return true;
         } catch (err) {
           if (writable) {
             try { await writable.abort(); } catch (_) {}
@@ -9793,36 +10277,27 @@
           console.error('Error escribiendo en archivo vinculado:', err);
           syncState.status = 'error';
           updateSyncUI();
-          showToast('Error guardando en OneDrive (respaldado localmente).', 'error');
+          showToast('Error guardando en OneDrive (tus cambios siguen seguros en local).', 'error');
+          return false;
         } finally {
           syncState.isWriting = false;
-          if (syncState.pendingWrite && syncState.handle && !syncState.hasConflict) {
+          if (syncState.pendingWrite && syncState.handle) {
             syncState.pendingWrite = false;
-            writeToLinkedFile(false);
+            writeToLinkedFile({ absorbAcks: true, notify });
           }
         }
       }
 
-      function scheduleAutoSave() {
-        if (!syncState.handle || syncState.hasConflict) return;
-        syncState.hasPendingLocalChanges = true;
-        if (syncState.saveTimer) clearTimeout(syncState.saveTimer);
-        syncState.saveTimer = setTimeout(() => {
-          writeToLinkedFile(false);
-        }, 350);
-      }
-
       async function unlinkOneDriveFile() {
-        if (syncState.saveTimer) clearTimeout(syncState.saveTimer);
         syncState.handle = null;
         syncState.storedHandle = null;
         syncState.fileName = '';
         syncState.lastKnownModified = 0;
         syncState.lastSavedTimeStr = '';
-        syncState.hasConflict = false;
         syncState.hasPendingLocalChanges = false;
         syncState.isWriting = false;
         syncState.pendingWrite = false;
+        syncState.dispatchedOps.clear();
         syncState.status = 'local';
         await clearHandleFromIDB();
         updateSyncUI();
@@ -10818,7 +11293,7 @@
           '   - `syncMeta.pendingOneNoteCount = <m>` (solo cambios de OneNote)',
           '2. **Power Automate Cloud** solo actúa si `lastWriter == "nexus"` y `pendingOutlookCount > 0`. Procesa únicamente `target == "outlook"`, conserva intactas las operaciones de OneNote (`Resto_Outbox`) y guarda `lastWriter = "power_automate"`, `pendingOutlookCount = 0`.',
           '3. **Puente local Windows (`nexus-onenote-bridge.ps1`)** procesa únicamente `target == "onenote"` y deja intactas las operaciones de Outlook.',
-          '4. NEXUS recarga el JSON automáticamente, procesa `syncAcks`, vincula los nuevos IDs/enlaces y marca las tarjetas como sincronizadas.',
+          '4. Al abrir NEXUS se carga la última sincronización y, al pulsar **Sincronizar** (o `Ctrl+S`), NEXUS absorbe silenciosamente los `syncAcks` y sobrescribe el JSON desde tu sesión activa.',
           '',
           '## Paso 1 — Disparador y condición anti-bucle (Outlook)',
           '```text',
@@ -11077,6 +11552,7 @@
         if (dom.biSyncMetricSynced) dom.biSyncMetricSynced.textContent = String(history.length);
         if (dom.biSyncMetricWriter) dom.biSyncMetricWriter.textContent = (state.syncMeta && state.syncMeta.lastWriter) || 'nexus';
 
+        if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !syncState.handle;
         if (dom.biSyncRetryErrorsBtn) dom.biSyncRetryErrorsBtn.hidden = errors.length === 0;
         if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !syncState.handle;
         if (dom.biSyncClearDeletedBtn) {
@@ -11238,7 +11714,7 @@
 
       let oneNoteTreeRefreshTimer = null;
 
-      function requestOneNoteTreeRefresh() {
+      async function requestOneNoteTreeRefresh() {
         const cfg = getSyncConfig();
         cfg.onenote.treeRefreshRequestedAt = new Date().toISOString();
         refreshSyncMeta('nexus');
@@ -11249,21 +11725,17 @@
           return;
         }
 
-        showToast('Solicitud de refresco enviada al puente de OneNote Desktop. Comprobando en unos segundos…', 'success');
+        const written = await writeToLinkedFile({ absorbAcks: true, notify: false });
+        if (!written) return;
+
+        showToast('Solicitud de refresco enviada al puente de OneNote Desktop. Comprobando árbol en unos segundos…', 'success');
         if (oneNoteTreeRefreshTimer) clearTimeout(oneNoteTreeRefreshTimer);
         oneNoteTreeRefreshTimer = setTimeout(async () => {
           oneNoteTreeRefreshTimer = null;
           if (!syncState.handle) return;
-          try {
-            const file = await syncState.handle.getFile();
-            if (!syncState.lastKnownModified || file.lastModified > syncState.lastKnownModified) {
-              const ok = await readFromLinkedFile(false);
-              if (ok) {
-                showToast('Árbol de secciones y notas de OneNote actualizado.', 'success');
-              }
-            }
-          } catch (err) {
-            console.warn('Error comprobando actualización del árbol de OneNote:', err);
+          const updated = await absorbRemoteOneNoteTreeOnly();
+          if (updated) {
+            showToast('Árbol de secciones y notas de OneNote actualizado.', 'success');
           }
         }, 4500);
       }
@@ -17037,7 +17509,25 @@ self.addEventListener('fetch', (event) => {
           openCardModal(null);
         });
 
-        // Acciones OneDrive Sync
+        // Acciones OneDrive Sync (estrategia manual)
+        if (dom.manualSyncBtn) {
+          dom.manualSyncBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            writeToLinkedFile({ absorbAcks: true, notify: true });
+          });
+        }
+        if (dom.quickReconnectBtn) {
+          dom.quickReconnectBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            reconnectStoredHandle();
+          });
+        }
+        if (dom.syncNowMenuBtn) {
+          dom.syncNowMenuBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            writeToLinkedFile({ absorbAcks: true, notify: true });
+          });
+        }
         dom.reconnectSyncBtn.addEventListener('click', () => {
           closeAllFilterDropdowns();
           reconnectStoredHandle();
@@ -17052,36 +17542,23 @@ self.addEventListener('fetch', (event) => {
         });
         dom.reloadOneDriveBtn.addEventListener('click', () => {
           closeAllFilterDropdowns();
-          readFromLinkedFile(true);
+          confirmAndReloadFromLinkedFile();
         });
         dom.unlinkOneDriveBtn.addEventListener('click', () => {
           closeAllFilterDropdowns();
           unlinkOneDriveFile();
         });
-        dom.resolveLoadRemoteBtn.addEventListener('click', () => readFromLinkedFile(true));
-        dom.resolveOverwriteRemoteBtn.addEventListener('click', () => writeToLinkedFile(true));
         dom.dismissEnvBannerBtn.addEventListener('click', () => {
           dom.envBanner.hidden = true;
         });
 
-        // Comprobar cambios remotos al recuperar foco, volver a la pestaña o cada 25 s
-        window.addEventListener('focus', () => {
-          if (syncState.handle && !syncState.hasConflict) {
-            checkRemoteConflict({ allowAutoReload: true });
+        // Aviso anti-olvido al salir si hay cambios locales sin sincronizar al JSON de OneDrive
+        window.addEventListener('beforeunload', (e) => {
+          if (syncState.handle && (syncState.hasPendingLocalChanges || syncState.isWriting)) {
+            e.preventDefault();
+            e.returnValue = '';
           }
         });
-
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && syncState.handle && !syncState.hasConflict) {
-            checkRemoteConflict({ allowAutoReload: true });
-          }
-        });
-
-        syncState.pollTimer = setInterval(() => {
-          if (!document.hidden && syncState.handle && !syncState.hasConflict) {
-            checkRemoteConflict({ allowAutoReload: true });
-          }
-        }, 25000);
 
         // Modal tarjeta
         dom.closeCardModalBtn.addEventListener('click', closeCardModal);
@@ -17532,6 +18009,9 @@ self.addEventListener('fetch', (event) => {
           btn.addEventListener('click', () => switchBiSyncTab(btn.dataset.bisyncTab));
         });
 
+        if (dom.biSyncForceSyncBtn) {
+          dom.biSyncForceSyncBtn.addEventListener('click', () => writeToLinkedFile({ absorbAcks: true, notify: true }));
+        }
         if (dom.biSyncPushAllBtn) {
           dom.biSyncPushAllBtn.addEventListener('click', enqueueAllLinkedCards);
         }
@@ -17557,7 +18037,7 @@ self.addEventListener('fetch', (event) => {
           });
         }
         if (dom.biSyncReloadRemoteBtn) {
-          dom.biSyncReloadRemoteBtn.addEventListener('click', () => readFromLinkedFile(true));
+          dom.biSyncReloadRemoteBtn.addEventListener('click', () => confirmAndReloadFromLinkedFile());
         }
         if (dom.biSyncCopyOutboxBtn) {
           dom.biSyncCopyOutboxBtn.addEventListener('click', () => {
@@ -17685,6 +18165,12 @@ self.addEventListener('fetch', (event) => {
 
         // Atajos de teclado
         document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            writeToLinkedFile({ absorbAcks: true, notify: true });
+            return;
+          }
+
           const anyModalOpen =
             dom.cardModalBackdrop.classList.contains('open') ||
             dom.columnModalBackdrop.classList.contains('open') ||

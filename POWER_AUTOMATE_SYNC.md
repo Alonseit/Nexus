@@ -10,15 +10,18 @@ Esta guía documenta la arquitectura recomendada de **cola de salida (`syncOutbo
 ## 1. Cómo funciona (arquitectura dual sin bucles ni conflictos)
 
 ```text
-[NEXUS en el navegador]
-  1. Editas, creas, mueves, reprogramas, completas, archivas o borras una tarjeta.
-  2. NEXUS encola la operación deduplicada en `syncOutbox` dentro de `onenote-kanban.json`
-     y actualiza `syncMeta` con contadores separados por destino:
+[NEXUS en el navegador — Sincronización manual]
+  1. Editas, creas, mueves, reprogramas, completas, archivas o borras tarjetas
+     (los cambios se guardan en local sin escribir continuamente en OneDrive).
+  2. NEXUS encola cada operación deduplicada en `syncOutbox` y actualiza `syncMeta`
+     con contadores separados por destino:
        - syncMeta.lastWriter = "nexus"
        - syncMeta.pendingOutlookCount = <N>   (solo Outlook)
        - syncMeta.pendingOneNoteCount = <M>   (solo OneNote)
        - syncMeta.pendingCount = <N + M>
-  3. OneDrive sincroniza el archivo JSON.
+  3. Al pulsar «Sincronizar» (o Ctrl+S), NEXUS absorbe silenciosamente los `syncAcks`
+     y el árbol de OneNote del JSON remoto y sobrescribe `onenote-kanban.json`
+     desde la sesión actual. OneDrive sube el archivo.
             │
             ├──────────────────────────────┐
             ▼                              ▼
@@ -38,9 +41,11 @@ Esta guía documenta la arquitectura recomendada de **cola de salida (`syncOutbo
             └──────────────┬───────────────┘
                            ▼
 [NEXUS en el navegador]
-  8. NEXUS recarga el JSON automáticamente (al enfocar la pestaña o cada 25 s),
-     aplica `syncAcks`, vincula `outlookEventId` / `onenote.pageId` / `desktopUri` / `webUrl`,
-     actualiza el árbol de OneNote y pasa las operaciones confirmadas a `syncHistory`.
+  8. Al abrir NEXUS (o pulsar «Recargar desde OneDrive») se carga la última
+     sincronización completa, aplicando `syncAcks` e IDs/enlaces. Al volver a
+     pulsar «Sincronizar» en la misma sesión, los `syncAcks` se absorben en
+     silencio antes de sobrescribir para evitar duplicados en Outlook/OneNote.
+     Si cierras la app con cambios sin sincronizar, el navegador te avisa antes.
 ```
 
 ### Alcance configurado por defecto en NEXUS

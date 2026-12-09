@@ -14,7 +14,7 @@ Aplicación web progresiva (PWA) sin servidor intermedio que unifica **tablero K
 - **Vista de calendario integrada:** semanas ISO, vista mensual/semanal y código de colores automático por categoría.
 - **Integración con OneNote y Outlook:** pegado inteligente de vínculos de escritorio (`onenote:...`) y web, compatible con flujos de Power Automate.
 - **Sincronización bidireccional (Outbox en JSON + Power Automate):** cualquier cambio hecho en NEXUS (título, fecha/hora, todo el día, etiquetas/categorías, columna, prioridad, completada, archivada, creación o borrado en OneNote) se encola automáticamente en `syncOutbox` con protección anti-bucle (`syncMeta.lastWriter`), sin necesidad de licencia Premium ni apps de Azure/Entra ID. Consulta [`POWER_AUTOMATE_SYNC.md`](./POWER_AUTOMATE_SYNC.md).
-- **Sincronización sin servidor (OneDrive / File System Access API):** autoguardado en tu propio archivo JSON en OneDrive, recarga silenciosa y resolución de conflictos.
+- **Sincronización manual sin servidor (OneDrive / File System Access API):** carga la última versión al abrir la app, trabaja en local sin observación ni escrituras continuas, y fuerza la sobrescritura del JSON desde la sesión activa con el botón **Sincronizar** (`Ctrl+S`), absorbiendo silenciosamente los `syncAcks` y avisando antes de cerrar si quedan cambios sin subir.
 - **Instalable como PWA:** funciona en ventana propia en Chrome, Edge, Android e iOS con soporte offline gracias a `manifest.json` y `sw.js`.
 
 ## Uso rápido
