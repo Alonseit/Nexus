@@ -5354,7 +5354,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v18)">v2.18</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v19)">v2.19</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -10267,6 +10267,51 @@
         return result;
       }
 
+      let postSyncAckTimer = null;
+
+      function cancelPostSyncAckCheck() {
+        if (postSyncAckTimer) {
+          clearTimeout(postSyncAckTimer);
+          postSyncAckTimer = null;
+        }
+      }
+
+      function schedulePostSyncAckCheck(delaysMs = [5000, 12000]) {
+        cancelPostSyncAckCheck();
+        if (!syncState.handle || !Array.isArray(delaysMs) || delaysMs.length === 0) return;
+        const [nextDelay, ...restDelays] = delaysMs;
+        postSyncAckTimer = setTimeout(async () => {
+          postSyncAckTimer = null;
+          if (!syncState.handle || syncState.isWriting) return;
+          const countsBefore = countPendingOutbox(state && state.syncOutbox);
+          if (countsBefore.pendingCount === 0) return;
+
+          const absorbed = await absorbRemoteSyncAcksBeforeWrite();
+          if (absorbed.ackedCount > 0 || absorbed.errorCount > 0 || absorbed.treeUpdated) {
+            saveLocalState();
+            renderActiveView();
+            if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
+              renderBiSyncModal();
+            }
+            if (dom.cardModalBackdrop && dom.cardModalBackdrop.classList.contains('open') && dom.cardOneNoteSectionRow && !dom.cardOneNoteSectionRow.hidden) {
+              renderCardOneNoteTreePicker();
+              renderCardOneNotePositionPicker();
+            }
+            updateSyncUI();
+            if (absorbed.errorCount > 0) {
+              showToast(`OneNote/Outlook devolvió ${absorbed.errorCount} error(es). Revisa el Centro Bidireccional.`, 'error');
+            } else if (absorbed.ackedCount > 0) {
+              showToast(`Confirmado: ${absorbed.ackedCount} operación(es) completada(s) en OneNote/Outlook.`, 'success');
+            }
+          }
+
+          const countsAfter = countPendingOutbox(state && state.syncOutbox);
+          if (countsAfter.pendingOneNoteCount > 0 && restDelays.length > 0) {
+            schedulePostSyncAckCheck(restDelays);
+          }
+        }, nextDelay);
+      }
+
       async function writeToLinkedFile({ absorbAcks = true, notify = true } = {}) {
         if (!syncState.handle) {
           if (notify) {
@@ -10284,6 +10329,7 @@
           return false;
         }
 
+        cancelPostSyncAckCheck();
         syncState.isWriting = true;
         let writable = null;
         let ackAbsorb = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false };
@@ -10329,8 +10375,13 @@
           }
           updateSyncUI();
 
+          const counts = countPendingOutbox(state.syncOutbox);
+          if (counts.pendingOneNoteCount > 0) {
+            // Comprobación puntual de solo lectura (5s y 12s) para recoger la confirmación del puente local de OneNote
+            schedulePostSyncAckCheck([5000, 12000]);
+          }
+
           if (notify) {
-            const counts = countPendingOutbox(state.syncOutbox);
             if (ackAbsorb.errorCount > 0) {
               showToast(
                 `JSON sobrescrito en OneDrive, pero hubo ${ackAbsorb.errorCount} error(es) previo(s) en Outlook/OneNote. Revisa el Centro Bidireccional.`,
@@ -10378,6 +10429,7 @@
       }
 
       async function unlinkOneDriveFile() {
+        cancelPostSyncAckCheck();
         syncState.handle = null;
         syncState.storedHandle = null;
         syncState.fileName = '';
