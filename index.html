@@ -5454,7 +5454,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v21)">v2.21</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v22)">v2.22</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -8126,6 +8126,20 @@
         const h = Math.floor(clamped / 60);
         const m = clamped % 60;
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function getDefaultEventDurationMin() {
+        const cfg = typeof getSyncConfig === 'function' ? getSyncConfig() : null;
+        return Math.max(15, Number(cfg && cfg.defaultEventDurationMin) || 60);
+      }
+
+      function computeDefaultEndTime(startTimeStr, durationMin = getDefaultEventDurationMin()) {
+        const startMin = timeToMinutes(startTimeStr);
+        if (startMin === null) return '';
+        const maxEndMin = 23 * 60 + 59;
+        if (startMin >= maxEndMin) return '';
+        const endMin = Math.min(maxEndMin, startMin + Math.max(15, durationMin));
+        return endMin > startMin ? minutesToTime(endMin) : '';
       }
 
       function getCardDurationMinutes(card) {
@@ -12282,6 +12296,7 @@
             }
           } else {
             card.dueTime = newTime;
+            card.dueEndTime = computeDefaultEndTime(newTime);
           }
           changed = true;
         }
@@ -13955,7 +13970,7 @@
             const startMin = timeToMinutes(card.dueTime);
             if (startMin === null) return null;
             const rawDuration = getCardDurationMinutes(card);
-            const durationMin = rawDuration !== null ? rawDuration : 30;
+            const durationMin = rawDuration !== null ? rawDuration : getDefaultEventDurationMin();
             const endMin = Math.min(24 * 60, startMin + Math.max(15, durationMin));
             return { card, startMin, endMin, durationMin: endMin - startMin, col: 0, totalCols: 1 };
           })
@@ -15144,6 +15159,26 @@
       }
 
       let modalSavedTimes = { start: '', end: '' };
+      let modalLastAutoEndTime = '';
+
+      function syncDefaultEndTimeForStartInput() {
+        const startVal = dom.cardDueTimeInput.value.trim();
+        const endVal = dom.cardDueEndTimeInput.value.trim();
+        if (!startVal) {
+          if (endVal && endVal === modalLastAutoEndTime) {
+            dom.cardDueEndTimeInput.value = '';
+          }
+          modalLastAutoEndTime = '';
+          return;
+        }
+        const startMin = timeToMinutes(startVal);
+        const endMin = timeToMinutes(endVal);
+        if (!endVal || endVal === modalLastAutoEndTime || (startMin !== null && endMin !== null && endMin <= startMin)) {
+          const autoEnd = computeDefaultEndTime(startVal);
+          dom.cardDueEndTimeInput.value = autoEnd;
+          modalLastAutoEndTime = autoEnd;
+        }
+      }
 
       function syncCardAllDayUI() {
         if (!dom.cardAllDayInput || !dom.cardAllDayRow) return;
@@ -15326,6 +15361,11 @@
         }
         if (parsed.dueEndTime) {
           dom.cardDueEndTimeInput.value = parsed.dueEndTime;
+          modalLastAutoEndTime = '';
+        } else if (parsed.dueTime && !dom.cardDueEndTimeInput.value.trim()) {
+          const autoEnd = computeDefaultEndTime(parsed.dueTime);
+          dom.cardDueEndTimeInput.value = autoEnd;
+          modalLastAutoEndTime = autoEnd;
         }
 
         syncCardAllDayUI();
@@ -16422,9 +16462,11 @@
         const initialDate = isEdit ? (card.dueDate || '') : (defaults.dueDate || '');
         const initialWeek = isEdit ? (card.dueWeek || '') : (defaults.dueWeek || '');
         const initialTime = isEdit ? (card.dueTime || '') : (defaults.dueTime || '');
-        const initialEndTime = isEdit ? (card.dueEndTime || '') : (defaults.dueEndTime || '');
+        const autoDefaultEnd = !isEdit && initialTime && !defaults.dueEndTime ? computeDefaultEndTime(initialTime) : '';
+        const initialEndTime = isEdit ? (card.dueEndTime || '') : (defaults.dueEndTime || autoDefaultEnd);
 
         modalSavedTimes = { start: '', end: '' };
+        modalLastAutoEndTime = autoDefaultEnd;
         dom.cardTitleInput.value = isEdit ? card.title : '';
         dom.cardPriorityInput.value = isEdit ? card.priority : 'medium';
         dom.cardDueDateInput.value = initialDate;
@@ -16530,7 +16572,7 @@
             dom.cardDueTimeInput.focus();
             return;
           }
-          dueEndTime = dueTime ? rawEndTime : '';
+          dueEndTime = dueTime ? (rawEndTime || computeDefaultEndTime(dueTime)) : '';
           if (dueTime && dueEndTime) {
             const startMin = timeToMinutes(dueTime);
             const endMin = timeToMinutes(dueEndTime);
@@ -17908,6 +17950,13 @@ self.addEventListener('fetch', (event) => {
           syncCardModalBiSyncUI();
         });
 
+        dom.cardDueTimeInput.addEventListener('input', syncDefaultEndTimeForStartInput);
+        dom.cardDueTimeInput.addEventListener('change', syncDefaultEndTimeForStartInput);
+        dom.cardDueEndTimeInput.addEventListener('input', () => {
+          if (dom.cardDueEndTimeInput.value.trim() !== modalLastAutoEndTime) {
+            modalLastAutoEndTime = '';
+          }
+        });
         [dom.desktopUriInput, dom.webUrlInput, dom.targetTypeInput, dom.cardDueDateInput, dom.cardDueTimeInput, dom.cardDueEndTimeInput, dom.cardOutlookEventIdInput, dom.cardOneNotePageIdInput].forEach(el => {
           if (!el) return;
           el.addEventListener('input', () => {
