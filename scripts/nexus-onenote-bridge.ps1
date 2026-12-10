@@ -1448,8 +1448,14 @@ function Sync-OutlookInboundToJson {
       # Sincronizar etiquetas (conservar "outlook" y actualizar categorias de Outlook)
       $expectedTags = [System.Collections.Generic.List[string]]::new()
       $expectedTags.Add("outlook")
-      foreach ($ct in $catTags) { $expectedTags.Add($ct) }
-      $existingTags = @(Get-Prop $matchedCard "tags" @() | ForEach-Object { [string]$_ })
+      foreach ($ct in @($catTags)) {
+        if ($ct) { $expectedTags.Add([string]$ct) }
+      }
+      $rawExistingTags = Get-Prop $matchedCard "tags" $null
+      $existingTags = @()
+      if ($null -ne $rawExistingTags) {
+        $existingTags = @($rawExistingTags | Where-Object { $null -ne $_ -and ([string]$_).Trim() } | ForEach-Object { ([string]$_).Trim() })
+      }
       $existingSig = (($existingTags | Sort-Object) -join "|").ToLowerInvariant()
       $expectedSig = (($expectedTags.ToArray() | Sort-Object) -join "|").ToLowerInvariant()
       if ($existingSig -ne $expectedSig) {
@@ -1573,15 +1579,15 @@ function Sync-Cycle {
   $treeDue = ($null -ne $OneNote) -and ($ForceTree -or $treeMissing -or $refreshRequested -or (((Get-Date) - $LastTreeExportAt.Value).TotalSeconds -ge $TreeIntervalSec))
 
   $canRunOutlook = $OutlookEnabled -and ($null -ne $OutlookCtx)
-  $outlookOpsToRun = if ($canRunOutlook) { $pendingOutlook } else { @() }
+  $outlookOpsToRun = @(if ($canRunOutlook) { $pendingOutlook })
   $outlookImportDue = $canRunOutlook -and ($ForceOutlookImport -or (((Get-Date) - $LastOutlookImportAt.Value).TotalSeconds -ge $OutlookImportIntervalSec))
 
-  if ($pendingOneNote.Count -eq 0 -and $outlookOpsToRun.Count -eq 0 -and -not $treeDue -and -not $outlookImportDue) {
+  if (@($pendingOneNote).Count -eq 0 -and @($outlookOpsToRun).Count -eq 0 -and -not $treeDue -and -not $outlookImportDue) {
     return
   }
 
   # Si Outlook COM esta desactivado y hay ops de Outlook esperando a Power Automate, cedemos el archivo si no hay trabajo local
-  if (-not $canRunOutlook -and $pendingOneNote.Count -eq 0 -and -not $refreshRequested -and -not $treeMissing -and $pendingOutlook.Count -gt 0) {
+  if (-not $canRunOutlook -and @($pendingOneNote).Count -eq 0 -and -not $refreshRequested -and -not $treeMissing -and @($pendingOutlook).Count -gt 0) {
     return
   }
 
@@ -1593,7 +1599,7 @@ function Sync-Cycle {
   $shouldWriteJson = $false
 
   # 1. Procesar operaciones salientes de OneNote Desktop
-  if ($null -ne $OneNote -and ($pendingOneNote.Count -gt 0 -or $treeDue)) {
+  if ($null -ne $OneNote -and (@($pendingOneNote).Count -gt 0 -or $treeDue)) {
     $exported = Export-OneNoteTree -OneNote $OneNote
     $flatSections = @($exported.sections)
     $flatPages = @($exported.pages)
@@ -1659,7 +1665,7 @@ function Sync-Cycle {
   }
 
   # 2. Procesar operaciones salientes de Outlook Desktop (NEXUS -> Outlook)
-  if ($outlookOpsToRun.Count -gt 0) {
+  if (@($outlookOpsToRun).Count -gt 0) {
     foreach ($op in $outlookOpsToRun) {
       $opAction = [string](Get-Prop $op "action" "")
       $opTitle = [string](Get-Prop $op "cardTitle" "")
@@ -1832,7 +1838,7 @@ $outlookEnabled = -not [bool]$DisableOutlook
 
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS Desktop Bridge v3.0 (OneNote + Outlook) iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS Desktop Bridge v3.1 (OneNote + Outlook) iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
   Check-OneDriveConflictCopies -ResolvedJsonPath $resolvedPath
