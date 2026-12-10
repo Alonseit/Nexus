@@ -844,9 +844,10 @@
       background-color: #dc2626;
     }
 
-    /* Botón directo de sincronización manual y reconexión rápida en la barra superior */
+    /* Botón directo de sincronización manual, reconexión rápida y JSON en la barra superior */
     .manual-sync-btn,
-    .quick-reconnect-btn {
+    .quick-reconnect-btn,
+    .quick-json-btn {
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -863,7 +864,8 @@
       transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
     }
 
-    .manual-sync-btn:hover:not(:disabled) {
+    .manual-sync-btn:hover:not(:disabled),
+    .quick-json-btn:hover:not(:disabled) {
       background-color: var(--bg-muted);
       color: var(--text-primary);
     }
@@ -3150,6 +3152,14 @@
       flex-shrink: 0;
     }
 
+    .cal-time-gutter-hour.is-early-hour {
+      height: 20px;
+      padding-top: 2px;
+      font-size: 9px;
+      color: var(--text-faint);
+      background-color: #f8fafc;
+    }
+
     .cal-week-day-col {
       position: relative;
       border-left: 1px solid var(--border-subtle);
@@ -3161,6 +3171,11 @@
       border-bottom: 1px solid var(--border-subtle);
       cursor: pointer;
       transition: background-color 0.1s ease;
+    }
+
+    .cal-week-slot.is-early-hour {
+      height: 20px;
+      background-color: #fafbfc;
     }
 
     .cal-week-slot:hover {
@@ -3188,7 +3203,7 @@
       flex-direction: column;
       justify-content: flex-start;
       gap: 1px;
-      padding: 2px 5px;
+      padding: 3px 5px;
       border-radius: var(--radius-sm);
       background-color: var(--bg-surface);
       border: 1px solid var(--border-strong);
@@ -3229,8 +3244,12 @@
       align-items: center;
       gap: 4px;
       min-width: 0;
-      flex-shrink: 0;
-      line-height: 1.15;
+      flex: 1 1 auto;
+      line-height: 1.2;
+    }
+
+    .cal-timed-event:not(.is-compact) .cal-timed-event-header {
+      align-items: flex-start;
     }
 
     .cal-timed-event-header .cal-event-time {
@@ -3276,6 +3295,9 @@
     }
 
     .cal-timed-event .cal-event-title {
+      flex: 1 1 auto;
+      font-size: 10.5px;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -3283,15 +3305,12 @@
     }
 
     .cal-timed-event:not(.is-compact) .cal-event-title {
-      flex: 0 1 auto;
       min-height: 0;
-      font-size: 10.5px;
-      font-weight: 600;
       white-space: normal;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
-      line-height: 1.18;
+      line-height: 1.22;
     }
 
     /* Vista Diaria */
@@ -3337,6 +3356,10 @@
       height: 60px;
     }
 
+    .cal-day-timeline .cal-time-gutter-hour.is-early-hour {
+      height: 24px;
+    }
+
     .cal-day-col {
       position: relative;
       border-left: 1px solid var(--border-subtle);
@@ -3348,6 +3371,11 @@
       border-bottom: 1px solid var(--border-subtle);
       cursor: pointer;
       transition: background-color 0.1s ease;
+    }
+
+    .cal-day-slot.is-early-hour {
+      height: 24px;
+      background-color: #fafbfc;
     }
 
     .cal-day-slot:hover {
@@ -5065,42 +5093,108 @@
     /* ==========================================================================
        Responsive
        ========================================================================== */
-    @media (max-width: 1240px) {
+    @media (max-width: 1320px) {
       .brand-tagline {
+        display: none;
+      }
+
+      .kbd-hint {
         display: none;
       }
     }
 
     @media (max-width: 1120px) {
-      .brand-text {
-        display: none;
-      }
-
-      .search-input {
-        width: 140px;
-      }
-
-      .search-input:focus {
-        width: 180px;
-      }
-    }
-
-    @media (max-width: 960px) {
       .topbar {
         flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px 10px;
       }
 
-      .topbar-left,
-      .filters-group {
+      .topbar-left {
+        flex: 1 1 100%;
         flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .topbar-right {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 5px;
+        padding-top: 6px;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .filters-group {
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        gap: 5px;
       }
 
       .topbar-divider {
         display: none;
       }
+
+      .search-box {
+        flex: 1 1 150px;
+        min-width: 110px;
+        max-width: 240px;
+      }
+
+      .search-input,
+      .search-input:focus {
+        width: 100%;
+      }
     }
 
     @media (max-width: 768px) {
+      .topbar {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+
+      .topbar-left {
+        gap: 5px;
+      }
+
+      .brand-logo {
+        width: 28px;
+        height: 20px;
+      }
+
+      .brand-name {
+        font-size: 12px;
+      }
+
+      .search-box {
+        flex: 1 1 120px;
+        max-width: none;
+      }
+
+      .topbar-right {
+        gap: 5px;
+        padding-top: 5px;
+      }
+
+      .manual-sync-btn,
+      .quick-reconnect-btn,
+      .quick-json-btn,
+      .sync-status-pill,
+      .multi-filter-btn,
+      .topbar-btn {
+        padding: 0 7px;
+        font-size: 11.5px;
+      }
+
+      .toolbar-menu {
+        max-width: calc(100vw - 16px);
+      }
+
+      #syncMenu.toolbar-menu.align-right {
+        left: 0;
+        right: auto;
+      }
+
       .app-shell {
         height: auto;
         min-height: 100vh;
@@ -5327,6 +5421,12 @@
         -webkit-overflow-scrolling: touch;
       }
 
+      .cal-week-body,
+      .cal-day-body {
+        max-height: 70vh;
+        overflow-y: auto;
+      }
+
       .cal-month-weekdays,
       .cal-month-grid {
         min-width: 680px;
@@ -5354,7 +5454,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v20)">v2.20</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v21)">v2.21</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -5539,6 +5639,26 @@
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
           <span>Cargar OneDrive</span>
+        </button>
+
+        <!-- Botón rápido de importación JSON (visible en móvil/navegadores sin File System Access API) -->
+        <button type="button" id="quickImportJsonBtn" class="quick-json-btn" hidden title="Importar último archivo JSON (ej. onenote-kanban.json desde OneDrive)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Importar</span>
+        </button>
+
+        <!-- Botón rápido de exportación JSON junto a Sincronizar -->
+        <button type="button" id="quickExportJsonBtn" class="quick-json-btn" title="Exportar respaldo JSON (onenote-kanban.json)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Exportar</span>
         </button>
 
         <!-- Menú agrupado de Sincronización OneDrive -->
@@ -7420,6 +7540,8 @@
         manualSyncDot: document.getElementById('manualSyncDot'),
         manualSyncBtnText: document.getElementById('manualSyncBtnText'),
         quickReconnectBtn: document.getElementById('quickReconnectBtn'),
+        quickImportJsonBtn: document.getElementById('quickImportJsonBtn'),
+        quickExportJsonBtn: document.getElementById('quickExportJsonBtn'),
         syncMenuWrap: document.getElementById('syncMenuWrap'),
         syncStatusPill: document.getElementById('syncStatusPill'),
         syncStatusText: document.getElementById('syncStatusText'),
@@ -9622,6 +9744,7 @@
         dom.unlinkOneDriveBtn.hidden = !hasActiveHandle && !syncState.storedHandle;
         dom.reconnectSyncBtn.hidden = !needsPerm;
         if (dom.quickReconnectBtn) dom.quickReconnectBtn.hidden = !needsPerm;
+        if (dom.quickImportJsonBtn) dom.quickImportJsonBtn.hidden = Boolean(syncState.supported);
         if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !hasActiveHandle;
         if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !hasActiveHandle;
 
@@ -13875,13 +13998,25 @@
         return items;
       }
 
-      function createCalendarTimedEvent(layoutItem, hourHeight, isDayView = false) {
+      const CAL_EARLY_HOURS = 6;
+      const CAL_EARLY_MINUTES = CAL_EARLY_HOURS * 60;
+
+      function getCalendarYForMinutes(minutes, hourHeight, earlyHourHeight = hourHeight) {
+        const clamped = Math.max(0, Math.min(24 * 60, minutes));
+        if (clamped <= CAL_EARLY_MINUTES) {
+          return (clamped / 60) * earlyHourHeight;
+        }
+        return CAL_EARLY_HOURS * earlyHourHeight + ((clamped - CAL_EARLY_MINUTES) / 60) * hourHeight;
+      }
+
+      function createCalendarTimedEvent(layoutItem, hourHeight, isDayView = false, earlyHourHeight = hourHeight) {
         const { card, startMin, durationMin, col, totalCols } = layoutItem;
         const done = isCardDone(card);
-        const topPx = (startMin / 60) * hourHeight;
-        const exactHeightPx = (durationMin / 60) * hourHeight;
+        const topPx = getCalendarYForMinutes(startMin, hourHeight, earlyHourHeight);
+        const bottomPx = getCalendarYForMinutes(startMin + durationMin, hourHeight, earlyHourHeight);
+        const exactHeightPx = bottomPx - topPx;
         const heightPx = Math.max(20, exactHeightPx - 1);
-        const isCompact = heightPx < 38;
+        const isCompact = heightPx < 34;
 
         const catCls = getCategoryColorClass(card);
         const el = document.createElement('div');
@@ -13902,24 +14037,10 @@
         header.className = 'cal-timed-event-header';
         header.appendChild(createDoneButton(card, { compact: true }));
 
-        if (timeRange) {
-          const timeEl = document.createElement('span');
-          timeEl.className = 'cal-event-time';
-          timeEl.textContent = timeRange;
-          header.appendChild(timeEl);
-        }
-
-        if (isCompact) {
-          const titleEl = document.createElement('span');
-          titleEl.className = 'cal-event-title';
-          titleEl.textContent = card.title;
-          header.appendChild(titleEl);
-        } else if (durationLabel && (isDayView || heightPx >= 54)) {
-          const durEl = document.createElement('span');
-          durEl.className = 'cal-event-duration';
-          durEl.textContent = durationLabel;
-          header.appendChild(durEl);
-        }
+        const titleEl = document.createElement('span');
+        titleEl.className = 'cal-event-title';
+        titleEl.textContent = card.title;
+        header.appendChild(titleEl);
 
         const headerActions = document.createElement('div');
         headerActions.className = 'cal-timed-event-header-actions';
@@ -13957,13 +14078,6 @@
         }
 
         el.appendChild(header);
-
-        if (!isCompact) {
-          const titleEl = document.createElement('div');
-          titleEl.className = 'cal-event-title';
-          titleEl.textContent = card.title;
-          el.appendChild(titleEl);
-        }
 
         el.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -14655,9 +14769,13 @@
         });
 
         const existingWeekBody = dom.calendarContent.querySelector('.cal-week-body');
-        if (existingWeekBody) calendarScrollTop.week = existingWeekBody.scrollTop;
+        if (existingWeekBody && existingWeekBody.clientHeight > 0) {
+          calendarScrollTop.week = existingWeekBody.scrollTop;
+        }
         const existingDayBody = dom.calendarContent.querySelector('.cal-day-body');
-        if (existingDayBody) calendarScrollTop.day = existingDayBody.scrollTop;
+        if (existingDayBody && existingDayBody.clientHeight > 0) {
+          calendarScrollTop.day = existingDayBody.scrollTop;
+        }
 
         dom.calendarContent.innerHTML = '';
 
@@ -14772,6 +14890,8 @@
 
       function renderWeekCalendar(cardsByDate) {
         const WEEK_HOUR_HEIGHT = 48;
+        const WEEK_EARLY_HOUR_HEIGHT = 20;
+        const WEEK_EARLY_TOTAL_HEIGHT = CAL_EARLY_HOURS * WEEK_EARLY_HOUR_HEIGHT;
         const monday = getMondayOfWeek(calendarCursor);
         const sunday = new Date(monday);
         sunday.setDate(monday.getDate() + 6);
@@ -14833,19 +14953,19 @@
         });
         wrapper.appendChild(allDayRow);
 
-        // Cuerpo proporcional de horas (00:00 - 23:00)
+        // Cuerpo proporcional de horas (00:00 - 23:00, con 00:00-06:00 compactadas arriba del scroll inicial)
         const body = document.createElement('div');
         body.className = 'cal-week-body';
 
         const timeline = document.createElement('div');
         timeline.className = 'cal-week-timeline';
-        timeline.style.height = `${24 * WEEK_HOUR_HEIGHT}px`;
+        timeline.style.height = `${WEEK_EARLY_TOTAL_HEIGHT + (24 - CAL_EARLY_HOURS) * WEEK_HOUR_HEIGHT}px`;
 
         const gutter = document.createElement('div');
         gutter.className = 'cal-time-gutter';
         for (let hour = 0; hour < 24; hour++) {
           const hourLabel = document.createElement('div');
-          hourLabel.className = 'cal-time-gutter-hour';
+          hourLabel.className = `cal-time-gutter-hour${hour < CAL_EARLY_HOURS ? ' is-early-hour' : ''}`;
           hourLabel.textContent = `${String(hour).padStart(2, '0')}:00`;
           gutter.appendChild(hourLabel);
         }
@@ -14858,7 +14978,7 @@
           for (let hour = 0; hour < 24; hour++) {
             const hourStr = `${String(hour).padStart(2, '0')}:00`;
             const slot = document.createElement('div');
-            slot.className = 'cal-week-slot';
+            slot.className = `cal-week-slot${hour < CAL_EARLY_HOURS ? ' is-early-hour' : ''}`;
             slot.addEventListener('click', () => {
               openCardModal(null, { dueDate: dayObj.iso, dueTime: hourStr });
             });
@@ -14870,7 +14990,7 @@
           eventsLayer.className = 'cal-events-layer';
           const timedCards = (cardsByDate.get(dayObj.iso) || []).filter(c => Boolean(c.dueTime));
           layoutTimedEvents(timedCards).forEach(item => {
-            eventsLayer.appendChild(createCalendarTimedEvent(item, WEEK_HOUR_HEIGHT, false));
+            eventsLayer.appendChild(createCalendarTimedEvent(item, WEEK_HOUR_HEIGHT, false, WEEK_EARLY_HOUR_HEIGHT));
           });
           dayCol.appendChild(eventsLayer);
 
@@ -14881,14 +15001,24 @@
         wrapper.appendChild(body);
         dom.calendarContent.appendChild(wrapper);
 
+        const targetScrollTop = calendarScrollTop.week !== null ? calendarScrollTop.week : WEEK_EARLY_TOTAL_HEIGHT;
+        let userScrolled = false;
         body.addEventListener('scroll', () => {
+          userScrolled = true;
           calendarScrollTop.week = body.scrollTop;
         }, { passive: true });
-        body.scrollTop = calendarScrollTop.week !== null ? calendarScrollTop.week : 8 * WEEK_HOUR_HEIGHT;
+        body.scrollTop = targetScrollTop;
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            if (!userScrolled) body.scrollTop = targetScrollTop;
+          });
+        }
       }
 
       function renderDayCalendar(cardsByDate) {
         const DAY_HOUR_HEIGHT = 60;
+        const DAY_EARLY_HOUR_HEIGHT = 24;
+        const DAY_EARLY_TOTAL_HEIGHT = CAL_EARLY_HOURS * DAY_EARLY_HOUR_HEIGHT;
         const dateISO = formatDateISO(calendarCursor);
         const dayIdx = (calendarCursor.getDay() + 6) % 7;
         const weekNum = getISOWeekNumber(calendarCursor);
@@ -14922,19 +15052,19 @@
         allDay.appendChild(allDayList);
         wrapper.appendChild(allDay);
 
-        // Cuerpo proporcional de horas 00:00 - 23:00
+        // Cuerpo proporcional de horas 00:00 - 23:00 (con 00:00-06:00 compactadas arriba del scroll inicial)
         const body = document.createElement('div');
         body.className = 'cal-day-body';
 
         const timeline = document.createElement('div');
         timeline.className = 'cal-day-timeline';
-        timeline.style.height = `${24 * DAY_HOUR_HEIGHT}px`;
+        timeline.style.height = `${DAY_EARLY_TOTAL_HEIGHT + (24 - CAL_EARLY_HOURS) * DAY_HOUR_HEIGHT}px`;
 
         const gutter = document.createElement('div');
         gutter.className = 'cal-time-gutter';
         for (let hour = 0; hour < 24; hour++) {
           const hourLabel = document.createElement('div');
-          hourLabel.className = 'cal-time-gutter-hour';
+          hourLabel.className = `cal-time-gutter-hour${hour < CAL_EARLY_HOURS ? ' is-early-hour' : ''}`;
           hourLabel.textContent = `${String(hour).padStart(2, '0')}:00`;
           gutter.appendChild(hourLabel);
         }
@@ -14946,7 +15076,7 @@
         for (let hour = 0; hour < 24; hour++) {
           const hourStr = `${String(hour).padStart(2, '0')}:00`;
           const slot = document.createElement('div');
-          slot.className = 'cal-day-slot';
+          slot.className = `cal-day-slot${hour < CAL_EARLY_HOURS ? ' is-early-hour' : ''}`;
           slot.addEventListener('click', () => {
             openCardModal(null, { dueDate: dateISO, dueTime: hourStr });
           });
@@ -14958,7 +15088,7 @@
         eventsLayer.className = 'cal-events-layer';
         const timedCards = dayCards.filter(c => Boolean(c.dueTime));
         layoutTimedEvents(timedCards).forEach(item => {
-          eventsLayer.appendChild(createCalendarTimedEvent(item, DAY_HOUR_HEIGHT, true));
+          eventsLayer.appendChild(createCalendarTimedEvent(item, DAY_HOUR_HEIGHT, true, DAY_EARLY_HOUR_HEIGHT));
         });
         dayCol.appendChild(eventsLayer);
 
@@ -14967,10 +15097,18 @@
         wrapper.appendChild(body);
         dom.calendarContent.appendChild(wrapper);
 
+        const targetScrollTop = calendarScrollTop.day !== null ? calendarScrollTop.day : DAY_EARLY_TOTAL_HEIGHT;
+        let userScrolled = false;
         body.addEventListener('scroll', () => {
+          userScrolled = true;
           calendarScrollTop.day = body.scrollTop;
         }, { passive: true });
-        body.scrollTop = calendarScrollTop.day !== null ? calendarScrollTop.day : 8 * DAY_HOUR_HEIGHT;
+        body.scrollTop = targetScrollTop;
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            if (!userScrolled) body.scrollTop = targetScrollTop;
+          });
+        }
       }
 
       /* ========================================================================
@@ -17663,10 +17801,22 @@ self.addEventListener('fetch', (event) => {
           closeAllFilterDropdowns();
           exportJsonFile();
         });
+        if (dom.quickExportJsonBtn) {
+          dom.quickExportJsonBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            exportJsonFile();
+          });
+        }
         dom.importJsonBtn.addEventListener('click', () => {
           closeAllFilterDropdowns();
           dom.importFileInput.click();
         });
+        if (dom.quickImportJsonBtn) {
+          dom.quickImportJsonBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            dom.importFileInput.click();
+          });
+        }
         dom.importFileInput.addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           importJsonFile(file);
