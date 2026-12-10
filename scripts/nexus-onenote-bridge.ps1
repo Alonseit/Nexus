@@ -1,26 +1,23 @@
 <#
 .SYNOPSIS
-  Puente local Windows para NEXUS <-> OneNote Desktop (API COM nativa).
+  Puente local Windows v3.0 para NEXUS <-> OneNote Desktop + Outlook Desktop (API COM nativa).
 
 .DESCRIPTION
-  1. Exporta el arbol real de OneNote Desktop (Blocs -> Grupos de secciones -> Secciones -> Paginas
-     con su orden y nivel de indentado 1..3) dentro de `onenote-kanban.json` (`syncConfig.onenote.tree`).
-  2. Procesa operaciones `onenote` pendientes en `syncOutbox`:
-     - `onenote:create`: crea la pagina en la seccion elegida, la coloca justo debajo de la nota
-       seleccionada (`insertAfterPageId`) con el nivel de indentado exacto (`same` o `child`, niveles 1..3),
-       escribe el titulo y bloque de metadatos de NEXUS, y devuelve `desktopUri` y `webUrl` en `syncAcks`.
-     - `onenote:update`: actualiza el titulo y el bloque de estado NEXUS in-place.
-     - `onenote:delete`: mueve la pagina a la Papelera del bloc en OneNote Desktop.
-  3. Respeta las operaciones de `outlook` en `syncOutbox` para que Power Automate Cloud siga
-     sincronizando Outlook sin conflictos ni bucles.
+  1. OneNote Desktop (COM):
+     - Exporta el arbol real de OneNote Desktop (Blocs -> Grupos -> Secciones -> Paginas) en `syncConfig.onenote.tree`.
+     - Procesa `onenote:create`, `onenote:update` y `onenote:delete` en `syncOutbox`, escribiendo ACKs en `syncAcks`.
+  2. Outlook Desktop (COM):
+     - Procesa `outlook:create`, `outlook:update` y `outlook:delete` directamente sobre tu calendario local de Outlook.
+     - Importa y actualiza eventos entrantes desde tu calendario de Outlook hacia NEXUS (`Eventos > Agenda`),
+       respetando `syncDeletedIds` y vinculando automaticamente eventos previos sin duplicarlos.
+     - Registra toda la actividad de OneNote y Outlook en el mismo archivo `.log`.
+     - Permite apagar los flujos de Power Automate sobre `onenote-kanban.json`, eliminando conflictos de OneDrive.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TuUsuario\OneDrive\NEXUS\onenote-kanban.json"
-.EXAMPLE
-  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -InstallStartup
+  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TuUsuario\OneDrive\onenote-kanban.json" -InstallStartup
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -Stop
 #>
@@ -30,6 +27,10 @@ param(
   [string]$JsonPath = "",
   [int]$PollSeconds = 3,
   [int]$TreeRefreshSeconds = 300,
+  [int]$OutlookImportSeconds = 60,
+  [int]$OutlookPastDays = 7,
+  [int]$OutlookFutureDays = 45,
+  [switch]$DisableOutlook,
   [string]$LogPath = "",
   [int]$MaxLogKB = 512,
   [switch]$Once,
@@ -855,15 +856,701 @@ function Get-OneNoteTreeSignature {
   }
 }
 
+# ==================== OUTLOOK DESKTOP COM ====================
+
+function Get-ShortStableHash {
+  param([string]$Text)
+  $bytes = $Utf8NoBom.GetBytes([string]$Text)
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $hashBytes = $sha.ComputeHash($bytes)
+    return (([System.BitConverter]::ToString($hashBytes)).Replace("-", "").ToLowerInvariant().Substring(0, 16))
+  } finally {
+    $sha.Dispose()
+  }
+}
+
+function Get-OutlookCom {
+  try {
+    $ol = New-Object -ComObject Outlook.Application
+    $ns = $ol.GetNamespace("MAPI")
+    # olFolderCalendar = 9
+    $cal = $ns.GetDefaultFolder(9)
+    $ver = ""
+    try { $ver = [string]$ol.Version } catch {}
+    return @{
+      app      = $ol
+      ns       = $ns
+      calendar = $cal
+      version  = $ver
+    }
+  } catch {
+    return $null
+  }
+}
+
+function Parse-IsoLocalDateTime {
+  param([string]$IsoStr)
+  if (-not $IsoStr) { return $null }
+  $trimmed = $IsoStr.Trim()
+  $formats = @(
+    "yyyy-MM-ddTHH:mm:ss",
+    "yyyy-MM-ddTHH:mm",
+    "yyyy-MM-dd HH:mm:ss",
+    "yyyy-MM-dd HH:mm",
+    "yyyy-MM-dd"
+  )
+  foreach ($fmt in $formats) {
+    $dt = [DateTime]::MinValue
+    if ([DateTime]::TryParseExact($trimmed, $fmt, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$dt)) {
+      return $dt
+    }
+  }
+  try {
+    return [DateTime]::Parse($trimmed, [System.Globalization.CultureInfo]::InvariantCulture)
+  } catch {
+    return $null
+  }
+}
+
+function Get-OutlookCategoriesArray {
+  param([string]$RawCategories)
+  $list = [System.Collections.Generic.List[string]]::new()
+  if (-not $RawCategories) { return @() }
+  $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+  foreach ($part in ($RawCategories -split '[,;]')) {
+    $t = $part.Trim()
+    if (-not $t) { continue }
+    if ($t.Equals("outlook", [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+    if ($seen.Add($t)) { $list.Add($t) }
+  }
+  return $list.ToArray()
+}
+
+function Format-OutlookCategoriesString {
+  param($CategoriesRaw)
+  $list = [System.Collections.Generic.List[string]]::new()
+  if ($null -ne $CategoriesRaw) {
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($c in @($CategoriesRaw)) {
+      if ($null -eq $c) { continue }
+      $t = ([string]$c).Trim()
+      if (-not $t) { continue }
+      if ($t.Equals("outlook", [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+      if ($seen.Add($t)) { $list.Add($t) }
+    }
+  }
+  if ($list.Count -eq 0) { return "" }
+  $sep = ","
+  try {
+    $cultureSep = [System.Globalization.CultureInfo]::CurrentCulture.TextInfo.ListSeparator
+    if ($cultureSep) { $sep = $cultureSep }
+  } catch {}
+  return ($list.ToArray() -join "$sep ")
+}
+
+function Get-OutlookAppointmentKey {
+  param($Appt)
+  $entryId = ""
+  try { $entryId = [string]$Appt.EntryID } catch {}
+  if (-not $entryId) { return "" }
+  $isRec = $false
+  try { $isRec = [bool]$Appt.IsRecurring } catch {}
+  if ($isRec) {
+    $occDate = ""
+    try { $occDate = ([DateTime]$Appt.Start).ToString("yyyy-MM-dd") } catch {}
+    if ($occDate) { return "$entryId|occ|$occDate" }
+  }
+  return $entryId
+}
+
+function Get-OutlookUserProp {
+  param($Appt, [string]$PropName)
+  try {
+    $up = $Appt.UserProperties.Find($PropName)
+    if ($null -ne $up -and $null -ne $up.Value) {
+      return [string]$up.Value
+    }
+  } catch {}
+  return ""
+}
+
+function Set-OutlookUserProp {
+  param($Appt, [string]$PropName, [string]$Value)
+  if (-not $PropName) { return }
+  try {
+    $up = $Appt.UserProperties.Find($PropName)
+    if ($null -eq $up) {
+      # olText = 1
+      $up = $Appt.UserProperties.Add($PropName, 1)
+    }
+    $up.Value = [string]$Value
+  } catch {}
+}
+
+function Get-OutlookWindowAppointments {
+  param($CalendarFolder, [DateTime]$WindowStart, [DateTime]$WindowEnd, [int]$MaxItems = 600)
+  $results = [System.Collections.Generic.List[object]]::new()
+  if ($null -eq $CalendarFolder) { return @() }
+  try {
+    $items = $CalendarFolder.Items
+    $items.IncludeRecurrences = $true
+    $items.Sort("[Start]")
+    $startFilter = $WindowStart.ToString("g")
+    $endFilter = $WindowEnd.ToString("g")
+    $filter = "[Start] <= '$endFilter' AND [End] >= '$startFilter'"
+    $restricted = $items.Restrict($filter)
+    $count = 0
+    foreach ($it in $restricted) {
+      if ($count -ge $MaxItems) { break }
+      $cls = 0
+      try { $cls = [int]$it.Class } catch {}
+      # olAppointment = 26
+      if ($cls -ne 26) { continue }
+      $mStatus = 0
+      try { $mStatus = [int]$it.MeetingStatus } catch {}
+      # olMeetingCanceled = 5, olMeetingReceivedAndCanceled = 7
+      if ($mStatus -eq 5 -or $mStatus -eq 7) { continue }
+      $st = [DateTime]::MinValue
+      try { $st = [DateTime]$it.Start } catch { continue }
+      if ($st -lt $WindowStart -or $st -gt $WindowEnd) { continue }
+      $results.Add($it)
+      $count++
+    }
+  } catch {
+    Write-Log "Aviso leyendo calendario de Outlook: $($_.Exception.Message)" "WARN"
+  }
+  return $results.ToArray()
+}
+
+function Resolve-OutlookAppointment {
+  param($OutlookCtx, [object]$Op)
+  if ($null -eq $OutlookCtx) { return $null }
+  $ns = $OutlookCtx.ns
+  $cal = $OutlookCtx.calendar
+  $extId = [string](Get-Prop $Op "externalId" "")
+  $cardIdStr = [string](Get-Prop $Op "cardId" "")
+  $payload = Get-Prop $Op "payload" $null
+
+  # 1. Resolucion directa por EntryID MAPI (soporta sufijo |occ|yyyy-MM-dd para recurrentes)
+  if ($extId -and -not $extId.StartsWith("AAMk")) {
+    $baseId = $extId
+    $occDateStr = ""
+    if ($extId -match '^(.+)\|occ\|(\d{4}-\d{2}-\d{2})$') {
+      $baseId = $Matches[1]
+      $occDateStr = $Matches[2]
+    }
+    try {
+      $item = $ns.GetItemFromID($baseId)
+      if ($null -ne $item) {
+        if ($occDateStr) {
+          try {
+            $pattern = $item.GetRecurrencePattern()
+            $occBase = Parse-IsoLocalDateTime -IsoStr $occDateStr
+            if ($null -ne $occBase) {
+              $startTimeOfDay = ([DateTime]$item.Start).TimeOfDay
+              $occStart = $occBase.Date.Add($startTimeOfDay)
+              $occItem = $pattern.GetOccurrence($occStart)
+              if ($null -ne $occItem) { return $occItem }
+            }
+          } catch {}
+        }
+        return $item
+      }
+    } catch {}
+  }
+
+  # 2. Busqueda en ventana de calendario por UserProperty("NexusCardId") o titulo+fecha
+  # (Permite migrar automaticamente tarjetas antiguas creadas con ID Graph AAMk... de Power Automate)
+  $now = Get-Date
+  $winStart = $now.Date.AddDays(-30)
+  $winEnd = $now.Date.AddDays(120)
+  $appts = Get-OutlookWindowAppointments -CalendarFolder $cal -WindowStart $winStart -WindowEnd $winEnd
+
+  if ($cardIdStr) {
+    foreach ($a in @($appts)) {
+      $propCard = Get-OutlookUserProp -Appt $a -PropName "NexusCardId"
+      if ($propCard -and $propCard -eq $cardIdStr) {
+        return $a
+      }
+    }
+  }
+
+  $subj = [string](Get-Prop $payload "subject" "")
+  if (-not $subj) { $subj = [string](Get-Prop $Op "cardTitle" "") }
+  $dueDate = [string](Get-Prop $payload "dueDate" "")
+  if ($subj) {
+    $subjNorm = $subj.Trim().ToLowerInvariant()
+    $subjMatches = @($appts | Where-Object {
+      $s = ""
+      try { $s = [string]$_.Subject } catch {}
+      $s -and $s.Trim().ToLowerInvariant() -eq $subjNorm
+    })
+    if ($subjMatches.Count -eq 1) {
+      Write-Log "Evento Outlook re-vinculado por asunto unico -> '$subj'" "INFO"
+      return $subjMatches[0]
+    }
+    if ($subjMatches.Count -gt 1 -and $dueDate) {
+      $dateMatches = @($subjMatches | Where-Object {
+        $d = ""
+        try { $d = ([DateTime]$_.Start).ToString("yyyy-MM-dd") } catch {}
+        $d -eq $dueDate
+      })
+      if ($dateMatches.Count -ge 1) {
+        Write-Log "Evento Outlook re-vinculado por asunto+fecha -> '$subj' ($dueDate)" "INFO"
+        return $dateMatches[0]
+      }
+    }
+  }
+
+  return $null
+}
+
+function Apply-OutlookPayloadToAppointment {
+  param($Appt, [object]$Op)
+  $payload = Get-Prop $Op "payload" $null
+  $subj = [string](Get-Prop $payload "subject" "")
+  if (-not $subj) { $subj = [string](Get-Prop $Op "cardTitle" "Sin titulo") }
+  $Appt.Subject = $subj
+
+  $isAllDay = [bool](Get-Prop $payload "isAllDay" $false)
+  $startStr = [string](Get-Prop $payload "startDateTime" "")
+  $endStr = [string](Get-Prop $payload "endDateTime" "")
+  $dueDateStr = [string](Get-Prop $payload "dueDate" "")
+
+  $startDt = Parse-IsoLocalDateTime -IsoStr $startStr
+  $endDt = Parse-IsoLocalDateTime -IsoStr $endStr
+
+  if ($null -eq $startDt -and $dueDateStr) {
+    $startDt = Parse-IsoLocalDateTime -IsoStr $dueDateStr
+  }
+  if ($null -ne $startDt) {
+    if ($isAllDay) {
+      $dayStart = $startDt.Date
+      $dayEnd = if ($null -ne $endDt -and $endDt.Date -gt $dayStart) { $endDt.Date } else { $dayStart.AddDays(1) }
+      $Appt.Start = $dayStart
+      $Appt.End = $dayEnd
+      $Appt.AllDayEvent = $true
+    } else {
+      $Appt.AllDayEvent = $false
+      $Appt.Start = $startDt
+      if ($null -ne $endDt -and $endDt -gt $startDt) {
+        $Appt.End = $endDt
+      } else {
+        $Appt.End = $startDt.AddMinutes(60)
+      }
+    }
+  }
+
+  $catsRaw = Get-Prop $payload "categories" $null
+  if ($null -ne $catsRaw) {
+    $Appt.Categories = Format-OutlookCategoriesString -CategoriesRaw $catsRaw
+  }
+
+  $cardIdStr = [string](Get-Prop $Op "cardId" "")
+  if ($cardIdStr) {
+    Set-OutlookUserProp -Appt $Appt -PropName "NexusCardId" -Value $cardIdStr
+  }
+}
+
+function Invoke-OutlookCreate {
+  param($OutlookCtx, [object]$Op)
+  if ($null -eq $OutlookCtx) {
+    throw "Outlook Desktop no esta disponible (COM Outlook.Application)."
+  }
+  # olAppointmentItem = 1
+  $appt = $OutlookCtx.app.CreateItem(1)
+  Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op
+  $appt.Save()
+  $eventKey = Get-OutlookAppointmentKey -Appt $appt
+  return [ordered]@{
+    opId        = [string](Get-Prop $Op "opId" "")
+    cardId      = [string](Get-Prop $Op "cardId" "")
+    target      = "outlook"
+    action      = "create"
+    status      = "synced"
+    externalId  = $eventKey
+    processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+}
+
+function Invoke-OutlookUpdate {
+  param($OutlookCtx, [object]$Op)
+  if ($null -eq $OutlookCtx) {
+    throw "Outlook Desktop no esta disponible (COM Outlook.Application)."
+  }
+  $appt = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $Op
+  if ($null -eq $appt) {
+    throw "No se encontro el evento '$(Get-Prop $Op 'cardTitle' '')' en el calendario de Outlook Desktop."
+  }
+  Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op
+  $appt.Save()
+  $eventKey = Get-OutlookAppointmentKey -Appt $appt
+  return [ordered]@{
+    opId        = [string](Get-Prop $Op "opId" "")
+    cardId      = [string](Get-Prop $Op "cardId" "")
+    target      = "outlook"
+    action      = "update"
+    status      = "synced"
+    externalId  = $eventKey
+    processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+}
+
+function Invoke-OutlookDelete {
+  param($OutlookCtx, [object]$Op)
+  if ($null -eq $OutlookCtx) {
+    throw "Outlook Desktop no esta disponible (COM Outlook.Application)."
+  }
+  $appt = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $Op
+  if ($null -eq $appt) {
+    # Si ya no existe en Outlook, considerarlo eliminado para no bloquear la cola
+    Write-Log "Evento Outlook '$(Get-Prop $Op 'cardTitle' '')' ya no existia en calendario (marcado como borrado)." "WARN"
+    return [ordered]@{
+      opId        = [string](Get-Prop $Op "opId" "")
+      cardId      = [string](Get-Prop $Op "cardId" "")
+      target      = "outlook"
+      action      = "delete"
+      status      = "synced"
+      externalId  = [string](Get-Prop $Op "externalId" "")
+      processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    }
+  }
+  $eventKey = Get-OutlookAppointmentKey -Appt $appt
+  $appt.Delete()
+  return [ordered]@{
+    opId        = [string](Get-Prop $Op "opId" "")
+    cardId      = [string](Get-Prop $Op "cardId" "")
+    target      = "outlook"
+    action      = "delete"
+    status      = "synced"
+    externalId  = $eventKey
+    processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+}
+
+function Ensure-OutlookAgendaColumnId {
+  param([object]$Data)
+  $groupsRaw = Get-Prop $Data "columnGroups" $null
+  $groups = [System.Collections.Generic.List[object]]::new()
+  if ($null -ne $groupsRaw) { foreach ($g in @($groupsRaw)) { $groups.Add($g) } }
+
+  $colsRaw = Get-Prop $Data "columns" $null
+  $cols = [System.Collections.Generic.List[object]]::new()
+  if ($null -ne $colsRaw) { foreach ($c in @($colsRaw)) { $cols.Add($c) } }
+
+  $eventosGroup = $groups | Where-Object { ([string](Get-Prop $_ "title" "")).Trim().Equals("Eventos", [System.StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1
+  if ($null -eq $eventosGroup) {
+    $gid = "cgrp_eventos"
+    if ($groups | Where-Object { (Get-Prop $_ "id" "") -eq $gid }) {
+      $gid = "cgrp_eventos_" + (Get-Date).ToString("yyyyMMddHHmmss")
+    }
+    $eventosGroup = [pscustomobject]@{ id = $gid; title = "Eventos" }
+    $groups.Add($eventosGroup)
+    Set-Prop -Obj $Data -Name "columnGroups" -Value $groups.ToArray()
+  }
+  $eventosGroupId = [string](Get-Prop $eventosGroup "id" "cgrp_eventos")
+
+  $agendaCol = $cols | Where-Object {
+    ([string](Get-Prop $_ "groupId" "")) -eq $eventosGroupId -and
+    ([string](Get-Prop $_ "title" "")).Trim().Equals("Agenda", [System.StringComparison]::OrdinalIgnoreCase)
+  } | Select-Object -First 1
+  if ($null -eq $agendaCol) {
+    $agendaCol = $cols | Where-Object {
+      ([string](Get-Prop $_ "title" "")).Trim().Equals("Agenda", [System.StringComparison]::OrdinalIgnoreCase)
+    } | Select-Object -First 1
+  }
+  if ($null -eq $agendaCol) {
+    $cid = "col_agenda"
+    if ($cols | Where-Object { (Get-Prop $_ "id" "") -eq $cid }) {
+      $cid = "col_agenda_" + (Get-Date).ToString("yyyyMMddHHmmss")
+    }
+    $agendaCol = [pscustomobject]@{
+      id       = $cid
+      title    = "Agenda"
+      order    = $cols.Count
+      wipLimit = $null
+      groupId  = $eventosGroupId
+    }
+    $cols.Add($agendaCol)
+    Set-Prop -Obj $Data -Name "columns" -Value $cols.ToArray()
+  }
+  return [string](Get-Prop $agendaCol "id" "col_agenda")
+}
+
+function Sync-OutlookInboundToJson {
+  param(
+    $OutlookCtx,
+    [object]$Data,
+    [int]$PastDays = 7,
+    [int]$FutureDays = 45,
+    [System.Collections.Generic.HashSet[string]]$PendingOutlookCardIds
+  )
+
+  $stats = @{ changed = $false; added = 0; updated = 0; linked = 0 }
+  if ($null -eq $OutlookCtx -or $null -eq $Data) { return $stats }
+
+  $now = Get-Date
+  $winStart = $now.Date.AddDays(-[Math]::Abs($PastDays))
+  $winEnd = $now.Date.AddDays([Math]::Abs($FutureDays) + 1)
+  $appts = Get-OutlookWindowAppointments -CalendarFolder $OutlookCtx.calendar -WindowStart $winStart -WindowEnd $winEnd
+
+  $cardsList = [System.Collections.Generic.List[object]]::new()
+  $rawCards = Get-Prop $Data "cards" $null
+  if ($null -ne $rawCards) { foreach ($c in @($rawCards)) { $cardsList.Add($c) } }
+
+  $archivedList = @()
+  $rawArchived = Get-Prop $Data "archivedCards" $null
+  if ($null -ne $rawArchived) { $archivedList = @($rawArchived) }
+
+  # Construir conjunto de IDs borrados (tombstones)
+  $deletedSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+  $rawDeletedIds = Get-Prop $Data "syncDeletedIds" $null
+  if ($null -ne $rawDeletedIds) {
+    foreach ($did in @($rawDeletedIds)) {
+      if ($did) { [void]$deletedSet.Add([string]$did) }
+    }
+  }
+  $rawDeleted = Get-Prop $Data "syncDeleted" $null
+  if ($null -ne $rawDeleted) {
+    foreach ($d in @($rawDeleted)) {
+      foreach ($k in @("cardId", "outlookEventId")) {
+        $v = [string](Get-Prop $d $k "")
+        if ($v) { [void]$deletedSet.Add($v) }
+      }
+    }
+  }
+
+  $agendaColId = $null
+  $nowIso = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+  foreach ($appt in @($appts)) {
+    $eventKey = Get-OutlookAppointmentKey -Appt $appt
+    if (-not $eventKey) { continue }
+    $entryIdOnly = ""
+    try { $entryIdOnly = [string]$appt.EntryID } catch {}
+    $shortId = "out_" + (Get-ShortStableHash -Text $eventKey)
+    $propCardId = Get-OutlookUserProp -Appt $appt -PropName "NexusCardId"
+
+    # 1. Respetar tombstones de tarjetas borradas en NEXUS
+    if ($deletedSet.Contains($eventKey) -or ($entryIdOnly -and $deletedSet.Contains($entryIdOnly)) -or
+        $deletedSet.Contains("out_$eventKey") -or $deletedSet.Contains($shortId) -or
+        ($propCardId -and $deletedSet.Contains($propCardId))) {
+      continue
+    }
+
+    $subj = ""
+    try { $subj = ([string]$appt.Subject).Trim() } catch {}
+    if (-not $subj) { $subj = "(Sin asunto)" }
+
+    $isAllDay = $false
+    try { $isAllDay = [bool]$appt.AllDayEvent } catch {}
+    $startDt = [DateTime]$appt.Start
+    $endDt = [DateTime]$appt.End
+    $dueDate = $startDt.ToString("yyyy-MM-dd")
+    $dueTime = if ($isAllDay) { "" } else { $startDt.ToString("HH:mm") }
+    $dueEndTime = if ($isAllDay) { "" } else { $endDt.ToString("HH:mm") }
+    $rawCats = ""
+    try { $rawCats = [string]$appt.Categories } catch {}
+    $catTags = @(Get-OutlookCategoriesArray -RawCategories $rawCats)
+
+    # 2. Comprobar si ya esta en archivedCards (no resucitar archivadas)
+    $inArchive = $false
+    foreach ($ac in $archivedList) {
+      $acId = [string](Get-Prop $ac "id" "")
+      $acEv = [string](Get-Prop $ac "outlookEventId" "")
+      $acSync = Get-Prop $ac "sync" $null
+      $acSyncOut = Get-Prop $acSync "outlook" $null
+      $acSyncEv = [string](Get-Prop $acSyncOut "eventId" "")
+      if ($acEv -eq $eventKey -or $acSyncEv -eq $eventKey -or $acId -eq $shortId -or ($propCardId -and $acId -eq $propCardId)) {
+        $inArchive = $true
+        break
+      }
+    }
+    if ($inArchive) { continue }
+
+    # 3. Buscar tarjeta existente en cards (por eventKey, NexusCardId, o titulo+fecha para migrar legacy Graph AAMk...)
+    $matchedCard = $null
+    $matchedByLegacy = $false
+
+    foreach ($c in $cardsList) {
+      $cId = [string](Get-Prop $c "id" "")
+      $cEv = [string](Get-Prop $c "outlookEventId" "")
+      $cSync = Get-Prop $c "sync" $null
+      $cSyncOut = Get-Prop $cSync "outlook" $null
+      $cSyncEv = [string](Get-Prop $cSyncOut "eventId" "")
+      if ($cEv -eq $eventKey -or $cSyncEv -eq $eventKey -or $cId -eq $shortId -or ($propCardId -and $cId -eq $propCardId)) {
+        $matchedCard = $c
+        break
+      }
+    }
+
+    if ($null -eq $matchedCard) {
+      foreach ($c in $cardsList) {
+        $cId = [string](Get-Prop $c "id" "")
+        $cEv = [string](Get-Prop $c "outlookEventId" "")
+        $cTags = @(Get-Prop $c "tags" @())
+        $hasOutTag = $false
+        foreach ($tg in $cTags) {
+          if (([string]$tg).Equals("outlook", [System.StringComparison]::OrdinalIgnoreCase)) { $hasOutTag = $true; break }
+        }
+        $isOutlookCard = $hasOutTag -or $cId.StartsWith("out_") -or [bool]$cEv
+        if (-not $isOutlookCard) { continue }
+        $cTitle = ([string](Get-Prop $c "title" "")).Trim()
+        $cDate = [string](Get-Prop $c "dueDate" "")
+        $cTime = [string](Get-Prop $c "dueTime" "")
+        if ($cTitle.Equals($subj, [System.StringComparison]::OrdinalIgnoreCase) -and $cDate -eq $dueDate -and $cTime -eq $dueTime) {
+          $matchedCard = $c
+          $matchedByLegacy = $true
+          break
+        }
+      }
+    }
+
+    if ($null -ne $matchedCard) {
+      $mId = [string](Get-Prop $matchedCard "id" "")
+      # Si NEXUS tiene una operacion saliente pendiente sobre esta tarjeta, NO pisarla
+      if ($null -ne $PendingOutlookCardIds -and $PendingOutlookCardIds.Contains($mId)) {
+        continue
+      }
+
+      $cardChanged = $false
+      $curEv = [string](Get-Prop $matchedCard "outlookEventId" "")
+      if ($curEv -ne $eventKey) {
+        Set-Prop -Obj $matchedCard -Name "outlookEventId" -Value $eventKey
+        $cSyncObj = Ensure-Prop -Obj $matchedCard -Name "sync" -DefaultValue ([pscustomobject]@{})
+        $cOutObj = Ensure-Prop -Obj $cSyncObj -Name "outlook" -DefaultValue ([pscustomobject]@{ enabled = $true; eventId = $eventKey; status = "synced"; lastSyncedAt = $nowIso; lastError = "" })
+        Set-Prop -Obj $cOutObj -Name "enabled" -Value $true
+        Set-Prop -Obj $cOutObj -Name "eventId" -Value $eventKey
+        Set-Prop -Obj $cOutObj -Name "status" -Value "synced"
+        Set-Prop -Obj $cOutObj -Name "lastSyncedAt" -Value $nowIso
+        $cardChanged = $true
+        if ($matchedByLegacy) { $stats.linked++ }
+      }
+
+      if (([string](Get-Prop $matchedCard "title" "")) -ne $subj) {
+        Set-Prop -Obj $matchedCard -Name "title" -Value $subj
+        $cardChanged = $true
+      }
+      if (([string](Get-Prop $matchedCard "dueDate" "")) -ne $dueDate) {
+        Set-Prop -Obj $matchedCard -Name "dueDate" -Value $dueDate
+        $cardChanged = $true
+      }
+      if (([string](Get-Prop $matchedCard "dueTime" "")) -ne $dueTime) {
+        Set-Prop -Obj $matchedCard -Name "dueTime" -Value $dueTime
+        $cardChanged = $true
+      }
+      if (([string](Get-Prop $matchedCard "dueEndTime" "")) -ne $dueEndTime) {
+        Set-Prop -Obj $matchedCard -Name "dueEndTime" -Value $dueEndTime
+        $cardChanged = $true
+      }
+
+      # Sincronizar etiquetas (conservar "outlook" y actualizar categorias de Outlook)
+      $expectedTags = [System.Collections.Generic.List[string]]::new()
+      $expectedTags.Add("outlook")
+      foreach ($ct in $catTags) { $expectedTags.Add($ct) }
+      $existingTags = @(Get-Prop $matchedCard "tags" @() | ForEach-Object { [string]$_ })
+      $existingSig = (($existingTags | Sort-Object) -join "|").ToLowerInvariant()
+      $expectedSig = (($expectedTags.ToArray() | Sort-Object) -join "|").ToLowerInvariant()
+      if ($existingSig -ne $expectedSig) {
+        Set-Prop -Obj $matchedCard -Name "tags" -Value $expectedTags.ToArray()
+        $cardChanged = $true
+      }
+
+      if ($cardChanged) {
+        Set-Prop -Obj $matchedCard -Name "updatedAt" -Value $nowIso
+        $stats.changed = $true
+        if (-not $matchedByLegacy) { $stats.updated++ }
+      }
+    } else {
+      # 4. Evento nuevo en Outlook -> crear tarjeta en Eventos > Agenda
+      if (-not $agendaColId) {
+        $agendaColId = Ensure-OutlookAgendaColumnId -Data $Data
+      }
+      $newTags = [System.Collections.Generic.List[string]]::new()
+      $newTags.Add("outlook")
+      foreach ($ct in $catTags) { $newTags.Add($ct) }
+
+      $newCard = [ordered]@{
+        id             = $shortId
+        columnId       = $agendaColId
+        title          = $subj
+        priority       = "medium"
+        dueDate        = $dueDate
+        dueWeek        = ""
+        dueTime        = $dueTime
+        dueEndTime     = $dueEndTime
+        tags           = $newTags.ToArray()
+        outlookEventId = $eventKey
+        onenote        = [ordered]@{
+          desktopUri = ""
+          webUrl     = ""
+          pageId     = ""
+          targetType = "page"
+        }
+        sync           = [ordered]@{
+          outlook = [ordered]@{
+            enabled      = $true
+            eventId      = $eventKey
+            status       = "synced"
+            source       = "outlook_desktop_bridge"
+            lastSyncedAt = $nowIso
+            lastError    = ""
+          }
+          onenote = [ordered]@{
+            enabled = $false
+            status  = "idle"
+            pageId  = ""
+          }
+        }
+        createdAt      = $nowIso
+        updatedAt      = $nowIso
+      }
+      $cardsList.Add($newCard)
+      $stats.changed = $true
+      $stats.added++
+      Write-Log "Outlook -> NEXUS (nuevo): '$subj' ($dueDate $(if ($dueTime) { $dueTime } else { 'Todo el dia' }))" "OK"
+    }
+  }
+
+  if ($stats.changed) {
+    Set-Prop -Obj $Data -Name "cards" -Value $cardsList.ToArray()
+  }
+  return $stats
+}
+
+function Check-OneDriveConflictCopies {
+  param([string]$ResolvedJsonPath)
+  try {
+    $dir = Split-Path -Parent $ResolvedJsonPath
+    $base = [System.IO.Path]::GetFileNameWithoutExtension($ResolvedJsonPath)
+    $ext = [System.IO.Path]::GetExtension($ResolvedJsonPath)
+    $conflicts = @(Get-ChildItem -LiteralPath $dir -Filter "$base-*$ext" -ErrorAction SilentlyContinue)
+    if ($conflicts.Count -gt 0) {
+      $names = ($conflicts | ForEach-Object { $_.Name }) -join ", "
+      Write-Log "Aviso OneDrive: se detecto copia de conflicto ($names). Si ya desactivaste Power Automate, borra esa copia duplicada." "WARN"
+    }
+  } catch {}
+}
+
+# ==================== CICLO UNIFICADO (ONENOTE + OUTLOOK) ====================
+
 function Sync-Cycle {
   param(
     [string]$ResolvedJsonPath,
     $OneNote,
+    $OutlookCtx,
+    [bool]$OutlookEnabled = $true,
     [ref]$LastTreeExportAt,
     [ref]$LastRefreshToken,
     [ref]$LastTreeHash,
+    [ref]$LastOutlookImportAt,
     [int]$TreeIntervalSec,
-    [bool]$ForceTree = $false
+    [int]$OutlookImportIntervalSec = 60,
+    [int]$OutlookPastDays = 7,
+    [int]$OutlookFutureDays = 45,
+    [bool]$ForceTree = $false,
+    [bool]$ForceOutlookImport = $false
   )
 
   $data = Read-NexusJson -Path $ResolvedJsonPath
@@ -877,108 +1564,181 @@ function Sync-Cycle {
 
   $pendingOneNote = @($outbox | Where-Object { (Get-Prop $_ "target" "") -eq "onenote" -and (Get-Prop $_ "status" "") -eq "pending" })
   $pendingOutlook = @($outbox | Where-Object { (Get-Prop $_ "target" "") -eq "outlook" -and (Get-Prop $_ "status" "") -eq "pending" })
+
   $reqToken = [string](Get-Prop $onCfg "treeRefreshRequestedAt" "")
   $refreshRequested = ($reqToken -and $reqToken -ne $LastRefreshToken.Value)
   $existingTree = Get-Prop $onCfg "tree" $null
   $existingNbs = Get-Prop $existingTree "notebooks" $null
   $treeMissing = ($null -eq $existingTree) -or ($null -eq $existingNbs) -or (@($existingNbs).Count -eq 0)
-  $treeDue = $ForceTree -or $treeMissing -or $refreshRequested -or (((Get-Date) - $LastTreeExportAt.Value).TotalSeconds -ge $TreeIntervalSec)
+  $treeDue = ($null -ne $OneNote) -and ($ForceTree -or $treeMissing -or $refreshRequested -or (((Get-Date) - $LastTreeExportAt.Value).TotalSeconds -ge $TreeIntervalSec))
 
-  if ($pendingOneNote.Count -eq 0 -and -not $treeDue) {
+  $canRunOutlook = $OutlookEnabled -and ($null -ne $OutlookCtx)
+  $outlookOpsToRun = if ($canRunOutlook) { $pendingOutlook } else { @() }
+  $outlookImportDue = $canRunOutlook -and ($ForceOutlookImport -or (((Get-Date) - $LastOutlookImportAt.Value).TotalSeconds -ge $OutlookImportIntervalSec))
+
+  if ($pendingOneNote.Count -eq 0 -and $outlookOpsToRun.Count -eq 0 -and -not $treeDue -and -not $outlookImportDue) {
     return
   }
 
-  # Si hay cambios de Outlook esperando a Power Automate y no hay ops de OneNote ni refresco manual,
-  # cedemos el archivo en OneDrive para evitar bloqueos con Power Automate.
-  if ($pendingOneNote.Count -eq 0 -and -not $refreshRequested -and -not $treeMissing -and $pendingOutlook.Count -gt 0) {
+  # Si Outlook COM esta desactivado y hay ops de Outlook esperando a Power Automate, cedemos el archivo si no hay trabajo local
+  if (-not $canRunOutlook -and $pendingOneNote.Count -eq 0 -and -not $refreshRequested -and -not $treeMissing -and $pendingOutlook.Count -gt 0) {
     return
   }
 
-  $exported = Export-OneNoteTree -OneNote $OneNote
-  $flatSections = @($exported.sections)
-  $flatPages = @($exported.pages)
   $acks = [System.Collections.Generic.List[object]]::new()
   $processedIds = [System.Collections.Generic.HashSet[string]]::new()
-  $didProcessOps = $false
+  $didProcessOneNote = $false
+  $didProcessOutlook = $false
+  $exported = $null
+  $shouldWriteJson = $false
 
-  foreach ($op in $pendingOneNote) {
-    $opAction = [string](Get-Prop $op "action" "")
-    $opTitle = [string](Get-Prop $op "cardTitle" "")
-    $opIdStr = [string](Get-Prop $op "opId" "")
-    try {
-      Write-Log "Procesando onenote:$opAction -> '$opTitle'..."
-      $ack = switch ($opAction) {
-        "create" { Invoke-OneNoteCreate -OneNote $OneNote -Op $op -FlatSections $flatSections }
-        "update" { Invoke-OneNoteUpdate -OneNote $OneNote -Op $op -FlatPages $flatPages }
-        "delete" { Invoke-OneNoteDelete -OneNote $OneNote -Op $op -FlatPages $flatPages }
-        default  { throw "Accion no soportada: $opAction" }
-      }
-      $acks.Add($ack)
-      [void]$processedIds.Add($opIdStr)
-      $didProcessOps = $true
-      Write-Log "OK onenote:$opAction -> '$opTitle'" "OK"
-    } catch {
-      $errLine = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
-      $errMsg = $_.Exception.Message
-      Write-Log "Error en onenote:$opAction ('$opTitle', linea $errLine): $errMsg" "ERROR"
-      $acks.Add([ordered]@{
-        opId        = $opIdStr
-        cardId      = [string](Get-Prop $op "cardId" "")
-        target      = "onenote"
-        action      = $opAction
-        status      = "error"
-        error       = $errMsg
-        processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-      })
-      [void]$processedIds.Add($opIdStr)
-      $didProcessOps = $true
-    }
-  }
-
-  # Si creamos o borramos paginas, re-exportar el arbol actualizado al instante
-  if ($didProcessOps) {
+  # 1. Procesar operaciones salientes de OneNote Desktop
+  if ($null -ne $OneNote -and ($pendingOneNote.Count -gt 0 -or $treeDue)) {
     $exported = Export-OneNoteTree -OneNote $OneNote
+    $flatSections = @($exported.sections)
+    $flatPages = @($exported.pages)
+
+    foreach ($op in $pendingOneNote) {
+      $opAction = [string](Get-Prop $op "action" "")
+      $opTitle = [string](Get-Prop $op "cardTitle" "")
+      $opIdStr = [string](Get-Prop $op "opId" "")
+      try {
+        Write-Log "Procesando onenote:$opAction -> '$opTitle'..."
+        $ack = switch ($opAction) {
+          "create" { Invoke-OneNoteCreate -OneNote $OneNote -Op $op -FlatSections $flatSections }
+          "update" { Invoke-OneNoteUpdate -OneNote $OneNote -Op $op -FlatPages $flatPages }
+          "delete" { Invoke-OneNoteDelete -OneNote $OneNote -Op $op -FlatPages $flatPages }
+          default  { throw "Accion OneNote no soportada: $opAction" }
+        }
+        $acks.Add($ack)
+        [void]$processedIds.Add($opIdStr)
+        $didProcessOneNote = $true
+        $shouldWriteJson = $true
+        Write-Log "OK onenote:$opAction -> '$opTitle'" "OK"
+      } catch {
+        $errLine = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
+        $errMsg = $_.Exception.Message
+        Write-Log "Error en onenote:$opAction ('$opTitle', linea $errLine): $errMsg" "ERROR"
+        $acks.Add([ordered]@{
+          opId        = $opIdStr
+          cardId      = [string](Get-Prop $op "cardId" "")
+          target      = "onenote"
+          action      = $opAction
+          status      = "error"
+          error       = $errMsg
+          processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+        })
+        [void]$processedIds.Add($opIdStr)
+        $didProcessOneNote = $true
+        $shouldWriteJson = $true
+      }
+    }
+
+    if ($didProcessOneNote) {
+      $exported = Export-OneNoteTree -OneNote $OneNote
+    }
+
+    $newTreeSig = Get-OneNoteTreeSignature -TreeObj $exported.tree
+    $existingTreeSig = if (-not $treeMissing) {
+      if ($LastTreeHash.Value) { $LastTreeHash.Value } else { Get-OneNoteTreeSignature -TreeObj $existingTree }
+    } else { "" }
+
+    if ($didProcessOneNote -or $treeMissing -or $refreshRequested -or $newTreeSig -ne $existingTreeSig) {
+      Set-Prop -Obj $onCfg -Name "tree" -Value $exported.tree
+      Set-Prop -Obj $onCfg -Name "sections" -Value $exported.sections
+      $shouldWriteJson = $true
+      $LastTreeHash.Value = $newTreeSig
+    } else {
+      $LastTreeHash.Value = $newTreeSig
+      if ($ForceTree) {
+        Write-Log "Arbol de OneNote sin cambios respecto al JSON." "INFO"
+      }
+    }
+    $LastTreeExportAt.Value = Get-Date
+    if ($reqToken) { $LastRefreshToken.Value = $reqToken }
   }
 
-  # Comprobar si el arbol realmente cambio antes de tocar onenote-kanban.json en OneDrive
-  $newTreeSig = Get-OneNoteTreeSignature -TreeObj $exported.tree
-  $existingTreeSig = if (-not $treeMissing) {
-    if ($LastTreeHash.Value) { $LastTreeHash.Value } else { Get-OneNoteTreeSignature -TreeObj $existingTree }
-  } else { "" }
-
-  if (-not $didProcessOps -and -not $treeMissing -and -not $refreshRequested -and $newTreeSig -eq $existingTreeSig) {
-    $LastTreeExportAt.Value = Get-Date
-    $LastTreeHash.Value = $newTreeSig
-    if ($ForceTree) {
-      Write-Log "Arbol de OneNote sin cambios respecto al JSON (escritura en OneDrive omitida)." "INFO"
+  # 2. Procesar operaciones salientes de Outlook Desktop (NEXUS -> Outlook)
+  if ($outlookOpsToRun.Count -gt 0) {
+    foreach ($op in $outlookOpsToRun) {
+      $opAction = [string](Get-Prop $op "action" "")
+      $opTitle = [string](Get-Prop $op "cardTitle" "")
+      $opIdStr = [string](Get-Prop $op "opId" "")
+      try {
+        Write-Log "Procesando outlook:$opAction -> '$opTitle'..."
+        $ack = switch ($opAction) {
+          "create" { Invoke-OutlookCreate -OutlookCtx $OutlookCtx -Op $op }
+          "update" { Invoke-OutlookUpdate -OutlookCtx $OutlookCtx -Op $op }
+          "delete" { Invoke-OutlookDelete -OutlookCtx $OutlookCtx -Op $op }
+          default  { throw "Accion Outlook no soportada: $opAction" }
+        }
+        $acks.Add($ack)
+        [void]$processedIds.Add($opIdStr)
+        $didProcessOutlook = $true
+        $shouldWriteJson = $true
+        Write-Log "OK outlook:$opAction -> '$opTitle'" "OK"
+      } catch {
+        $errLine = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
+        $errMsg = $_.Exception.Message
+        Write-Log "Error en outlook:$opAction ('$opTitle', linea $errLine): $errMsg" "ERROR"
+        $acks.Add([ordered]@{
+          opId        = $opIdStr
+          cardId      = [string](Get-Prop $op "cardId" "")
+          target      = "outlook"
+          action      = $opAction
+          status      = "error"
+          error       = $errMsg
+          processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+        })
+        [void]$processedIds.Add($opIdStr)
+        $didProcessOutlook = $true
+        $shouldWriteJson = $true
+      }
     }
+  }
+
+  # 3. Importar/actualizar eventos entrantes de Outlook Desktop (Outlook -> NEXUS)
+  $outlookInboundStats = @{ changed = $false; added = 0; updated = 0; linked = 0 }
+  if ($outlookImportDue) {
+    $pendingOutCardIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($op in $pendingOutlook) {
+      $cid = [string](Get-Prop $op "cardId" "")
+      if ($cid) { [void]$pendingOutCardIds.Add($cid) }
+    }
+    $outlookInboundStats = Sync-OutlookInboundToJson -OutlookCtx $OutlookCtx -Data $data -PastDays $OutlookPastDays -FutureDays $OutlookFutureDays -PendingOutlookCardIds $pendingOutCardIds
+    $LastOutlookImportAt.Value = Get-Date
+    if ($outlookInboundStats.changed) {
+      $shouldWriteJson = $true
+      Write-Log "Outlook -> NEXUS sincronizado: +$($outlookInboundStats.added) nuevo(s), ~$($outlookInboundStats.updated) actualizado(s), $($outlookInboundStats.linked) vinculado(s)." "OK"
+    } elseif ($ForceOutlookImport) {
+      Write-Log "Calendario Outlook sin cambios respecto al JSON." "INFO"
+    }
+  }
+
+  if (-not $shouldWriteJson) {
     return
   }
 
-  # Actualizar arbol y secciones en syncConfig.onenote
-  Set-Prop -Obj $onCfg -Name "tree" -Value $exported.tree
-  Set-Prop -Obj $onCfg -Name "sections" -Value $exported.sections
-
-  # Actualizar syncOutbox (dejando intactas operaciones de outlook u otras pendientes)
+  # 4. Actualizar syncOutbox, syncAcks y syncMeta en una sola escritura limpia
   $remainingOutbox = @($outbox | Where-Object { -not $processedIds.Contains([string](Get-Prop $_ "opId" "")) })
   Set-Prop -Obj $data -Name "syncOutbox" -Value $remainingOutbox
 
-  # Acumular ACKs sin usar @($list)
-  $rawAcks = Get-Prop $data "syncAcks" $null
-  $mergedAcksList = [System.Collections.Generic.List[object]]::new()
-  if ($null -ne $rawAcks) {
-    foreach ($ea in @($rawAcks)) { $mergedAcksList.Add($ea) }
+  if ($acks.Count -gt 0) {
+    $rawAcks = Get-Prop $data "syncAcks" $null
+    $mergedAcksList = [System.Collections.Generic.List[object]]::new()
+    if ($null -ne $rawAcks) {
+      foreach ($ea in @($rawAcks)) { $mergedAcksList.Add($ea) }
+    }
+    foreach ($na in $acks.ToArray()) { $mergedAcksList.Add($na) }
+    Set-Prop -Obj $data -Name "syncAcks" -Value $mergedAcksList.ToArray()
   }
-  foreach ($na in $acks.ToArray()) { $mergedAcksList.Add($na) }
-  Set-Prop -Obj $data -Name "syncAcks" -Value $mergedAcksList.ToArray()
 
-  # Actualizar syncMeta sin romper flujos pendientes de Outlook en Power Automate
   $remainingPending = @($remainingOutbox | Where-Object { (Get-Prop $_ "status" "") -eq "pending" }).Count
   $remainingOutlookPending = @($remainingOutbox | Where-Object { (Get-Prop $_ "target" "") -eq "outlook" -and (Get-Prop $_ "status" "") -eq "pending" }).Count
   $remainingOneNotePending = @($remainingOutbox | Where-Object { (Get-Prop $_ "target" "") -eq "onenote" -and (Get-Prop $_ "status" "") -eq "pending" }).Count
   $syncMeta = Ensure-Prop -Obj $data -Name "syncMeta" -DefaultValue ([pscustomobject]@{
     protocolVersion     = "1.0"
-    lastWriter          = "onenote_desktop_bridge"
+    lastWriter          = "nexus_desktop_bridge"
     lastWriteAt         = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
     revision            = 1
     pendingCount        = 0
@@ -990,28 +1750,18 @@ function Sync-Cycle {
   Set-Prop -Obj $syncMeta -Name "pendingOneNoteCount" -Value $remainingOneNotePending
   Set-Prop -Obj $syncMeta -Name "lastWriteAt" -Value ((Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"))
   if ($remainingOutlookPending -eq 0) {
-    Set-Prop -Obj $syncMeta -Name "lastWriter" -Value "onenote_desktop_bridge"
+    Set-Prop -Obj $syncMeta -Name "lastWriter" -Value "nexus_desktop_bridge"
   }
 
   Write-NexusJson -Path $ResolvedJsonPath -Data $data
-  $LastTreeExportAt.Value = Get-Date
-  $LastTreeHash.Value = $newTreeSig
-  if ($reqToken) { $LastRefreshToken.Value = $reqToken }
 
-  $nbList = @($exported.tree.notebooks)
-  $nbCount = $nbList.Count
-  $secCount = @($exported.sections).Count
-  $pageCount = 0
-  foreach ($nb in $nbList) {
-    $stack = [System.Collections.Stack]::new()
-    $stack.Push($nb)
-    while ($stack.Count -gt 0) {
-      $cur = $stack.Pop()
-      foreach ($s in @($cur.sections)) { $pageCount += @($s.pages).Count }
-      foreach ($g in @($cur.sectionGroups)) { $stack.Push($g) }
-    }
+  if ($null -ne $exported -and ($didProcessOneNote -or $treeMissing -or $refreshRequested)) {
+    $nbList = @($exported.tree.notebooks)
+    $nbCount = $nbList.Count
+    $secCount = @($exported.sections).Count
+    $pageCount = @($exported.pages).Count
+    Write-Log "Arbol OneNote sincronizado en JSON: $nbCount bloc(s), $secCount seccion(es), $pageCount pagina(s)." "OK"
   }
-  Write-Log "Arbol sincronizado en JSON: $nbCount bloc(s), $secCount seccion(es), $pageCount pagina(s)." "OK"
 }
 
 function Get-StartupShortcutPath {
@@ -1040,13 +1790,16 @@ if ($InstallStartup) {
   if ($JsonPath) {
     $psArgs = "$psArgs -JsonPath `"$JsonPath`""
   }
+  if ($DisableOutlook) {
+    $psArgs = "$psArgs -DisableOutlook"
+  }
   $wshell = New-Object -ComObject WScript.Shell
   $shortcut = $wshell.CreateShortcut($lnkPath)
   $shortcut.TargetPath = "powershell.exe"
   $shortcut.Arguments = $psArgs
   $shortcut.WorkingDirectory = Split-Path -Parent $scriptFullPath
   $shortcut.WindowStyle = 7
-  $shortcut.Description = "NEXUS OneNote Desktop Bridge (segundo plano)"
+  $shortcut.Description = "NEXUS Desktop Bridge (OneNote + Outlook en segundo plano)"
   $shortcut.Save()
   Write-Log "Inicio automatico instalado en: $lnkPath" "OK"
   Write-Log "El puente arrancara oculto al iniciar sesion en Windows. Puedes quitarlo con -UninstallStartup." "INFO"
@@ -1065,21 +1818,46 @@ if ($Stop) {
     }
   } catch {}
   if ($stopped -gt 0) {
-    Write-Log "Detenido(s) $stopped proceso(s) del puente NEXUS OneNote." "OK"
+    Write-Log "Detenido(s) $stopped proceso(s) del puente NEXUS." "OK"
   } else {
-    Write-Log "No habia ningun proceso activo del puente NEXUS OneNote." "INFO"
+    Write-Log "No habia ningun proceso activo del puente NEXUS." "INFO"
   }
   exit 0
 }
 
 # ==================== ARRANQUE ====================
+$oneNote = $null
+$outlookCtx = $null
+$outlookEnabled = -not [bool]$DisableOutlook
+
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS OneNote Desktop Bridge v2.2 iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS Desktop Bridge v3.0 (OneNote + Outlook) iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
+  Check-OneDriveConflictCopies -ResolvedJsonPath $resolvedPath
 
-  $oneNote = Get-OneNoteCom
+  try {
+    $oneNote = Get-OneNoteCom
+    Write-Log "OneNote Desktop COM conectado." "OK"
+  } catch {
+    Write-Log "Aviso OneNote COM: $($_.Exception.Message)" "WARN"
+  }
+
+  if ($outlookEnabled) {
+    $outlookCtx = Get-OutlookCom
+    if ($null -ne $outlookCtx) {
+      Write-Log "Outlook Desktop COM conectado (v$($outlookCtx.version)). Ventana calendario: -$OutlookPastDays..+$OutlookFutureDays dias." "OK"
+    } else {
+      Write-Log "Outlook Desktop COM no disponible al iniciar (se reintentara automaticamente)." "WARN"
+    }
+  } else {
+    Write-Log "Outlook Desktop COM desactivado por parametro -DisableOutlook." "INFO"
+  }
+
+  if ($null -eq $oneNote -and $null -eq $outlookCtx) {
+    throw "No se pudo conectar ni con OneNote Desktop ni con Outlook Desktop."
+  }
 } catch {
   $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
   Write-Log "Error fatal al iniciar (linea $lineNum): $($_.Exception.Message)" "ERROR"
@@ -1089,10 +1867,14 @@ try {
 $lastTreeAt = [DateTime]::MinValue
 $lastReqToken = ""
 $lastTreeHash = ""
+$lastOutlookAt = [DateTime]::MinValue
 
 if ($Once) {
   try {
-    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $true
+    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
+      -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) -LastOutlookImportAt ([ref]$lastOutlookAt) `
+      -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
+      -ForceTree $true -ForceOutlookImport $true
   } catch {
     $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
     Write-Log "Error en ejecucion -Once (linea $lineNum): $($_.Exception.Message)" "ERROR"
@@ -1101,17 +1883,25 @@ if ($Once) {
   exit 0
 }
 
-Write-Log "Vigilando cambios cada $PollSeconds s (comprobacion de arbol cada $TreeRefreshSeconds s; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
+Write-Log "Vigilando JSON cada $PollSeconds s (OneNote arbol cada $TreeRefreshSeconds s; Outlook entrante cada $OutlookImportSeconds s; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
 $firstRun = $true
 while ($true) {
   try {
-    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) -TreeIntervalSec $TreeRefreshSeconds -ForceTree $firstRun
+    if ($null -eq $oneNote) { try { $oneNote = Get-OneNoteCom } catch {} }
+    if ($outlookEnabled -and $null -eq $outlookCtx) {
+      $outlookCtx = Get-OutlookCom
+      if ($null -ne $outlookCtx) { Write-Log "Outlook Desktop COM reconectado (v$($outlookCtx.version))." "OK" }
+    }
+    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
+      -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) -LastOutlookImportAt ([ref]$lastOutlookAt) `
+      -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
+      -ForceTree $firstRun -ForceOutlookImport $firstRun
     $firstRun = $false
   } catch {
     $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
     Write-Log "Error en ciclo de sincronizacion (linea $lineNum): $($_.Exception.Message)" "WARN"
-    # Reintentar reconectar COM si OneNote se reinicio
     try { $oneNote = Get-OneNoteCom } catch {}
+    if ($outlookEnabled) { $outlookCtx = Get-OutlookCom }
   }
   Start-Sleep -Seconds $PollSeconds
 }

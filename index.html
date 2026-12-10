@@ -5354,7 +5354,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v19)">v2.19</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v20)">v2.20</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -9988,7 +9988,7 @@
       // Lee solo syncAcks (y el árbol de OneNote) para vincular IDs ya creados y evitar duplicados,
       // manteniendo siempre intactos las tarjetas, columnas, fechas, etiquetas y borrados de la sesión actual.
       async function absorbRemoteSyncAcksBeforeWrite() {
-        const result = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false };
+        const result = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false, inboundOutlookCount: 0 };
         if (!syncState.handle || !state) return result;
 
         let remote = null;
@@ -10007,6 +10007,42 @@
 
         // 1. Conservar árbol de OneNote más reciente del puente COM
         result.treeUpdated = mergeRemoteOneNoteTreeIfNewer(remote);
+
+        // 1b. Conservar eventos nuevos recién importados desde Outlook Desktop (sin pisar ediciones ni borrados locales)
+        if (Array.isArray(remote.cards) && remote.cards.length > 0) {
+          const existingIds = new Set();
+          const existingEventIds = new Set();
+          [...(state.cards || []), ...(state.archivedCards || [])].forEach(c => {
+            if (!c) return;
+            if (c.id) existingIds.add(c.id);
+            const evId = extractOutlookEventId(c);
+            if (evId) existingEventIds.add(evId);
+          });
+          const deletedList = Array.isArray(state.syncDeleted) ? state.syncDeleted : [];
+          let agendaCol = null;
+
+          remote.cards.forEach(rc => {
+            if (!rc || typeof rc !== 'object') return;
+            const isBridgeOutlook = Boolean(
+              (rc.sync && rc.sync.outlook && rc.sync.outlook.source === 'outlook_desktop_bridge') ||
+              (typeof rc.id === 'string' && rc.id.startsWith('out_') && rc.outlookEventId)
+            );
+            if (!isBridgeOutlook) return;
+            const rEvId = extractOutlookEventId(rc);
+            if ((rc.id && existingIds.has(rc.id)) || (rEvId && existingEventIds.has(rEvId))) return;
+            if (deletedList.some(t => cardMatchesDeletedTombstone(rc, t))) return;
+
+            if (!agendaCol) agendaCol = ensureOutlookTargetColumn(state);
+            const fallbackColId = (agendaCol && agendaCol.id) || (state.columns[0] && state.columns[0].id) || 'col_agenda';
+            const normalizedCard = normalizeCard({ ...rc, columnId: fallbackColId }, fallbackColId, state.cards.length);
+            if (normalizedCard) {
+              state.cards.push(normalizedCard);
+              if (normalizedCard.id) existingIds.add(normalizedCard.id);
+              if (rEvId) existingEventIds.add(rEvId);
+              result.inboundOutlookCount++;
+            }
+          });
+        }
 
         // 2. Recopilar ACKs remotos (syncAcks + items de syncOutbox marcados como synced/error)
         const rawAcks = [];
@@ -10287,7 +10323,7 @@
           if (countsBefore.pendingCount === 0) return;
 
           const absorbed = await absorbRemoteSyncAcksBeforeWrite();
-          if (absorbed.ackedCount > 0 || absorbed.errorCount > 0 || absorbed.treeUpdated) {
+          if (absorbed.ackedCount > 0 || absorbed.errorCount > 0 || absorbed.treeUpdated || absorbed.inboundOutlookCount > 0) {
             saveLocalState();
             renderActiveView();
             if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
@@ -10306,7 +10342,7 @@
           }
 
           const countsAfter = countPendingOutbox(state && state.syncOutbox);
-          if (countsAfter.pendingOneNoteCount > 0 && restDelays.length > 0) {
+          if (countsAfter.pendingCount > 0 && restDelays.length > 0) {
             schedulePostSyncAckCheck(restDelays);
           }
         }, nextDelay);
@@ -10332,7 +10368,7 @@
         cancelPostSyncAckCheck();
         syncState.isWriting = true;
         let writable = null;
-        let ackAbsorb = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false };
+        let ackAbsorb = { ackedCount: 0, errorCount: 0, upgradedToUpdate: 0, treeUpdated: false, inboundOutlookCount: 0 };
 
         try {
           syncState.status = 'saving';
@@ -10361,7 +10397,7 @@
           syncState.isWriting = false;
           snapshotDispatchedOutboxOps();
 
-          if (ackAbsorb.ackedCount > 0 || ackAbsorb.errorCount > 0 || ackAbsorb.treeUpdated) {
+          if (ackAbsorb.ackedCount > 0 || ackAbsorb.errorCount > 0 || ackAbsorb.treeUpdated || ackAbsorb.inboundOutlookCount > 0) {
             renderActiveView();
             if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
               renderBiSyncModal();
@@ -10376,8 +10412,8 @@
           updateSyncUI();
 
           const counts = countPendingOutbox(state.syncOutbox);
-          if (counts.pendingOneNoteCount > 0) {
-            // Comprobación puntual de solo lectura (5s y 12s) para recoger la confirmación del puente local de OneNote
+          if (counts.pendingCount > 0) {
+            // Comprobación puntual de solo lectura (5s y 12s) para recoger la confirmación del puente local (OneNote + Outlook)
             schedulePostSyncAckCheck([5000, 12000]);
           }
 
