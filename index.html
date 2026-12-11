@@ -5454,7 +5454,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v24)">v2.24</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v25)">v2.25</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -8351,6 +8351,61 @@
         return result;
       }
 
+      function parseOneNoteDesktopUriHints(desktopUri) {
+        const hints = { pageGuid: '', sectionName: '', pageTitle: '' };
+        if (typeof desktopUri !== 'string' || !desktopUri.trim()) return hints;
+        const gMatch = desktopUri.match(/page-id=\{?([0-9a-fA-F-]+)\}?/i);
+        if (gMatch) hints.pageGuid = gMatch[1].toLowerCase();
+        const sMatch = desktopUri.match(/([^/\\?#]+)\.one(?:#([^&]+))?/i);
+        if (sMatch) {
+          try { hints.sectionName = decodeURIComponent(sMatch[1]).trim(); } catch (_) { hints.sectionName = sMatch[1].trim(); }
+          if (sMatch[2]) {
+            try { hints.pageTitle = decodeURIComponent(sMatch[2]).trim(); } catch (_) { hints.pageTitle = sMatch[2].trim(); }
+          }
+        }
+        return hints;
+      }
+
+      function resolveOneNotePageIdFromTree(desktopUri, fallbackTitle = '') {
+        const tree = getEffectiveOneNoteTree();
+        if (!tree) return '';
+        const hints = parseOneNoteDesktopUriHints(desktopUri);
+        const secs = flattenSectionsFromOneNoteTree(tree);
+        if (secs.length === 0) return '';
+
+        // 1. Coincidencia directa por GUID contenido en el COM ID de página
+        if (hints.pageGuid) {
+          const guidMatches = [];
+          secs.forEach(sec => {
+            (sec.pages || []).forEach(pg => {
+              if (pg && pg.id && pg.id.toLowerCase().includes(hints.pageGuid)) {
+                guidMatches.push(pg.id);
+              }
+            });
+          });
+          if (guidMatches.length === 1) return guidMatches[0];
+        }
+
+        // 2. Coincidencia única por sección (.one) + título de página
+        const candidateTitles = [hints.pageTitle, fallbackTitle]
+          .map(t => (typeof t === 'string' ? t.trim().toLowerCase() : ''))
+          .filter(Boolean);
+        if (hints.sectionName && candidateTitles.length > 0) {
+          const secNorm = hints.sectionName.toLowerCase();
+          const secMatches = [];
+          secs.forEach(sec => {
+            if (!sec || !sec.name || sec.name.trim().toLowerCase() !== secNorm) return;
+            (sec.pages || []).forEach(pg => {
+              if (pg && pg.id && pg.title && candidateTitles.includes(pg.title.trim().toLowerCase())) {
+                secMatches.push(pg.id);
+              }
+            });
+          });
+          if (secMatches.length === 1) return secMatches[0];
+        }
+        return '';
+      }
+
       function countOneNoteTreeStats(tree) {
         if (!tree || !Array.isArray(tree.notebooks)) {
           return { notebooks: 0, sections: 0, pages: 0 };
@@ -11109,7 +11164,9 @@
           tags: Array.isArray(card.tags) ? [...card.tags] : [],
           isDone: done,
           isArchived: Boolean(isArchived || card.archivedAt),
-          syncTitle: Boolean(cfg.onenote.syncTitle),
+          syncTitle: action === 'create'
+            ? true
+            : Boolean(cfg.onenote.syncTitle && (changedFields.includes('title') || changedFields.includes('force'))),
           syncStatusBlock: Boolean(cfg.onenote.syncStatusBlock),
           statusHtml,
           createPageHtml,
@@ -11306,10 +11363,21 @@
 
         // 2. ONENOTE (Crear página, Renombrar título, Reflejar estado)
         if (cfg.onenote.enabled) {
-          const pageId = extractOneNotePageId(nextCard);
+          let pageId = extractOneNotePageId(nextCard);
+          const desktopUri = nextCard.onenote ? (nextCard.onenote.desktopUri || '') : '';
+          const desktopPageGuid = extractDesktopPageGuid(desktopUri);
+          if (!pageId && desktopUri) {
+            const resolvedFromTree = resolveOneNotePageIdFromTree(desktopUri, nextCard.title);
+            if (resolvedFromTree) {
+              pageId = resolvedFromTree;
+              syncStruct.onenote.pageId = pageId;
+              if (nextCard.onenote) nextCard.onenote.pageId = pageId;
+            }
+          }
           const hasOneNoteLink = Boolean(pageId || (nextCard.onenote && (nextCard.onenote.desktopUri || nextCard.onenote.webUrl)));
+          const hasSyncableOneNote = Boolean(pageId || desktopPageGuid);
           const wantsCreate = Boolean(!hasOneNoteLink && syncStruct.onenote.pendingCreate && cfg.onenote.allowCreatePage);
-          const wantsUpdate = Boolean(pageId && syncStruct.onenote.enabled && (cfg.onenote.syncTitle || cfg.onenote.syncStatusBlock));
+          const wantsUpdate = Boolean(hasSyncableOneNote && syncStruct.onenote.enabled && (cfg.onenote.syncTitle || cfg.onenote.syncStatusBlock));
 
           if (wantsCreate) {
             syncStruct.onenote.enabled = true;
@@ -11338,6 +11406,14 @@
             } else if (!prevCard) {
               if (cfg.onenote.syncStatusBlock) changedOneNoteFields.push('status');
             } else {
+              const prevPageId = extractOneNotePageId(prevCard);
+              const prevDesktopGuid = prevCard.onenote ? extractDesktopPageGuid(prevCard.onenote.desktopUri || '') : '';
+              const prevOneNoteEnabled = Boolean(prevCard.sync && prevCard.sync.onenote && prevCard.sync.onenote.enabled);
+              const isNewlyLinked = !prevOneNoteEnabled ||
+                (!prevPageId && !prevDesktopGuid) ||
+                (desktopPageGuid && desktopPageGuid !== prevDesktopGuid) ||
+                (pageId && pageId !== prevPageId);
+              if (isNewlyLinked) changedOneNoteFields.push('link');
               if (cfg.onenote.syncTitle && prevCard.title !== nextCard.title) changedOneNoteFields.push('title');
               if (cfg.onenote.syncStatusBlock) {
                 if (prevCard.columnId !== nextCard.columnId) changedOneNoteFields.push('column');
@@ -11351,7 +11427,7 @@
             }
 
             if (changedOneNoteFields.length > 0) {
-              syncStruct.onenote.pageId = pageId;
+              if (pageId) syncStruct.onenote.pageId = pageId;
               syncStruct.onenote.status = 'pending';
               syncStruct.onenote.lastError = '';
               coalesceOutboxOperation({
@@ -11437,13 +11513,16 @@
           removePendingOutboxOpsForCard(card.id, 'outlook');
         }
 
-        // OneNote: solo podemos enviar delete si existe un Page ID real de la API
+        // OneNote: enviar delete si existe Page ID o enlace desktop onenote: con sync activada
         if (cfg.enabled && cfg.onenote.enabled && cfg.onenote.deleteOnCardDelete) {
           const pageId = extractOneNotePageId(card);
+          const desktopPageGuid = card.onenote ? extractDesktopPageGuid(card.onenote.desktopUri || '') : '';
+          const oneNoteSyncEnabled = Boolean(card.sync && card.sync.onenote && card.sync.onenote.enabled);
           const hasOneNoteLinks = Boolean(card.onenote && (card.onenote.desktopUri || card.onenote.webUrl));
-          if (!pageId) {
+          const canDeleteInOneNote = Boolean(pageId || (desktopPageGuid && oneNoteSyncEnabled));
+          if (!canDeleteInOneNote) {
             removePendingOutboxOpsForCard(card.id, 'onenote');
-            if (hasOneNoteLinks) missingOneNotePageId = true;
+            if (hasOneNoteLinks && oneNoteSyncEnabled) missingOneNotePageId = true;
           } else {
             const now = new Date().toISOString();
             coalesceOutboxOperation({
@@ -15521,6 +15600,16 @@
 
         if (parsed.desktopUri) {
           dom.desktopUriInput.value = parsed.desktopUri;
+          const resolvedPageId = resolveOneNotePageIdFromTree(
+            parsed.desktopUri,
+            parsed.suggestedTitle || (dom.cardTitleInput ? dom.cardTitleInput.value : '')
+          );
+          if (resolvedPageId && dom.cardOneNotePageIdInput) {
+            dom.cardOneNotePageIdInput.value = resolvedPageId;
+          }
+          if (dom.cardSyncOneNoteInput && (resolvedPageId || extractDesktopPageGuid(parsed.desktopUri))) {
+            dom.cardSyncOneNoteInput.checked = true;
+          }
         }
         if (parsed.webUrl) {
           dom.webUrlInput.value = parsed.webUrl;
@@ -15531,20 +15620,21 @@
         if (parsed.suggestedTitle && !dom.cardTitleInput.value.trim()) {
           dom.cardTitleInput.value = parsed.suggestedTitle;
         }
-        if (parsed.dueDate) {
+        const hadDateAlready = Boolean(dom.cardDueDateInput.value.trim());
+        if (parsed.dueDate && !hadDateAlready) {
           dom.cardDueDateInput.value = parsed.dueDate;
           if (cardDueMode === 'week') {
             setCardDueMode('day', { autoConvert: false });
           }
         }
-        if (parsed.dueTime) {
+        if (parsed.dueTime && !dom.cardDueTimeInput.value.trim() && !hadDateAlready) {
           if (dom.cardAllDayInput) dom.cardAllDayInput.checked = false;
           dom.cardDueTimeInput.value = parsed.dueTime;
         }
-        if (parsed.dueEndTime) {
+        if (parsed.dueEndTime && !dom.cardDueEndTimeInput.value.trim() && !hadDateAlready) {
           dom.cardDueEndTimeInput.value = parsed.dueEndTime;
           modalLastAutoEndTime = '';
-        } else if (parsed.dueTime && !dom.cardDueEndTimeInput.value.trim()) {
+        } else if (parsed.dueTime && !dom.cardDueEndTimeInput.value.trim() && !hadDateAlready) {
           const autoEnd = computeDefaultEndTime(parsed.dueTime);
           dom.cardDueEndTimeInput.value = autoEnd;
           modalLastAutoEndTime = autoEnd;
@@ -16553,10 +16643,10 @@
         const dueDate = cardDueMode === 'day' && dom.cardDueDateInput ? dom.cardDueDateInput.value.trim() : '';
         const outlookEventId = dom.cardOutlookEventIdInput ? dom.cardOutlookEventIdInput.value.trim() : '';
         const oneNotePageId = dom.cardOneNotePageIdInput ? dom.cardOneNotePageIdInput.value.trim() : '';
-        const hasDesktopOrWeb = Boolean(
-          (dom.desktopUriInput && dom.desktopUriInput.value.trim()) ||
-          (dom.webUrlInput && dom.webUrlInput.value.trim())
-        );
+        const desktopUriVal = dom.desktopUriInput ? dom.desktopUriInput.value.trim() : '';
+        const webUrlVal = dom.webUrlInput ? dom.webUrlInput.value.trim() : '';
+        const hasDesktopPageGuid = Boolean(extractDesktopPageGuid(desktopUriVal));
+        const hasDesktopOrWeb = Boolean(desktopUriVal || webUrlVal);
         const hasExistingOneNote = Boolean(oneNotePageId || hasDesktopOrWeb);
 
         // Outlook UI
@@ -16609,10 +16699,14 @@
           } else if (!onChecked) {
             dom.cardOneNoteSyncStatus.className = 'bisync-status-chip';
             dom.cardOneNoteSyncStatus.textContent = hasExistingOneNote ? 'Solo lectura' : 'Sin vincular';
+          } else if (hasExistingOneNote && !oneNotePageId && hasDesktopPageGuid) {
+            dom.cardOneNoteSyncStatus.className = 'bisync-status-chip is-pending';
+            dom.cardOneNoteSyncStatus.textContent = 'Enlace OneNote · vinculará al sincronizar';
+            dom.cardOneNoteSyncStatus.title = 'El puente local de OneNote Desktop resolverá el Page ID automáticamente a partir del enlace pegado al pulsar Sincronizar (sin borrar el contenido existente de la página).';
           } else if (hasExistingOneNote && !oneNotePageId) {
             dom.cardOneNoteSyncStatus.className = 'bisync-status-chip is-warning';
-            dom.cardOneNoteSyncStatus.textContent = 'Sin Page ID (solo lectura)';
-            dom.cardOneNoteSyncStatus.title = 'Los enlaces pegados manualmente no incluyen el Page ID de la API. Solo las páginas creadas desde NEXUS o importadas con prefijo on_ se actualizan en OneNote.';
+            dom.cardOneNoteSyncStatus.textContent = 'Solo enlace web (sin page-id)';
+            dom.cardOneNoteSyncStatus.title = 'Para sincronizar una nota existente pega el vínculo copiado desde OneNote de escritorio («Copiar vínculo a la página»), que incluye el identificador onenote:...&page-id={...}.';
           } else if (hasExistingOneNote) {
             const st = existingCard && existingCard.sync && existingCard.sync.onenote ? existingCard.sync.onenote.status : 'synced';
             if (st === 'error') {
@@ -16672,7 +16766,10 @@
         dom.targetTypeInput.value = isEdit && card.onenote && card.onenote.targetType === 'paragraph' ? 'paragraph' : 'page';
 
         const existingOutId = isEdit ? extractOutlookEventId(card) : '';
-        const existingOnId = isEdit ? extractOneNotePageId(card) : '';
+        let existingOnId = isEdit ? extractOneNotePageId(card) : '';
+        if (isEdit && !existingOnId && card.onenote && card.onenote.desktopUri) {
+          existingOnId = resolveOneNotePageIdFromTree(card.onenote.desktopUri, card.title);
+        }
         if (dom.cardOutlookEventIdInput) dom.cardOutlookEventIdInput.value = existingOutId;
         if (dom.cardOneNotePageIdInput) dom.cardOneNotePageIdInput.value = existingOnId;
 
