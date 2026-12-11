@@ -1230,10 +1230,13 @@ function Apply-OutlookPayloadToAppointment {
   $dirty = $false
   $isMeeting = (-not $IsCreate) -and (Test-OutlookIsMeetingWithAttendees -Appt $Appt)
 
-  # Guardar BusyStatus original ANTES de tocar nada (Outlook COM resetea BusyStatus a olFree=0 al tocar AllDayEvent)
+  # Guardar BusyStatus y Sensitivity originales ANTES de tocar nada
+  # (Outlook COM resetea BusyStatus a olFree=0 al tocar AllDayEvent)
   $origBusyStatus = 2 # olBusy (Ocupado)
+  $origSensitivity = $null
   if (-not $IsCreate) {
     try { $origBusyStatus = [int]$Appt.BusyStatus } catch { $origBusyStatus = 2 }
+    try { $origSensitivity = [int]$Appt.Sensitivity } catch { $origSensitivity = $null }
   }
 
   $catsRaw = Get-Prop $payload "categories" $null
@@ -1241,7 +1244,7 @@ function Apply-OutlookPayloadToAppointment {
 
   if ($isMeeting) {
     # PROTECCION DE REUNIONES CON PARTICIPANTES:
-    # Nunca modificar asunto, fecha, hora, AllDayEvent, BusyStatus ni UserProperties en una reunion compartida
+    # Nunca modificar asunto, fecha, hora, AllDayEvent, BusyStatus, Sensitivity ni UserProperties en una reunion compartida
     # para evitar enviar avisos o cancelaciones a los asistentes. Solo sincronizar categorias locales.
     if ($null -ne $targetCats) {
       $curCats = ""
@@ -1251,6 +1254,7 @@ function Apply-OutlookPayloadToAppointment {
       if ($curSig -ne $tgtSig) {
         $Appt.Categories = $targetCats
         try { $Appt.BusyStatus = $origBusyStatus } catch {}
+        if ($null -ne $origSensitivity) { try { $Appt.Sensitivity = $origSensitivity } catch {} }
         $dirty = $true
       }
     }
@@ -1325,6 +1329,18 @@ function Apply-OutlookPayloadToAppointment {
     try {
       if ([int]$Appt.BusyStatus -ne $targetBusy) {
         $Appt.BusyStatus = $targetBusy
+      }
+    } catch {}
+  }
+
+  # Privacidad (Sensitivity): en creacion Privado (olPrivate = 2) por defecto;
+  # en actualizacion conservar SIEMPRE el estado original del evento en Outlook.
+  if ($IsCreate) {
+    try { $Appt.Sensitivity = 2 } catch {}
+  } elseif ($dirty -and $null -ne $origSensitivity) {
+    try {
+      if ([int]$Appt.Sensitivity -ne $origSensitivity) {
+        $Appt.Sensitivity = $origSensitivity
       }
     } catch {}
   }
@@ -2220,7 +2236,7 @@ $outlookEnabled = -not [bool]$DisableOutlook
 
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS Desktop Bridge v3.4 (OneNote + Outlook) iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS Desktop Bridge v3.5 (OneNote + Outlook) iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
   Check-OneDriveConflictCopies -ResolvedJsonPath $resolvedPath
