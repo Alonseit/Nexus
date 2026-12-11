@@ -1107,8 +1107,30 @@ function Test-OutlookEventStillActive {
   }
 }
 
+function Test-OutlookIsMeetingWithAttendees {
+  param($Appt)
+  if ($null -eq $Appt) { return $false }
+  $mStatus = 0
+  try { $mStatus = [int]$Appt.MeetingStatus } catch {}
+  # olNonMeeting = 0; 1=olMeeting (organizador), 3=olMeetingReceived (invitado), 5/7=canceled
+  if ($mStatus -ne 0) { return $true }
+  $recCount = 0
+  try { $recCount = [int]$Appt.Recipients.Count } catch {}
+  if ($recCount -gt 0) { return $true }
+  $reqAtt = ""
+  $optAtt = ""
+  try { $reqAtt = ([string]$Appt.RequiredAttendees).Trim() } catch {}
+  try { $optAtt = ([string]$Appt.OptionalAttendees).Trim() } catch {}
+  if ($reqAtt -or $optAtt) { return $true }
+  return $false
+}
+
 function Resolve-OutlookAppointment {
-  param($OutlookCtx, [object]$Op)
+  param(
+    $OutlookCtx,
+    [object]$Op,
+    [bool]$AllowLooseSubjectMatch = $true
+  )
   if ($null -eq $OutlookCtx) { return $null }
   $ns = $OutlookCtx.ns
   $cal = $OutlookCtx.calendar
@@ -1117,7 +1139,7 @@ function Resolve-OutlookAppointment {
   $payload = Get-Prop $Op "payload" $null
 
   # 1. Resolucion directa por EntryID MAPI (soporta sufijo |occ|yyyy-MM-dd para recurrentes)
-  if ($extId -and -not $extId.StartsWith("AAMk")) {
+  if ($extId -and -not $extId.StartsWith("AAMk") -and -not $extId.StartsWith("AQMk")) {
     $baseId = $extId
     $occDateStr = ""
     if ($extId -match '^(.+)\|occ\|(\d{4}-\d{2}-\d{2})$') {
@@ -1138,6 +1160,8 @@ function Resolve-OutlookAppointment {
               if ($null -ne $occItem) { return $occItem }
             }
           } catch {}
+          # NUNCA devolver la serie maestra si se buscaba una ocurrencia especifica
+          return $null
         }
         return $item
       }
@@ -1145,7 +1169,6 @@ function Resolve-OutlookAppointment {
   }
 
   # 2. Busqueda en ventana de calendario por UserProperty("NexusCardId") o titulo+fecha
-  # (Permite migrar automaticamente tarjetas antiguas creadas con ID Graph AAMk... de Power Automate)
   $now = Get-Date
   $winStart = $now.Date.AddDays(-30)
   $winEnd = $now.Date.AddDays(120)
@@ -1153,11 +1176,18 @@ function Resolve-OutlookAppointment {
 
   if ($cardIdStr) {
     foreach ($a in @($appts)) {
+      $isRecA = $false
+      try { $isRecA = [bool]$a.IsRecurring } catch {}
+      if ($isRecA) { continue }
       $propCard = Get-OutlookUserProp -Appt $a -PropName "NexusCardId"
       if ($propCard -and $propCard -eq $cardIdStr) {
         return $a
       }
     }
+  }
+
+  if (-not $AllowLooseSubjectMatch) {
+    return $null
   }
 
   $subj = [string](Get-Prop $payload "subject" "")
@@ -1170,7 +1200,7 @@ function Resolve-OutlookAppointment {
       try { $s = [string]$_.Subject } catch {}
       $s -and $s.Trim().ToLowerInvariant() -eq $subjNorm
     })
-    if ($subjMatches.Count -eq 1) {
+    if ($subjMatches.Count -eq 1 -and -not (Test-OutlookIsMeetingWithAttendees -Appt $subjMatches[0])) {
       Write-Log "Evento Outlook re-vinculado por asunto unico -> '$subj'" "INFO"
       return $subjMatches[0]
     }
@@ -1178,7 +1208,7 @@ function Resolve-OutlookAppointment {
       $dateMatches = @($subjMatches | Where-Object {
         $d = ""
         try { $d = ([DateTime]$_.Start).ToString("yyyy-MM-dd") } catch {}
-        $d -eq $dueDate
+        $d -eq $dueDate -and -not (Test-OutlookIsMeetingWithAttendees -Appt $_)
       })
       if ($dateMatches.Count -ge 1) {
         Write-Log "Evento Outlook re-vinculado por asunto+fecha -> '$subj' ($dueDate)" "INFO"
@@ -1191,11 +1221,50 @@ function Resolve-OutlookAppointment {
 }
 
 function Apply-OutlookPayloadToAppointment {
-  param($Appt, [object]$Op)
+  param(
+    $Appt,
+    [object]$Op,
+    [bool]$IsCreate = $false
+  )
   $payload = Get-Prop $Op "payload" $null
+  $dirty = $false
+  $isMeeting = (-not $IsCreate) -and (Test-OutlookIsMeetingWithAttendees -Appt $Appt)
+
+  # Guardar BusyStatus original ANTES de tocar nada (Outlook COM resetea BusyStatus a olFree=0 al tocar AllDayEvent)
+  $origBusyStatus = 2 # olBusy (Ocupado)
+  if (-not $IsCreate) {
+    try { $origBusyStatus = [int]$Appt.BusyStatus } catch { $origBusyStatus = 2 }
+  }
+
+  $catsRaw = Get-Prop $payload "categories" $null
+  $targetCats = if ($null -ne $catsRaw) { Format-OutlookCategoriesString -CategoriesRaw $catsRaw } else { $null }
+
+  if ($isMeeting) {
+    # PROTECCION DE REUNIONES CON PARTICIPANTES:
+    # Nunca modificar asunto, fecha, hora, AllDayEvent, BusyStatus ni UserProperties en una reunion compartida
+    # para evitar enviar avisos o cancelaciones a los asistentes. Solo sincronizar categorias locales.
+    if ($null -ne $targetCats) {
+      $curCats = ""
+      try { $curCats = [string]$Appt.Categories } catch {}
+      $curSig = ((@(Get-OutlookCategoriesArray -RawCategories $curCats) | Sort-Object) -join "|").ToLowerInvariant()
+      $tgtSig = ((@(Get-OutlookCategoriesArray -RawCategories $targetCats) | Sort-Object) -join "|").ToLowerInvariant()
+      if ($curSig -ne $tgtSig) {
+        $Appt.Categories = $targetCats
+        try { $Appt.BusyStatus = $origBusyStatus } catch {}
+        $dirty = $true
+      }
+    }
+    return @{ dirty = $dirty; protectedMeeting = $true }
+  }
+
   $subj = [string](Get-Prop $payload "subject" "")
   if (-not $subj) { $subj = [string](Get-Prop $Op "cardTitle" "Sin titulo") }
-  $Appt.Subject = $subj
+  $curSubj = ""
+  try { $curSubj = [string]$Appt.Subject } catch {}
+  if ($IsCreate -or $curSubj -ne $subj) {
+    $Appt.Subject = $subj
+    $dirty = $true
+  }
 
   $isAllDay = [bool](Get-Prop $payload "isAllDay" $false)
   $startStr = [string](Get-Prop $payload "startDateTime" "")
@@ -1204,37 +1273,83 @@ function Apply-OutlookPayloadToAppointment {
 
   $startDt = Parse-IsoLocalDateTime -IsoStr $startStr
   $endDt = Parse-IsoLocalDateTime -IsoStr $endStr
-
   if ($null -eq $startDt -and $dueDateStr) {
     $startDt = Parse-IsoLocalDateTime -IsoStr $dueDateStr
   }
+
+  $curAllDay = $false
+  try { $curAllDay = [bool]$Appt.AllDayEvent } catch {}
+
   if ($null -ne $startDt) {
     if ($isAllDay) {
       $dayStart = $startDt.Date
       $dayEnd = if ($null -ne $endDt -and $endDt.Date -gt $dayStart) { $endDt.Date } else { $dayStart.AddDays(1) }
-      $Appt.Start = $dayStart
-      $Appt.End = $dayEnd
-      $Appt.AllDayEvent = $true
+      $curStart = [DateTime]::MinValue
+      $curEnd = [DateTime]::MinValue
+      try { $curStart = [DateTime]$Appt.Start } catch {}
+      try { $curEnd = [DateTime]$Appt.End } catch {}
+      if ($IsCreate -or -not $curAllDay -or $curStart.Date -ne $dayStart -or $curEnd.Date -ne $dayEnd) {
+        $Appt.Start = $dayStart
+        $Appt.End = $dayEnd
+        if ($IsCreate -or -not $curAllDay) {
+          $Appt.AllDayEvent = $true
+        }
+        $dirty = $true
+      }
     } else {
-      $Appt.AllDayEvent = $false
-      $Appt.Start = $startDt
-      if ($null -ne $endDt -and $endDt -gt $startDt) {
-        $Appt.End = $endDt
-      } else {
-        $Appt.End = $startDt.AddMinutes(60)
+      $targetEndDt = if ($null -ne $endDt -and $endDt -gt $startDt) { $endDt } else { $startDt.AddMinutes(60) }
+      $curStart = [DateTime]::MinValue
+      $curEnd = [DateTime]::MinValue
+      try { $curStart = [DateTime]$Appt.Start } catch {}
+      try { $curEnd = [DateTime]$Appt.End } catch {}
+      if ($IsCreate -or $curAllDay -or $curStart -ne $startDt -or $curEnd -ne $targetEndDt) {
+        # Solo tocar AllDayEvent si realmente cambia (en Outlook COM tocar AllDayEvent resetea BusyStatus a olFree)
+        if ($curAllDay) {
+          $Appt.AllDayEvent = $false
+        }
+        $Appt.Start = $startDt
+        $Appt.End = $targetEndDt
+        $dirty = $true
       }
     }
   }
 
-  $catsRaw = Get-Prop $payload "categories" $null
-  if ($null -ne $catsRaw) {
-    $Appt.Categories = Format-OutlookCategoriesString -CategoriesRaw $catsRaw
+  # Preservar/fijar BusyStatus: en creacion Ocupado (2) para citas con hora y Disponible (0) para todo el dia;
+  # en actualizacion conservar SIEMPRE el estado original del evento en Outlook.
+  $targetBusy = if ($IsCreate) {
+    if ($isAllDay) { 0 } else { 2 }
+  } else {
+    $origBusyStatus
+  }
+  if ($IsCreate -or $dirty) {
+    try {
+      if ([int]$Appt.BusyStatus -ne $targetBusy) {
+        $Appt.BusyStatus = $targetBusy
+      }
+    } catch {}
+  }
+
+  if ($null -ne $targetCats) {
+    $curCats = ""
+    try { $curCats = [string]$Appt.Categories } catch {}
+    $curSig = ((@(Get-OutlookCategoriesArray -RawCategories $curCats) | Sort-Object) -join "|").ToLowerInvariant()
+    $tgtSig = ((@(Get-OutlookCategoriesArray -RawCategories $targetCats) | Sort-Object) -join "|").ToLowerInvariant()
+    if ($IsCreate -or $curSig -ne $tgtSig) {
+      $Appt.Categories = $targetCats
+      $dirty = $true
+    }
   }
 
   $cardIdStr = [string](Get-Prop $Op "cardId" "")
   if ($cardIdStr) {
-    Set-OutlookUserProp -Appt $Appt -PropName "NexusCardId" -Value $cardIdStr
+    $existingCardProp = Get-OutlookUserProp -Appt $Appt -PropName "NexusCardId"
+    if ($existingCardProp -ne $cardIdStr) {
+      Set-OutlookUserProp -Appt $Appt -PropName "NexusCardId" -Value $cardIdStr
+      $dirty = $true
+    }
   }
+
+  return @{ dirty = $dirty; protectedMeeting = $false }
 }
 
 function Invoke-OutlookCreate {
@@ -1244,7 +1359,7 @@ function Invoke-OutlookCreate {
   }
   # olAppointmentItem = 1
   $appt = $OutlookCtx.app.CreateItem(1)
-  Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op
+  $null = Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op -IsCreate $true
   $appt.Save()
   $eventKey = Get-OutlookAppointmentKey -Appt $appt
   return [ordered]@{
@@ -1263,12 +1378,21 @@ function Invoke-OutlookUpdate {
   if ($null -eq $OutlookCtx) {
     throw "Outlook Desktop no esta disponible (COM Outlook.Application)."
   }
-  $appt = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $Op
+  $appt = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $Op -AllowLooseSubjectMatch $true
   if ($null -eq $appt) {
     throw "No se encontro el evento '$(Get-Prop $Op 'cardTitle' '')' en el calendario de Outlook Desktop."
   }
-  Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op
-  $appt.Save()
+  $res = Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op -IsCreate $false
+  if ($res.protectedMeeting) {
+    if ($res.dirty) {
+      $appt.Save()
+      Write-Log "Proteccion de reunion: solo se actualizaron categorias locales en '$(Get-Prop $Op 'cardTitle' '')' (sin tocar fecha/hora/asunto ni enviar avisos)." "INFO"
+    } else {
+      Write-Log "Proteccion de reunion: '$(Get-Prop $Op 'cardTitle' '')' tiene participantes; se omitio modificar fecha/hora/asunto en Outlook para evitar enviar avisos." "WARN"
+    }
+  } elseif ($res.dirty) {
+    $appt.Save()
+  }
   $eventKey = Get-OutlookAppointmentKey -Appt $appt
   return [ordered]@{
     opId        = [string](Get-Prop $Op "opId" "")
@@ -1286,9 +1410,9 @@ function Invoke-OutlookDelete {
   if ($null -eq $OutlookCtx) {
     throw "Outlook Desktop no esta disponible (COM Outlook.Application)."
   }
-  $appt = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $Op
+  # En borrados NUNCA usar coincidencia laxa solo por asunto
+  $appt = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $Op -AllowLooseSubjectMatch $false
   if ($null -eq $appt) {
-    # Si ya no existe en Outlook, considerarlo eliminado para no bloquear la cola
     Write-Log "Evento Outlook '$(Get-Prop $Op 'cardTitle' '')' ya no existia en calendario (marcado como borrado)." "WARN"
     return [ordered]@{
       opId        = [string](Get-Prop $Op "opId" "")
@@ -1301,6 +1425,25 @@ function Invoke-OutlookDelete {
     }
   }
   $eventKey = Get-OutlookAppointmentKey -Appt $appt
+
+  # BLOQUEO CRITICO DE SEGURIDAD: NUNCA borrar/cancelar una reunion con participantes desde NEXUS
+  if (Test-OutlookIsMeetingWithAttendees -Appt $appt) {
+    $recCount = 0
+    try { $recCount = [int]$appt.Recipients.Count } catch {}
+    $subjLog = ""
+    try { $subjLog = [string]$appt.Subject } catch { $subjLog = [string](Get-Prop $Op "cardTitle" "") }
+    Write-Log "PROTECCION DE REUNION: NO se borro ni cancelo '$subjLog' en Outlook porque tiene participantes ($recCount). Si realmente quieres cancelarla, hazlo directamente en Outlook." "WARN"
+    return [ordered]@{
+      opId        = [string](Get-Prop $Op "opId" "")
+      cardId      = [string](Get-Prop $Op "cardId" "")
+      target      = "outlook"
+      action      = "delete"
+      status      = "synced"
+      externalId  = $eventKey
+      processedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    }
+  }
+
   $appt.Delete()
   return [ordered]@{
     opId        = [string](Get-Prop $Op "opId" "")
@@ -1438,6 +1581,7 @@ function Sync-OutlookInboundToJson {
 
     $isAllDay = $false
     try { $isAllDay = [bool]$appt.AllDayEvent } catch {}
+    $isMeetingAppt = Test-OutlookIsMeetingWithAttendees -Appt $appt
     $startDt = [DateTime]$appt.Start
     $endDt = [DateTime]$appt.End
     $dueDate = $startDt.ToString("yyyy-MM-dd")
@@ -1578,6 +1722,12 @@ function Sync-OutlookInboundToJson {
         $changedFields.Add("etiquetas")
       }
 
+      $curIsMeeting = Get-Prop $cOutObj "isMeeting" $null
+      if ($null -eq $curIsMeeting -or [bool]$curIsMeeting -ne $isMeetingAppt) {
+        Set-Prop -Obj $cOutObj -Name "isMeeting" -Value $isMeetingAppt
+        $stats.changed = $true
+      }
+
       if ($cardChanged) {
         Set-Prop -Obj $matchedCard -Name "updatedAt" -Value $nowIso
         if ($contentChanged) {
@@ -1623,6 +1773,7 @@ function Sync-OutlookInboundToJson {
             eventId       = $eventKey
             status        = "synced"
             source        = "outlook_desktop_bridge"
+            isMeeting     = $isMeetingAppt
             lastSyncedAt  = $nowIso
             lastInboundAt = $nowIso
             lastError     = ""
@@ -2069,7 +2220,7 @@ $outlookEnabled = -not [bool]$DisableOutlook
 
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS Desktop Bridge v3.3 (OneNote + Outlook) iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS Desktop Bridge v3.4 (OneNote + Outlook) iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
   Check-OneDriveConflictCopies -ResolvedJsonPath $resolvedPath
