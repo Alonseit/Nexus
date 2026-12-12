@@ -114,10 +114,10 @@
 
     .topbar {
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px 10px;
       padding: 6px 12px;
       min-height: 44px;
       background-color: var(--bg-surface);
@@ -127,8 +127,9 @@
 
     .topbar-left {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
       flex: 1 1 auto;
     }
@@ -221,9 +222,13 @@
 
     .topbar-right {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: flex-end;
       gap: 5px;
-      flex-shrink: 0;
+      min-width: 0;
+      flex: 0 1 auto;
+      margin-left: auto;
     }
 
     /* Selector de vista (Tablero / Calendario) */
@@ -269,18 +274,25 @@
     /* Filtros */
     .filters-group {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 5px;
       min-width: 0;
-      flex-wrap: nowrap;
+      flex: 1 1 auto;
     }
 
     .search-box {
       position: relative;
       display: flex;
       align-items: center;
-      flex-shrink: 1;
-      min-width: 120px;
+      flex: 0 1 170px;
+      min-width: 115px;
+      max-width: 220px;
+      transition: flex-basis 0.16s ease;
+    }
+
+    .search-box:focus-within {
+      flex-basis: 210px;
     }
 
     .search-icon {
@@ -291,7 +303,8 @@
     }
 
     .search-input {
-      width: 170px;
+      width: 100%;
+      min-width: 0;
       height: 28px;
       padding: 0 24px 0 26px;
       border: 1px solid var(--border-strong);
@@ -299,11 +312,10 @@
       background-color: var(--bg-surface);
       font-size: 12px;
       outline: none;
-      transition: width 0.16s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .search-input:focus {
-      width: 215px;
       border-color: var(--accent-onenote);
       box-shadow: 0 0 0 2px rgba(119, 25, 170, 0.12);
     }
@@ -870,14 +882,16 @@
       color: var(--text-primary);
     }
 
-    .manual-sync-btn.has-pending {
+    .manual-sync-btn.has-pending,
+    .quick-json-btn.has-pending {
       background-color: #fef3c7;
       border-color: #f59e0b;
       color: #92400e;
       box-shadow: 0 1px 2px rgba(245, 158, 11, 0.16);
     }
 
-    .manual-sync-btn.has-pending:hover:not(:disabled) {
+    .manual-sync-btn.has-pending:hover:not(:disabled),
+    .quick-json-btn.has-pending:hover:not(:disabled) {
       background-color: #fde68a;
       border-color: #d97706;
       color: #78350f;
@@ -5093,7 +5107,7 @@
     /* ==========================================================================
        Responsive
        ========================================================================== */
-    @media (max-width: 1320px) {
+    @media (max-width: 1360px) {
       .brand-tagline {
         display: none;
       }
@@ -5103,7 +5117,7 @@
       }
     }
 
-    @media (max-width: 1120px) {
+    @media (max-width: 1200px) {
       .topbar {
         flex-wrap: wrap;
         gap: 6px;
@@ -5120,6 +5134,7 @@
         flex: 1 1 100%;
         flex-wrap: wrap;
         justify-content: flex-start;
+        margin-left: 0;
         gap: 5px;
         padding-top: 6px;
         border-top: 1px solid var(--border-subtle);
@@ -5135,15 +5150,34 @@
         display: none;
       }
 
-      .search-box {
-        flex: 1 1 150px;
+      .search-box,
+      .search-box:focus-within {
+        flex: 1 1 140px;
         min-width: 110px;
-        max-width: 240px;
+        max-width: 220px;
+      }
+    }
+
+    @media (max-height: 500px) and (pointer: coarse) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
       }
 
-      .search-input,
-      .search-input:focus {
-        width: 100%;
+      .topbar {
+        padding: 4px 8px;
+        gap: 4px;
+      }
+
+      .topbar-right {
+        padding-top: 4px;
+      }
+
+      .cal-week-body,
+      .cal-day-body {
+        max-height: 75vh;
+        overflow-y: auto;
       }
     }
 
@@ -5166,7 +5200,8 @@
         font-size: 12px;
       }
 
-      .search-box {
+      .search-box,
+      .search-box:focus-within {
         flex: 1 1 120px;
         max-width: none;
       }
@@ -5454,7 +5489,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v25)">v2.25</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v26)">v2.26</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -5641,24 +5676,23 @@
           <span>Cargar OneDrive</span>
         </button>
 
-        <!-- Botón rápido de importación JSON (visible en móvil/navegadores sin File System Access API) -->
-        <button type="button" id="quickImportJsonBtn" class="quick-json-btn" hidden title="Importar último archivo JSON (ej. onenote-kanban.json desde OneDrive)">
+        <!-- Botón rápido de carga JSON (visible en móvil/Android y navegadores sin acceso directo a carpeta OneDrive) -->
+        <button type="button" id="quickImportJsonBtn" class="quick-json-btn" hidden title="1. Cargar el último onenote-kanban.json desde OneDrive al abrir">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
           </svg>
-          <span>Importar</span>
+          <span>Cargar JSON</span>
         </button>
 
-        <!-- Botón rápido de exportación JSON junto a Sincronizar -->
-        <button type="button" id="quickExportJsonBtn" class="quick-json-btn" title="Exportar respaldo JSON (onenote-kanban.json)">
+        <!-- Botón rápido de guardado/exportación JSON -->
+        <button type="button" id="quickExportJsonBtn" class="quick-json-btn" title="Exportar onenote-kanban.json con los cambios actuales">
+          <span id="quickExportDot" class="manual-sync-dot" hidden aria-hidden="true"></span>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
           </svg>
-          <span>Exportar</span>
+          <span id="quickExportJsonBtnText">Exportar JSON</span>
         </button>
 
         <!-- Menú agrupado de Sincronización OneDrive -->
@@ -7441,9 +7475,17 @@
       let cardDueMode = 'day'; // 'day' | 'week'
       let biSyncActiveTab = 'outbox'; // 'outbox' | 'config' | 'guide'
 
+      const isMobileDevice = Boolean(
+        (typeof navigator !== 'undefined' && navigator.userAgentData && navigator.userAgentData.mobile) ||
+        (typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || ''))
+      );
+
       // Estado de sincronización con OneDrive (estrategia manual: siempre manda la sesión activa)
+      // En móvil (Android/iOS) Chrome puede exponer showOpenFilePicker, pero OneDrive no monta carpeta local:
+      // se usa siempre el flujo manual Cargar JSON -> Editar -> Guardar JSON.
       const syncState = {
-        supported: typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function',
+        isMobile: isMobileDevice,
+        supported: !isMobileDevice && typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function',
         handle: null,
         storedHandle: null,
         fileName: '',
@@ -7542,6 +7584,8 @@
         quickReconnectBtn: document.getElementById('quickReconnectBtn'),
         quickImportJsonBtn: document.getElementById('quickImportJsonBtn'),
         quickExportJsonBtn: document.getElementById('quickExportJsonBtn'),
+        quickExportDot: document.getElementById('quickExportDot'),
+        quickExportJsonBtnText: document.getElementById('quickExportJsonBtnText'),
         syncMenuWrap: document.getElementById('syncMenuWrap'),
         syncStatusPill: document.getElementById('syncStatusPill'),
         syncStatusText: document.getElementById('syncStatusText'),
@@ -8929,7 +8973,7 @@
       function persistState() {
         refreshSyncMeta('nexus');
         saveLocalState();
-        if (syncState.handle || syncState.storedHandle) {
+        if (syncState.handle || syncState.storedHandle || !syncState.supported) {
           syncState.hasPendingLocalChanges = true;
           if (syncState.handle && !syncState.isWriting) {
             syncState.status = 'dirty';
@@ -9808,18 +9852,39 @@
       function updateSyncUI() {
         dom.syncStatusPill.className = 'sync-status-pill';
 
-        const hasActiveHandle = Boolean(syncState.handle);
-        const needsPerm = syncState.status === 'needs_permission' && Boolean(syncState.storedHandle);
+        const isDesktopSync = Boolean(syncState.supported);
+        const hasActiveHandle = isDesktopSync && Boolean(syncState.handle);
+        const needsPerm = isDesktopSync && syncState.status === 'needs_permission' && Boolean(syncState.storedHandle);
         const hasUnsynced = Boolean(syncState.hasPendingLocalChanges);
 
+        if (dom.syncMenuWrap) dom.syncMenuWrap.hidden = !isDesktopSync;
         if (dom.syncNowMenuBtn) dom.syncNowMenuBtn.hidden = !hasActiveHandle;
         dom.reloadOneDriveBtn.hidden = !hasActiveHandle;
         dom.unlinkOneDriveBtn.hidden = !hasActiveHandle && !syncState.storedHandle;
         dom.reconnectSyncBtn.hidden = !needsPerm;
         if (dom.quickReconnectBtn) dom.quickReconnectBtn.hidden = !needsPerm;
-        if (dom.quickImportJsonBtn) dom.quickImportJsonBtn.hidden = Boolean(syncState.supported);
+        if (dom.quickImportJsonBtn) dom.quickImportJsonBtn.hidden = isDesktopSync;
         if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !hasActiveHandle;
         if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !hasActiveHandle;
+
+        if (dom.quickExportJsonBtn) {
+          dom.quickExportJsonBtn.className = 'quick-json-btn';
+          if (!isDesktopSync) {
+            if (dom.quickExportJsonBtnText) dom.quickExportJsonBtnText.textContent = 'Guardar JSON';
+            if (hasUnsynced) {
+              dom.quickExportJsonBtn.classList.add('has-pending');
+              if (dom.quickExportDot) dom.quickExportDot.hidden = false;
+              dom.quickExportJsonBtn.title = 'Hay cambios locales · Pulsa para descargar onenote-kanban.json y subirlo a OneDrive';
+            } else {
+              if (dom.quickExportDot) dom.quickExportDot.hidden = true;
+              dom.quickExportJsonBtn.title = '2. Descargar onenote-kanban.json con tus cambios para subirlo a OneDrive';
+            }
+          } else {
+            if (dom.quickExportJsonBtnText) dom.quickExportJsonBtnText.textContent = 'Exportar JSON';
+            if (dom.quickExportDot) dom.quickExportDot.hidden = true;
+            dom.quickExportJsonBtn.title = 'Exportar copia de seguridad en JSON';
+          }
+        }
 
         if (dom.manualSyncBtn) {
           dom.manualSyncBtn.hidden = !hasActiveHandle;
@@ -9855,10 +9920,10 @@
           }
         };
 
-        if (!syncState.supported) {
+        if (!isDesktopSync) {
           dom.openOneDriveBtn.disabled = true;
           dom.createOneDriveBtn.disabled = true;
-          setStatusLabels('Local', 'Modo local (navegador sin File System Access API)');
+          setStatusLabels('JSON manual', 'Modo móvil/manual: usa «Cargar JSON» al abrir y «Guardar JSON» al terminar');
           updateBiSyncIndicators();
           return;
         }
@@ -9894,7 +9959,9 @@
       async function initSyncOnStartup() {
         if (!syncState.supported) {
           updateSyncUI();
-          showEnvBanner('Tu navegador no soporta la File System Access API (requiere Chrome, Edge o Brave en escritorio). El modo local y Exportar/Importar JSON funcionan con normalidad.');
+          if (!syncState.isMobile) {
+            showEnvBanner('Tu navegador no soporta la File System Access API (requiere Chrome, Edge o Brave en escritorio). Usa «Cargar JSON» y «Guardar JSON».');
+          }
           return;
         }
 
@@ -17496,16 +17563,25 @@
          10. Exportar / Importar JSON manual
          ======================================================================== */
       function exportJsonFile() {
+        refreshSyncMeta('nexus');
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `onenote-kanban-${formatDateISO(new Date())}.json`;
+        a.download = !syncState.supported
+          ? 'onenote-kanban.json'
+          : `onenote-kanban-${formatDateISO(new Date())}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        showToast('JSON exportado correctamente.', 'success');
+        if (!syncState.supported) {
+          syncState.hasPendingLocalChanges = false;
+          updateSyncUI();
+          showToast('Guardado «onenote-kanban.json». Súbelo a OneDrive para sobrescribir el anterior.', 'success');
+        } else {
+          showToast('JSON exportado correctamente.', 'success');
+        }
       }
 
       function importJsonFile(file) {
@@ -17521,12 +17597,15 @@
             }
             state = valid;
             const routed = routeOutlookCardsInState(state);
-            persistState();
+            saveLocalState();
+            syncState.hasPendingLocalChanges = false;
+            updateArchiveCounter();
+            updateSyncUI();
             renderActiveView();
             showToast(
               routed.movedCount > 0
-                ? `Tablero importado (${routed.movedCount} tarjeta(s) de Outlook movidas a «Eventos › Agenda»).`
-                : 'Tablero importado correctamente.',
+                ? `JSON cargado (${routed.movedCount} tarjeta(s) de Outlook movidas a «Eventos › Agenda»).`
+                : 'Último JSON cargado correctamente.',
               'success'
             );
           } catch (err) {
