@@ -5489,7 +5489,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v27)">v2.27</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v28)">v2.28</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -17587,23 +17587,30 @@
         // Móvil: el navegador no permite sobrescribir el archivo original, así que se usa
         // el menú Compartir de Android (OneDrive) con el mismo nombre que el JSON cargado.
         const fileName = lastLoadedJsonFileName || 'onenote-kanban.json';
-        try {
-          const file = new File([json], fileName, { type: 'application/json' });
-          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: fileName });
-            syncState.hasPendingLocalChanges = false;
-            updateSyncUI();
-            showToast(`Compartido «${fileName}». En OneDrive elige la carpeta compartida y reemplaza el archivo.`, 'success');
-            return;
+        let failReason = 'Compartir no disponible en este navegador';
+        if (navigator.share && navigator.canShare) {
+          const mimes = ['application/json', 'text/plain', 'application/octet-stream'];
+          failReason = 'Android no admite compartir este tipo de archivo';
+          for (const mime of mimes) {
+            try {
+              const file = new File([json], fileName, { type: mime });
+              if (!navigator.canShare({ files: [file] })) continue;
+              await navigator.share({ files: [file], title: fileName });
+              syncState.hasPendingLocalChanges = false;
+              updateSyncUI();
+              showToast(`Compartido «${fileName}». En OneDrive elige la carpeta compartida y reemplaza el archivo.`, 'success');
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return; // cancelado: sigue pendiente
+              failReason = `Error al compartir: ${err && err.name ? err.name : err}`;
+              console.warn('Compartir JSON falló:', mime, err);
+            }
           }
-        } catch (err) {
-          if (err && err.name === 'AbortError') return; // cancelado: sigue pendiente
-          console.warn('Compartir JSON falló, se usa descarga:', err);
         }
         downloadJsonBlob(json, fileName);
         syncState.hasPendingLocalChanges = false;
         updateSyncUI();
-        showToast(`Descargado «${fileName}» en Descargas. Súbelo a OneDrive para sobrescribir el anterior.`, 'success');
+        showToast(`${failReason}. Descargado «${fileName}» en Descargas; súbelo a OneDrive para sobrescribir el anterior.`, 'error');
       }
 
       function importJsonFile(file) {
