@@ -5489,7 +5489,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v28)">v2.28</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v29)">v2.29</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -17589,22 +17589,32 @@
         const fileName = lastLoadedJsonFileName || 'onenote-kanban.json';
         let failReason = 'Compartir no disponible en este navegador';
         if (navigator.share && navigator.canShare) {
+          // Un solo intento por pulsación (el gesto del usuario se consume al compartir).
+          // Si un tipo MIME falla, la siguiente pulsación prueba el siguiente.
           const mimes = ['application/json', 'text/plain', 'application/octet-stream'];
-          failReason = 'Android no admite compartir este tipo de archivo';
-          for (const mime of mimes) {
-            try {
-              const file = new File([json], fileName, { type: mime });
-              if (!navigator.canShare({ files: [file] })) continue;
-              await navigator.share({ files: [file], title: fileName });
-              syncState.hasPendingLocalChanges = false;
-              updateSyncUI();
-              showToast(`Compartido «${fileName}». En OneDrive elige la carpeta compartida y reemplaza el archivo.`, 'success');
+          let idx = parseInt(localStorage.getItem('nexus.shareMimeIdx') || '0', 10) || 0;
+          if (idx >= mimes.length) idx = 0;
+          const mime = mimes[idx];
+          try {
+            const file = new File([json], fileName, { type: mime });
+            if (!navigator.canShare({ files: [file] })) throw Object.assign(new Error('canShare=false'), { name: 'CannotShare' });
+            await navigator.share({ files: [file], title: fileName });
+            localStorage.setItem('nexus.shareMimeIdx', String(idx));
+            syncState.hasPendingLocalChanges = false;
+            updateSyncUI();
+            showToast(`Compartido «${fileName}». En OneDrive elige la carpeta compartida y reemplaza el archivo.`, 'success');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return; // cancelado: sigue pendiente
+            console.warn('Compartir JSON falló:', mime, err);
+            const next = idx + 1;
+            if (next < mimes.length) {
+              localStorage.setItem('nexus.shareMimeIdx', String(next));
+              showToast(`Compartir como ${mime} falló (${err && err.name}). Pulsa «Guardar JSON» de nuevo para probar otro formato.`, 'error');
               return;
-            } catch (err) {
-              if (err && err.name === 'AbortError') return; // cancelado: sigue pendiente
-              failReason = `Error al compartir: ${err && err.name ? err.name : err}`;
-              console.warn('Compartir JSON falló:', mime, err);
             }
+            localStorage.setItem('nexus.shareMimeIdx', '0');
+            failReason = `Error al compartir: ${err && err.name ? err.name : err}`;
           }
         }
         downloadJsonBlob(json, fileName);
