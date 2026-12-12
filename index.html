@@ -5489,7 +5489,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v26)">v2.26</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v27)">v2.27</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Kanban</span>
           </div>
@@ -17562,30 +17562,53 @@
       /* ========================================================================
          10. Exportar / Importar JSON manual
          ======================================================================== */
-      function exportJsonFile() {
-        refreshSyncMeta('nexus');
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      let lastLoadedJsonFileName = 'onenote-kanban.json';
+
+      function downloadJsonBlob(json, fileName) {
+        const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = !syncState.supported
-          ? 'onenote-kanban.json'
-          : `onenote-kanban-${formatDateISO(new Date())}.json`;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
-        if (!syncState.supported) {
-          syncState.hasPendingLocalChanges = false;
-          updateSyncUI();
-          showToast('Guardado «onenote-kanban.json». Súbelo a OneDrive para sobrescribir el anterior.', 'success');
-        } else {
+      }
+
+      async function exportJsonFile() {
+        refreshSyncMeta('nexus');
+        const json = JSON.stringify(state, null, 2);
+        if (syncState.supported) {
+          downloadJsonBlob(json, `onenote-kanban-${formatDateISO(new Date())}.json`);
           showToast('JSON exportado correctamente.', 'success');
+          return;
         }
+        // Móvil: el navegador no permite sobrescribir el archivo original, así que se usa
+        // el menú Compartir de Android (OneDrive) con el mismo nombre que el JSON cargado.
+        const fileName = lastLoadedJsonFileName || 'onenote-kanban.json';
+        try {
+          const file = new File([json], fileName, { type: 'application/json' });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: fileName });
+            syncState.hasPendingLocalChanges = false;
+            updateSyncUI();
+            showToast(`Compartido «${fileName}». En OneDrive elige la carpeta compartida y reemplaza el archivo.`, 'success');
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return; // cancelado: sigue pendiente
+          console.warn('Compartir JSON falló, se usa descarga:', err);
+        }
+        downloadJsonBlob(json, fileName);
+        syncState.hasPendingLocalChanges = false;
+        updateSyncUI();
+        showToast(`Descargado «${fileName}» en Descargas. Súbelo a OneDrive para sobrescribir el anterior.`, 'success');
       }
 
       function importJsonFile(file) {
         if (!file) return;
+        if (file.name) lastLoadedJsonFileName = file.name;
         const reader = new FileReader();
         reader.onload = () => {
           try {
