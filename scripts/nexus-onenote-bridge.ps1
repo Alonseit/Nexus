@@ -1476,11 +1476,13 @@ function Get-OutlookWindowAppointments {
     [DateTime]$WindowEnd,
     [int]$MaxItems = 2000,
     [ref]$QueryOk = $null,
-    [ref]$Truncated = $null
+    [ref]$Truncated = $null,
+    [ref]$RecurrenceIncomplete = $null
   )
   $results = [System.Collections.Generic.List[object]]::new()
   if ($null -ne $QueryOk) { $QueryOk.Value = $false }
   if ($null -ne $Truncated) { $Truncated.Value = $false }
+  if ($null -ne $RecurrenceIncomplete) { $RecurrenceIncomplete.Value = $false }
   if ($null -eq $CalendarFolder) { return @() }
   $items = $null
   $restricted = $null
@@ -1502,29 +1504,50 @@ function Get-OutlookWindowAppointments {
       return @()
     }
     $count = 0
-    foreach ($it in $restricted) {
-      if ($count -ge $MaxItems) {
+    $scanned = 0
+    $scanLimit = [Math]::Max($MaxItems * 5, 10000)
+    # IMPORTANTE: con IncludeRecurrences hay que recorrer con GetFirst/GetNext.
+    # Un 'foreach' de PowerShell puede enumerar por indice (Count/Item), que ignora IncludeRecurrences
+    # y devuelve solo las series maestras -> las ocurrencias "desaparecen" y se borraban de NEXUS.
+    $it = $restricted.GetFirst()
+    while ($null -ne $it) {
+      $scanned++
+      if ($count -ge $MaxItems -or $scanned -gt $scanLimit) {
         if ($null -ne $Truncated) { $Truncated.Value = $true }
         Release-ComObject $it
         break
       }
-      $cls = 0
-      try { $cls = [int]$it.Class } catch {}
-      # olAppointment = 26
-      if ($cls -ne 26) { Release-ComObject $it; continue }
-      $mStatus = 0
-      try { $mStatus = [int]$it.MeetingStatus } catch {}
-      # olMeetingCanceled = 5, olMeetingReceivedAndCanceled = 7
-      if ($mStatus -eq 5 -or $mStatus -eq 7) { Release-ComObject $it; continue }
-      $st = [DateTime]::MinValue
-      $stOk = $false
-      try { $st = [DateTime]$it.Start; $stOk = $true } catch {}
-      if (-not $stOk -or $st -lt $WindowStart -or $st -ge $WindowEnd) {
-        Release-ComObject $it
-        continue
+      $keep = $false
+      try {
+        $cls = 0
+        try { $cls = [int]$it.Class } catch {}
+        # olAppointment = 26
+        if ($cls -eq 26) {
+          $mStatus = 0
+          try { $mStatus = [int]$it.MeetingStatus } catch {}
+          # olMeetingCanceled = 5, olMeetingReceivedAndCanceled = 7
+          if ($mStatus -ne 5 -and $mStatus -ne 7) {
+            # olApptMaster = 1: si aparece la serie maestra, la expansion de recurrencias no funciono
+            $recState = 0
+            try { $recState = [int]$it.RecurrenceState } catch {}
+            if ($recState -eq 1) {
+              if ($null -ne $RecurrenceIncomplete) { $RecurrenceIncomplete.Value = $true }
+            } else {
+              $st = [DateTime]::MinValue
+              $stOk = $false
+              try { $st = [DateTime]$it.Start; $stOk = $true } catch {}
+              if ($stOk -and $st -ge $WindowStart -and $st -lt $WindowEnd) {
+                $results.Add($it)
+                $count++
+                $keep = $true
+              }
+            }
+          }
+        }
+      } finally {
+        if (-not $keep) { Release-ComObject $it }
       }
-      $results.Add($it)
-      $count++
+      $it = $restricted.GetNext()
     }
     if ($null -ne $QueryOk) { $QueryOk.Value = $true }
   } catch {
@@ -1567,6 +1590,16 @@ function Test-OutlookEventStillActive {
     $m = Test-OutlookEventStillActive -OutlookCtx $OutlookCtx -EventKey $masterKey -DeletedFolderEntryId $DeletedFolderEntryId
     if ($null -ne $m["item"]) { Release-ComObject $m["item"] }
     if ([bool]$m["unknown"] -or [bool]$m["isLegacy"]) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true } }
+    if (-not [bool]$m["exists"]) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false } }
+    # La serie sigue activa: comprobar directamente en el patron si la ocurrencia (o su excepcion movida) existe
+    $occItem = $null
+    try {
+      $probeOp = [pscustomobject]@{ externalId = $EventKey; cardId = ""; cardTitle = ""; payload = $null }
+      $occItem = Resolve-OutlookAppointment -OutlookCtx $OutlookCtx -Op $probeOp -AllowLooseSubjectMatch $false
+    } catch {
+      return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true }
+    }
+    if ($null -ne $occItem) { return @{ exists = $true; item = $occItem; isLegacy = $false; unknown = $false } }
     return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false }
   }
   # IDs legacy de Microsoft Graph (no son EntryID MAPI de Outlook Desktop)
@@ -2156,12 +2189,17 @@ function Sync-OutlookInboundToJson {
   $winEndStr = $now.Date.AddDays([Math]::Abs($FutureDays)).ToString("yyyy-MM-dd")
   $queryOk = $false
   $queryTruncated = $false
-  $appts = @(Get-OutlookWindowAppointments -CalendarFolder $OutlookCtx.calendar -WindowStart $winStart -WindowEnd $winEnd -MaxItems 2000 -QueryOk ([ref]$queryOk) -Truncated ([ref]$queryTruncated))
+  $recIncomplete = $false
+  $appts = @(Get-OutlookWindowAppointments -CalendarFolder $OutlookCtx.calendar -WindowStart $winStart -WindowEnd $winEnd -MaxItems 2000 -QueryOk ([ref]$queryOk) -Truncated ([ref]$queryTruncated) -RecurrenceIncomplete ([ref]$recIncomplete))
   $stats.queryOk = $queryOk
   $stats.truncated = $queryTruncated
   if (-not $queryOk) { return $stats }
   if ($queryTruncated) {
     Write-Log "Aviso: ventana de calendario Outlook supera 2000 eventos; se omitio deteccion de borrados en este ciclo para evitar falsos positivos." "WARN"
+  }
+  if ($recIncomplete) {
+    Write-Log "Aviso: Outlook devolvio series recurrentes sin expandir; se omitio deteccion de borrados en este ciclo para evitar falsos positivos." "WARN"
+    $queryTruncated = $true
   }
 
   $cardsList = [System.Collections.Generic.List[object]]::new()
