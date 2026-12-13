@@ -988,6 +988,246 @@
       user-select: none !important;
     }
 
+    /* Roles superiores (nivel jerárquico por encima de los bloques de columnas) */
+    .role-group {
+      flex: 0 0 auto;
+      height: 100%;
+      max-height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background-color: #e6eef8;
+      border: 1.5px solid #93b4e0;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .role-group.collapsed {
+      flex: 0 0 58px;
+      width: 58px;
+      align-self: stretch;
+      min-height: 240px;
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+      cursor: pointer;
+    }
+
+    .role-group.collapsed:hover {
+      border-color: #2563eb;
+      background-color: #dbeafe;
+      box-shadow: var(--shadow-card);
+    }
+
+    .role-group.collapsed.drag-over {
+      border-color: #2563eb;
+      background-color: #dbeafe;
+      box-shadow: 0 0 0 2px #93c5fd;
+    }
+
+    .role-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px 7px 8px;
+      background: linear-gradient(180deg, #eff6ff 0%, #e0ecff 100%);
+      border-bottom: 1px solid #bfdbfe;
+      flex-shrink: 0;
+    }
+
+    .role-collapse-btn {
+      flex-shrink: 0;
+    }
+
+    .role-collapse-btn svg {
+      transition: transform 0.15s ease;
+    }
+
+    .role-group.collapsed .role-collapse-btn {
+      color: #1d4ed8;
+    }
+
+    .role-group.collapsed .role-collapse-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .role-group-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .role-group-icon {
+      color: #1d4ed8;
+      flex-shrink: 0;
+    }
+
+    .role-group-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #1d4ed8;
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 4px;
+      padding: 0 5px;
+      line-height: 16px;
+      flex-shrink: 0;
+    }
+
+    .role-group-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      transition: background-color 0.12s ease;
+    }
+
+    .role-group-title:hover {
+      background-color: rgba(255, 255, 255, 0.7);
+    }
+
+    .role-group-title-input {
+      width: 180px;
+      max-width: 100%;
+      padding: 2px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid #2563eb;
+      border-radius: 4px;
+      outline: none;
+      background: #ffffff;
+    }
+
+    .role-group-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .role-group-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background-color: #dbeafe;
+      border: 1px solid #93c5fd;
+      color: #1d4ed8;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .role-group-actions {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .role-group-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .role-group-empty {
+      min-width: 220px;
+      padding: 16px;
+      border: 1.5px dashed #93c5fd;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.65);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .role-group.collapsed .role-group-header {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      padding: 10px 4px;
+      height: 100%;
+      border-bottom: none;
+      background: transparent;
+    }
+
+    .role-group.collapsed .role-group-title-wrap {
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .role-group.collapsed .role-group-icon,
+    .role-group.collapsed .role-group-tag {
+      display: none;
+    }
+
+    .role-group.collapsed .role-group-badges {
+      order: 1;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .role-group.collapsed .role-group-count {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      background-color: var(--bg-surface);
+    }
+
+    .role-group.collapsed .wip-badge {
+      padding: 2px 6px;
+      font-size: 10px;
+      line-height: 1.2;
+      background-color: var(--bg-surface);
+    }
+
+    .role-group.collapsed .role-group-title {
+      order: 2;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      color: #1d4ed8;
+      padding: 4px 2px;
+      max-height: 100%;
+      cursor: pointer;
+    }
+
+    .role-group.collapsed .role-group-title:hover {
+      background-color: transparent;
+    }
+
+    .role-group.collapsed .role-group-actions,
+    .role-group.collapsed .role-group-body {
+      display: none;
+    }
+
     /* Bloques superiores de columnas (agrupación jerárquica) */
     .column-group {
       flex: 0 0 auto;
@@ -5315,6 +5555,86 @@
       border-color: #1d4ed8;
     }
 
+    .tree-zoom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
+      border: 1px solid #93c5fd;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+      font-size: 12px;
+    }
+
+    .tree-zoom-crumbs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tree-zoom-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background-color: #dbeafe;
+      border: 1px solid #93c5fd;
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-right: 2px;
+      flex-shrink: 0;
+    }
+
+    .tree-zoom-crumb-btn {
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #1d4ed8;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tree-zoom-crumb-btn:hover {
+      background-color: #dbeafe;
+    }
+
+    .tree-zoom-crumb-sep {
+      color: var(--text-muted);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .tree-zoom-crumb-current {
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 2px 4px;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tree-zoom-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .tree-table-wrap {
       flex: 1;
       min-height: 0;
@@ -5363,6 +5683,26 @@
 
     .tree-table thead th.is-sortable {
       cursor: pointer;
+    }
+
+    .tree-table thead th[draggable="true"] {
+      cursor: grab;
+    }
+
+    .tree-table thead th[draggable="true"]:active {
+      cursor: grabbing;
+    }
+
+    .tree-table thead th.col-dragging {
+      opacity: 0.45;
+    }
+
+    .tree-table thead th.col-drop-left {
+      box-shadow: inset 3px 0 0 0 var(--accent);
+    }
+
+    .tree-table thead th.col-drop-right {
+      box-shadow: inset -3px 0 0 0 var(--accent);
     }
 
     .tree-table thead th.is-sortable:hover {
@@ -5660,6 +6000,14 @@
       font-weight: 700;
     }
 
+    .tree-row.kind-role .tree-row-title {
+      color: #1e3a8a;
+    }
+
+    .tree-row.kind-columnGroup .tree-row-title {
+      color: #5b21b6;
+    }
+
     .tree-row.is-parent-card .tree-row-title {
       font-weight: 600;
     }
@@ -5802,7 +6150,9 @@
     }
 
     .tree-status-cell,
-    .tree-prio-cell {
+    .tree-prio-cell,
+    .tree-role-cell,
+    .tree-cgroup-cell {
       display: flex;
       align-items: center;
       gap: 5px;
@@ -5825,6 +6175,11 @@
       font-size: 11.5px;
       color: var(--text-secondary);
     }
+
+    .tree-role-cell .tree-dot { background-color: #1d4ed8; }
+    .tree-role-cell .tree-status-label { color: #1e3a8a; font-weight: 500; }
+    .tree-cgroup-cell .tree-dot { background-color: #7c3aed; }
+    .tree-cgroup-cell .tree-status-label { color: #5b21b6; font-weight: 500; }
 
     .tree-prio-cell.prio-high .tree-dot { background-color: #b91c1c; }
     .tree-prio-cell.prio-high .tree-prio-label { color: #b91c1c; font-weight: 600; }
@@ -5880,6 +6235,11 @@
     .tree-act-btn:hover:not(:disabled) {
       background: #dbeafe;
       color: var(--accent);
+    }
+
+    .tree-act-btn.is-zoomed {
+      background-color: #dbeafe;
+      color: #1d4ed8;
     }
 
     .tree-act-btn:disabled {
@@ -6680,15 +7040,18 @@
       }
 
       .col-collapse-btn svg,
-      .col-group-collapse-btn svg {
+      .col-group-collapse-btn svg,
+      .role-collapse-btn svg {
         transform: rotate(90deg);
       }
 
       .column.collapsed .col-collapse-btn svg,
-      .column-group.collapsed .col-group-collapse-btn svg {
+      .column-group.collapsed .col-group-collapse-btn svg,
+      .role-group.collapsed .role-collapse-btn svg {
         transform: rotate(-90deg);
       }
 
+      .role-group,
       .column-group {
         flex: none;
         width: 100%;
@@ -6696,6 +7059,7 @@
         max-height: none;
       }
 
+      .role-group-body,
       .column-group-columns {
         flex: none;
         overflow: visible;
@@ -6704,6 +7068,7 @@
         gap: 10px;
       }
 
+      .role-group.collapsed,
       .column-group.collapsed {
         flex: none;
         width: 100%;
@@ -6711,6 +7076,7 @@
         min-height: 0;
       }
 
+      .role-group.collapsed .role-group-header,
       .column-group.collapsed .column-group-header {
         flex-direction: row;
         align-items: center;
@@ -6720,6 +7086,7 @@
         height: auto;
       }
 
+      .role-group.collapsed .role-group-title-wrap,
       .column-group.collapsed .column-group-title-wrap {
         flex-direction: row;
         align-items: center;
@@ -6727,16 +7094,20 @@
         width: auto;
       }
 
+      .role-group.collapsed .role-group-icon,
+      .role-group.collapsed .role-group-tag,
       .column-group.collapsed .column-group-icon {
         display: inline-flex;
       }
 
+      .role-group.collapsed .role-group-badges,
       .column-group.collapsed .column-group-badges {
         order: 0;
         flex-direction: row;
         gap: 5px;
       }
 
+      .role-group.collapsed .role-group-title,
       .column-group.collapsed .column-group-title {
         order: 0;
         writing-mode: horizontal-tb;
@@ -6988,7 +7359,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v31)">v3.1</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v32)">v3.2</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -7316,9 +7687,9 @@
           <span class="kbd-hint">N</span>
         </button>
 
-        <!-- Menú agrupado: Añadir estructura (+ Columna / + Bloque) -->
+        <!-- Menú agrupado: Añadir estructura (+ Columna / + Bloque / + Rol) -->
         <div id="createMenuWrap" class="toolbar-dropdown">
-          <button type="button" id="createMenuBtn" class="topbar-icon-btn" aria-haspopup="true" aria-expanded="false" title="Añadir columna o bloque de columnas" aria-label="Añadir columna o bloque">
+          <button type="button" id="createMenuBtn" class="topbar-icon-btn" aria-haspopup="true" aria-expanded="false" title="Añadir rol, grupo de columnas o columna" aria-label="Añadir rol, bloque o columna">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2"></rect>
               <line x1="9" y1="3" x2="9" y2="21"></line>
@@ -7341,6 +7712,12 @@
                   <line x1="8" y1="12" x2="16" y2="12"></line>
                 </svg>
                 <span>Nueva columna</span>
+              </button>
+              <button type="button" id="newRoleBtn" class="toolbar-menu-item" title="Agrupar grupos de columnas o columnas bajo un Rol superior">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2L3 7v6c0 5 3.8 9.7 9 11 5.2-1.3 9-6 9-11V7l-9-5z"></path>
+                </svg>
+                <span>Nuevo rol</span>
               </button>
               <button type="button" id="newColumnGroupBtn" class="toolbar-menu-item" title="Agrupar varias columnas bajo un bloque superior">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7595,14 +7972,16 @@
       <div class="tree-toolbar">
         <div class="tree-toolbar-left">
           <div id="treeGroupSwitcher" class="view-switcher" role="group" aria-label="Agrupar árbol">
-            <button type="button" class="view-switch-btn active" data-tree-group="hierarchy" aria-pressed="true" title="Libretas, secciones, tareas y subtareas en árbol">Jerarquía</button>
+            <button type="button" class="view-switch-btn active" data-tree-group="hierarchy" aria-pressed="true" title="Libretas, secciones, tareas y subtareas">OneNote</button>
+            <button type="button" class="view-switch-btn" data-tree-group="column" aria-pressed="false" title="Rol › Grupo de columnas › Columna › Tareas">Roles / Col.</button>
+            <button type="button" class="view-switch-btn" data-tree-group="full" aria-pressed="false" title="Rol › Grupo de columnas › Columna › Libreta › Sección › Tareas">Completo</button>
             <button type="button" class="view-switch-btn" data-tree-group="tasks" aria-pressed="false" title="Solo jerarquía de tareas y subtareas">Solo tareas</button>
-            <button type="button" class="view-switch-btn" data-tree-group="column" aria-pressed="false" title="Agrupado por columna/estado dentro del árbol">Columnas</button>
             <button type="button" class="view-switch-btn" data-tree-group="tag" aria-pressed="false" title="Agrupado por etiqueta dentro del árbol">Etiquetas</button>
           </div>
 
           <button type="button" id="treeExpandAllBtn" class="btn btn-sm" title="Expandir todo el árbol">Expandir todo</button>
           <button type="button" id="treeCollapseAllBtn" class="btn btn-sm" title="Contraer ramas del árbol">Contraer todo</button>
+          <button type="button" id="treeResetColsBtn" class="btn btn-sm" hidden title="Restablecer orden y ancho de columnas">Restablecer col.</button>
         </div>
 
         <div class="tree-toolbar-right">
@@ -7618,6 +7997,8 @@
       <div id="treeRootDropZone" class="tree-root-dropzone" hidden>
         Suelta aquí para mover la tarjeta al Nivel 1 (tarea raíz)
       </div>
+
+      <div id="treeZoomBar" class="tree-zoom-bar" hidden aria-label="Foco activo en el árbol"></div>
 
       <div id="treeList" class="tree-table-wrap" aria-label="Árbol jerárquico de tareas"></div>
     </section>
@@ -8049,6 +8430,15 @@
           </div>
 
           <div class="form-group">
+            <label for="columnGroupRoleInput" class="form-label">
+              <span>Rol superior (opcional)</span>
+            </label>
+            <select id="columnGroupRoleInput" class="select-control">
+              <option value="">— Ninguno (sin rol) —</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <span class="form-label">
               <span>Columnas incluidas *</span>
               <span class="form-hint">Marca las columnas que pertenecen a este bloque</span>
@@ -8078,6 +8468,67 @@
           <div class="modal-footer-right">
             <button type="button" id="cancelColumnGroupModalBtn" class="btn">Cancelar</button>
             <button type="submit" class="btn btn-primary">Guardar bloque</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Crear / Configurar Rol (nivel superior a grupos de columnas) -->
+  <div id="roleModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="roleModalTitle" class="modal-title">Nuevo rol</h2>
+        <button type="button" id="closeRoleModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <form id="roleForm" novalidate>
+        <div class="modal-body">
+          <input type="hidden" id="roleIdInput">
+
+          <div class="form-group">
+            <label for="roleTitleInput" class="form-label"><span>Nombre del rol *</span></label>
+            <input type="text" id="roleTitleInput" class="input-control" placeholder="Ej. Personal, Trabajo, Empresa..." required>
+          </div>
+
+          <div class="form-group">
+            <span class="form-label">
+              <span>Grupos de columnas incluidos</span>
+              <span class="form-hint">Marca los grupos de columnas que pertenecen a este rol</span>
+            </span>
+            <div id="roleGroupsList" class="col-group-checklist"></div>
+          </div>
+
+          <div id="roleLooseColsGroup" class="form-group" hidden>
+            <span class="form-label">
+              <span>Columnas sueltas incluidas (opcional)</span>
+              <span class="form-hint">Columnas sin grupo asignado</span>
+            </span>
+            <div id="roleLooseColsList" class="col-group-checklist"></div>
+          </div>
+
+          <div id="roleOrderGroup" class="form-group" hidden>
+            <span class="form-label">Posición del rol en el tablero</span>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="moveRoleLeftBtn" class="btn btn-sm">&larr; Mover izquierda</button>
+              <button type="button" id="moveRoleRightBtn" class="btn btn-sm">Mover derecha &rarr;</button>
+            </div>
+          </div>
+
+          <div id="roleDeleteGroup" class="form-group" hidden>
+            <span class="form-label">Eliminar rol</span>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span class="form-hint">Los grupos de columnas y las columnas no se eliminarán; quedarán fuera del rol.</span>
+              <button type="button" id="deleteRoleBtn" class="btn btn-sm btn-danger">Eliminar rol</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" id="cancelRoleModalBtn" class="btn">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar rol</button>
           </div>
         </div>
       </form>
@@ -8982,8 +9433,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.1';
-      const PWA_CACHE_VERSION = 'v31';
+      const APP_VERSION = '3.2';
+      const PWA_CACHE_VERSION = 'v32';
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
       const IDB_NAME = 'onenote_kanban_fs';
@@ -9077,6 +9528,7 @@
           syncHistory: [],
           syncDeleted: [],
           syncDeletedIds: [],
+          roles: [],
           columnGroups: [],
           columns: [
             { id: 'col_backlog', title: 'Pendiente', order: 0, wipLimit: null, groupId: null },
@@ -9142,6 +9594,7 @@
       let collapsedGroups = new Set();
       let collapsedColumns = new Set();
       let collapsedColumnGroups = new Set();
+      let collapsedRoles = new Set();
       let selectedCardIds = new Set();
       let archiveSearchQuery = '';
       let draggedCardId = null;
@@ -9161,15 +9614,19 @@
       let calWeeklyShowAll = false;
       let calWeeklyHideDone = false;
       let hideSubtasks = false;
-      let treeGroupBy = 'hierarchy'; // 'hierarchy' | 'tasks' | 'column' | 'tag'
+      let treeGroupBy = 'hierarchy'; // 'hierarchy' | 'column' | 'full' | 'tasks' | 'tag'
       let treeCollapsedIds = new Set();
       let treeHideDone = false;
-      let treeInlineTarget = null; // null | { type: 'card', parentId: string } | { type: 'section', key: string, sectionMeta: object }
+      let treeInlineTarget = null; // null | { type: 'card', parentId: string } | { type: 'section', key: string, sectionMeta: object } | { type: 'column', key: string, columnId: string }
       let treeDraggedCardId = null;
       let treeSelectedKey = null;
-      let treeSortCol = null; // null | 'title' | 'done' | 'progress' | 'start' | 'due' | 'status' | 'priority' | 'tags'
+      let treeSortCol = null; // null | 'title' | 'done' | 'progress' | 'start' | 'due' | 'role' | 'colGroup' | 'status' | 'priority' | 'tags'
       let treeSortDir = 'asc'; // 'asc' | 'desc'
       let treeColWidths = {}; // { [colKey]: px }
+      let treeColOrder = null; // null | string[]
+      let treeDraggedColKey = null;
+      let treeIsResizingCol = false;
+      let treeZoomNodeKey = null;
       let lastTreeCollapsibleKeys = [];
       let ganttZoom = 'week'; // 'day' | 'week' | 'month' | 'quarter'
       let ganttGroupBy = 'hierarchy'; // 'hierarchy' | 'onenote' | 'column' | 'tag'
@@ -9219,10 +9676,12 @@
         treeGroupSwitcher: document.getElementById('treeGroupSwitcher'),
         treeExpandAllBtn: document.getElementById('treeExpandAllBtn'),
         treeCollapseAllBtn: document.getElementById('treeCollapseAllBtn'),
+        treeResetColsBtn: document.getElementById('treeResetColsBtn'),
         treeSummaryPill: document.getElementById('treeSummaryPill'),
         treeHideDoneInput: document.getElementById('treeHideDoneInput'),
         treeAddRootBtn: document.getElementById('treeAddRootBtn'),
         treeRootDropZone: document.getElementById('treeRootDropZone'),
+        treeZoomBar: document.getElementById('treeZoomBar'),
         treeList: document.getElementById('treeList'),
         ganttView: document.getElementById('ganttView'),
         ganttZoomSwitcher: document.getElementById('ganttZoomSwitcher'),
@@ -9317,6 +9776,7 @@
         exportJsonBtn: document.getElementById('exportJsonBtn'),
         importJsonBtn: document.getElementById('importJsonBtn'),
         importFileInput: document.getElementById('importFileInput'),
+        newRoleBtn: document.getElementById('newRoleBtn'),
         newColumnGroupBtn: document.getElementById('newColumnGroupBtn'),
         newColumnBtn: document.getElementById('newColumnBtn'),
         newCardBtn: document.getElementById('newCardBtn'),
@@ -9442,12 +9902,30 @@
         columnGroupForm: document.getElementById('columnGroupForm'),
         columnGroupIdInput: document.getElementById('columnGroupIdInput'),
         columnGroupTitleInput: document.getElementById('columnGroupTitleInput'),
+        columnGroupRoleInput: document.getElementById('columnGroupRoleInput'),
         columnGroupColumnsList: document.getElementById('columnGroupColumnsList'),
         columnGroupOrderGroup: document.getElementById('columnGroupOrderGroup'),
         moveColGroupLeftBtn: document.getElementById('moveColGroupLeftBtn'),
         moveColGroupRightBtn: document.getElementById('moveColGroupRightBtn'),
         columnGroupDeleteGroup: document.getElementById('columnGroupDeleteGroup'),
         deleteColumnGroupBtn: document.getElementById('deleteColumnGroupBtn'),
+
+        // Modal rol (nivel superior a bloques de columnas)
+        roleModalBackdrop: document.getElementById('roleModalBackdrop'),
+        roleModalTitle: document.getElementById('roleModalTitle'),
+        closeRoleModalBtn: document.getElementById('closeRoleModalBtn'),
+        cancelRoleModalBtn: document.getElementById('cancelRoleModalBtn'),
+        roleForm: document.getElementById('roleForm'),
+        roleIdInput: document.getElementById('roleIdInput'),
+        roleTitleInput: document.getElementById('roleTitleInput'),
+        roleGroupsList: document.getElementById('roleGroupsList'),
+        roleLooseColsGroup: document.getElementById('roleLooseColsGroup'),
+        roleLooseColsList: document.getElementById('roleLooseColsList'),
+        roleOrderGroup: document.getElementById('roleOrderGroup'),
+        moveRoleLeftBtn: document.getElementById('moveRoleLeftBtn'),
+        moveRoleRightBtn: document.getElementById('moveRoleRightBtn'),
+        roleDeleteGroup: document.getElementById('roleDeleteGroup'),
+        deleteRoleBtn: document.getElementById('deleteRoleBtn'),
 
         // Barra y modal de edición masiva
         bulkActionBar: document.getElementById('bulkActionBar'),
@@ -10760,13 +11238,32 @@
         if (!Array.isArray(data.columns) || data.columns.length === 0) return null;
         if (!Array.isArray(data.cards)) return null;
 
+        const seenRoleIds = new Set();
+        const roles = Array.isArray(data.roles)
+          ? data.roles
+              .filter(r => r && typeof r === 'object')
+              .map((r, idx) => ({
+                id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : generateId('role'),
+                title: typeof r.title === 'string' && r.title.trim() ? r.title.trim() : `Rol ${idx + 1}`
+              }))
+              .filter(r => {
+                if (seenRoleIds.has(r.id)) return false;
+                seenRoleIds.add(r.id);
+                return true;
+              })
+          : [];
+        const validRoleIds = new Set(roles.map(r => r.id));
+
         const seenGroupIds = new Set();
         const columnGroups = Array.isArray(data.columnGroups)
           ? data.columnGroups
               .filter(g => g && typeof g === 'object')
               .map((g, idx) => ({
                 id: typeof g.id === 'string' && g.id.trim() ? g.id.trim() : generateId('cgrp'),
-                title: typeof g.title === 'string' && g.title.trim() ? g.title.trim() : `Bloque ${idx + 1}`
+                title: typeof g.title === 'string' && g.title.trim() ? g.title.trim() : `Bloque ${idx + 1}`,
+                roleId: typeof g.roleId === 'string' && validRoleIds.has(g.roleId.trim())
+                  ? g.roleId.trim()
+                  : null
               }))
               .filter(g => {
                 if (seenGroupIds.has(g.id)) return false;
@@ -10779,17 +11276,23 @@
         const seenColIds = new Set();
         const columns = data.columns
           .filter(c => c && typeof c === 'object')
-          .map((c, idx) => ({
-            id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : generateId('col'),
-            title: typeof c.title === 'string' && c.title.trim() ? c.title.trim() : `Columna ${idx + 1}`,
-            order: typeof c.order === 'number' && Number.isFinite(c.order) ? c.order : idx,
-            wipLimit: typeof c.wipLimit === 'number' && Number.isFinite(c.wipLimit) && c.wipLimit > 0
-              ? Math.floor(c.wipLimit)
-              : null,
-            groupId: typeof c.groupId === 'string' && validGroupIds.has(c.groupId.trim())
+          .map((c, idx) => {
+            const cleanGroupId = typeof c.groupId === 'string' && validGroupIds.has(c.groupId.trim())
               ? c.groupId.trim()
-              : null
-          }))
+              : null;
+            return {
+              id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : generateId('col'),
+              title: typeof c.title === 'string' && c.title.trim() ? c.title.trim() : `Columna ${idx + 1}`,
+              order: typeof c.order === 'number' && Number.isFinite(c.order) ? c.order : idx,
+              wipLimit: typeof c.wipLimit === 'number' && Number.isFinite(c.wipLimit) && c.wipLimit > 0
+                ? Math.floor(c.wipLimit)
+                : null,
+              groupId: cleanGroupId,
+              roleId: cleanGroupId
+                ? null
+                : (typeof c.roleId === 'string' && validRoleIds.has(c.roleId.trim()) ? c.roleId.trim() : null)
+            };
+          })
           .filter(c => {
             if (seenColIds.has(c.id)) return false;
             seenColIds.add(c.id);
@@ -10891,6 +11394,7 @@
           syncDeleted,
           syncDeletedIds,
           tags,
+          roles,
           columnGroups: activeColumnGroups,
           columns,
           cards,
@@ -10971,6 +11475,9 @@
             if (Array.isArray(prefs.collapsedColumnGroups)) {
               collapsedColumnGroups = new Set(prefs.collapsedColumnGroups.filter(k => typeof k === 'string'));
             }
+            if (Array.isArray(prefs.collapsedRoles)) {
+              collapsedRoles = new Set(prefs.collapsedRoles.filter(k => typeof k === 'string'));
+            }
             if (typeof prefs.calUnscheduledCollapsed === 'boolean') {
               calUnscheduledCollapsed = prefs.calUnscheduledCollapsed;
             }
@@ -11000,7 +11507,7 @@
             }
             if (prefs.treeGroupBy === 'onenote') {
               treeGroupBy = 'hierarchy';
-            } else if (['hierarchy', 'tasks', 'column', 'tag'].includes(prefs.treeGroupBy)) {
+            } else if (['hierarchy', 'column', 'full', 'tasks', 'tag'].includes(prefs.treeGroupBy)) {
               treeGroupBy = prefs.treeGroupBy;
             }
             if (Array.isArray(prefs.treeCollapsedIds)) {
@@ -11018,6 +11525,10 @@
                 }
               });
               treeColWidths = cleaned;
+            }
+            if (Array.isArray(prefs.treeColOrder)) {
+              const cleanedOrder = [...new Set(prefs.treeColOrder.filter(k => typeof k === 'string' && k.trim()))];
+              treeColOrder = cleanedOrder.length > 0 ? cleanedOrder : null;
             }
             if (['day', 'week', 'month', 'quarter'].includes(prefs.ganttZoom)) {
               ganttZoom = prefs.ganttZoom;
@@ -11073,6 +11584,7 @@
             collapsedGroups: [...collapsedGroups],
             collapsedColumns: [...collapsedColumns],
             collapsedColumnGroups: [...collapsedColumnGroups],
+            collapsedRoles: [...collapsedRoles],
             calUnscheduledCollapsed,
             calUnscheduledPosition,
             calUnscheduledHideDone,
@@ -11085,6 +11597,7 @@
             treeCollapsedIds: [...treeCollapsedIds],
             treeHideDone,
             treeColWidths,
+            treeColOrder,
             ganttZoom,
             ganttGroupBy,
             ganttCollapsedIds: [...ganttCollapsedIds],
@@ -11124,6 +11637,7 @@
 
       function ensureOutlookTargetColumn(targetState = state) {
         if (!targetState) return null;
+        if (!Array.isArray(targetState.roles)) targetState.roles = [];
         if (!Array.isArray(targetState.columnGroups)) targetState.columnGroups = [];
         if (!Array.isArray(targetState.columns)) targetState.columns = [];
 
@@ -11136,7 +11650,7 @@
           const groupId = targetState.columnGroups.some(g => g.id === 'cgrp_eventos')
             ? generateId('cgrp')
             : 'cgrp_eventos';
-          eventosGroup = { id: groupId, title: OUTLOOK_TARGET_GROUP_TITLE };
+          eventosGroup = { id: groupId, title: OUTLOOK_TARGET_GROUP_TITLE, roleId: null };
           targetState.columnGroups.push(eventosGroup);
           structureChanged = true;
         }
@@ -11154,31 +11668,19 @@
             title: OUTLOOK_TARGET_COL_TITLE,
             order: targetState.columns.length,
             wipLimit: null,
-            groupId: eventosGroup.id
+            groupId: eventosGroup.id,
+            roleId: null
           };
           targetState.columns.push(agendaCol);
           structureChanged = true;
         } else if (agendaCol.groupId !== eventosGroup.id) {
           agendaCol.groupId = eventosGroup.id;
+          agendaCol.roleId = null;
           structureChanged = true;
         }
 
         if (structureChanged) {
-          const cols = [...targetState.columns].sort((a, b) => a.order - b.order);
-          const groupMap = new Map(targetState.columnGroups.map(g => [g.id, g]));
-          const emitted = new Set();
-          const ordered = [];
-          cols.forEach(c => {
-            if (c.groupId && groupMap.has(c.groupId)) {
-              if (emitted.has(c.groupId)) return;
-              emitted.add(c.groupId);
-              cols.filter(x => x.groupId === c.groupId).forEach(x => ordered.push(x));
-            } else {
-              ordered.push(c);
-            }
-          });
-          ordered.forEach((c, i) => { c.order = i; });
-          targetState.columns = ordered;
+          applyBoardTopSegmentsOrder(getBoardTopSegments(targetState), targetState);
         }
 
         return agendaCol;
@@ -14818,6 +15320,7 @@
             syncDeleted: { type: 'array' },
             syncDeletedIds: { type: 'array', items: { type: 'string' } },
             columns: { type: 'array' },
+            roles: { type: 'array' },
             columnGroups: { type: 'array' },
             cards: { type: 'array' },
             tags: { type: 'array' },
@@ -16073,34 +16576,153 @@
         updateBulkActionBar();
       }
 
-      function getBoardSegments() {
-        const cols = getSortedColumns();
-        const groupMap = new Map((state.columnGroups || []).map(g => [g.id, g]));
+      function getColumnEffectiveRoleId(col, groupMap = null, targetState = state) {
+        if (!col) return null;
+        const roles = (targetState && Array.isArray(targetState.roles)) ? targetState.roles : [];
+        const validRoleIds = new Set(roles.map(r => r.id));
+        if (col.groupId) {
+          const gm = groupMap || new Map(((targetState && targetState.columnGroups) || []).map(g => [g.id, g]));
+          const grp = gm.get(col.groupId);
+          if (grp && grp.roleId && validRoleIds.has(grp.roleId)) {
+            return grp.roleId;
+          }
+          return null;
+        }
+        return (col.roleId && validRoleIds.has(col.roleId)) ? col.roleId : null;
+      }
+
+      function getBoardTopSegments(targetState = state) {
+        const st = targetState || state;
+        const cols = [...((st && st.columns) || [])].sort((a, b) => a.order - b.order);
+        const roles = (st && Array.isArray(st.roles)) ? st.roles : [];
+        const roleMap = new Map(roles.map(r => [r.id, r]));
+        const groupMap = new Map(((st && st.columnGroups) || []).map(g => [g.id, g]));
+
+        const emittedRoles = new Set();
         const emittedGroups = new Set();
-        const segments = [];
+        const topSegments = [];
 
         cols.forEach(col => {
-          if (col.groupId && groupMap.has(col.groupId)) {
-            if (emittedGroups.has(col.groupId)) return;
-            emittedGroups.add(col.groupId);
-            const groupCols = cols.filter(c => c.groupId === col.groupId);
-            segments.push({
+          const colGrp = (col.groupId && groupMap.has(col.groupId)) ? groupMap.get(col.groupId) : null;
+          const effRoleId = getColumnEffectiveRoleId(col, groupMap, st);
+
+          if (effRoleId && roleMap.has(effRoleId)) {
+            if (emittedRoles.has(effRoleId)) return;
+            emittedRoles.add(effRoleId);
+            const roleCols = cols.filter(c => getColumnEffectiveRoleId(c, groupMap, st) === effRoleId);
+            const items = [];
+            const roleEmittedGroups = new Set();
+            roleCols.forEach(rc => {
+              if (rc.groupId && groupMap.has(rc.groupId)) {
+                if (roleEmittedGroups.has(rc.groupId)) return;
+                roleEmittedGroups.add(rc.groupId);
+                emittedGroups.add(rc.groupId);
+                items.push({
+                  type: 'group',
+                  group: groupMap.get(rc.groupId),
+                  roleId: effRoleId,
+                  columns: roleCols.filter(x => x.groupId === rc.groupId)
+                });
+              } else {
+                items.push({
+                  type: 'column',
+                  column: rc,
+                  roleId: effRoleId
+                });
+              }
+            });
+            topSegments.push({
+              type: 'role',
+              role: roleMap.get(effRoleId),
+              items
+            });
+          } else if (colGrp) {
+            if (emittedGroups.has(colGrp.id)) return;
+            emittedGroups.add(colGrp.id);
+            topSegments.push({
               type: 'group',
-              group: groupMap.get(col.groupId),
-              columns: groupCols
+              group: colGrp,
+              roleId: null,
+              columns: cols.filter(c => c.groupId === colGrp.id)
             });
           } else {
-            segments.push({
+            topSegments.push({
               type: 'column',
-              column: col
+              column: col,
+              roleId: null
             });
           }
         });
 
+        // Roles vacíos sin columnas/grupos aún
+        roles.forEach(r => {
+          if (!emittedRoles.has(r.id)) {
+            topSegments.push({
+              type: 'role',
+              role: r,
+              items: []
+            });
+          }
+        });
+
+        return topSegments;
+      }
+
+      function applyBoardTopSegmentsOrder(topSegments, targetState = state) {
+        const st = targetState || state;
+        const orderedCols = [];
+        const orderedRoles = [];
+        const seenRoleIds = new Set();
+
+        topSegments.forEach(seg => {
+          if (seg.type === 'role') {
+            if (seg.role && !seenRoleIds.has(seg.role.id)) {
+              seenRoleIds.add(seg.role.id);
+              orderedRoles.push(seg.role);
+            }
+            (seg.items || []).forEach(it => {
+              if (it.type === 'group') {
+                (it.columns || []).forEach(c => orderedCols.push(c));
+              } else if (it.column) {
+                orderedCols.push(it.column);
+              }
+            });
+          } else if (seg.type === 'group') {
+            (seg.columns || []).forEach(c => orderedCols.push(c));
+          } else if (seg.column) {
+            orderedCols.push(seg.column);
+          }
+        });
+
+        orderedCols.forEach((c, i) => { c.order = i; });
+        st.columns = orderedCols;
+
+        if (Array.isArray(st.roles)) {
+          st.roles.forEach(r => {
+            if (r && !seenRoleIds.has(r.id)) {
+              seenRoleIds.add(r.id);
+              orderedRoles.push(r);
+            }
+          });
+          st.roles = orderedRoles;
+        }
+      }
+
+      function getBoardSegments(targetState = state) {
+        const topSegments = getBoardTopSegments(targetState);
+        const segments = [];
+        topSegments.forEach(seg => {
+          if (seg.type === 'role') {
+            (seg.items || []).forEach(it => segments.push(it));
+          } else {
+            segments.push(seg);
+          }
+        });
         return segments;
       }
 
-      function applySegmentsOrder(segments) {
+      function applySegmentsOrder(segments, targetState = state) {
+        const st = targetState || state;
         const ordered = [];
         segments.forEach(seg => {
           if (seg.type === 'group') {
@@ -16110,7 +16732,7 @@
           }
         });
         ordered.forEach((c, i) => { c.order = i; });
-        state.columns = ordered;
+        st.columns = ordered;
       }
 
       function pruneEmptyColumnGroups() {
@@ -16160,6 +16782,24 @@
         }
       }
 
+      function applyRoleCollapsedState(roleEl, role, items, collapsed) {
+        roleEl.classList.toggle('collapsed', collapsed);
+        const itemLabels = (items || []).map(it => it.type === 'group' ? it.group.title : it.column.title);
+        roleEl.title = collapsed
+          ? `Clic para expandir rol «${role.title}»${itemLabels.length ? ` (${itemLabels.join(', ')})` : ''}`
+          : '';
+        const collapseBtn = roleEl.querySelector('.role-collapse-btn');
+        if (collapseBtn) {
+          collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+          collapseBtn.setAttribute('aria-label', collapsed ? `Expandir rol ${role.title}` : `Contraer rol ${role.title}`);
+          collapseBtn.title = collapsed ? 'Expandir rol' : 'Contraer rol';
+        }
+        const titleEl = roleEl.querySelector('.role-group-title');
+        if (titleEl) {
+          titleEl.title = collapsed ? `Clic para expandir «${role.title}»` : 'Clic para renombrar rol';
+        }
+      }
+
       function updateColumnCollapseControls() {
         if (!dom.expandAllColumnsBtn) return;
         const isBoard = activeView === 'board' && state && Array.isArray(state.columns);
@@ -16169,16 +16809,25 @@
         const collapsedGroupsCount = isBoard && Array.isArray(state.columnGroups)
           ? state.columnGroups.filter(g => collapsedColumnGroups.has(g.id)).length
           : 0;
-        const totalCollapsed = collapsedColsCount + collapsedGroupsCount;
+        const collapsedRolesCount = isBoard && Array.isArray(state.roles)
+          ? state.roles.filter(r => collapsedRoles.has(r.id)).length
+          : 0;
+        const totalCollapsed = collapsedColsCount + collapsedGroupsCount + collapsedRolesCount;
         dom.expandAllColumnsBtn.hidden = totalCollapsed === 0;
         if (dom.expandColumnsMenuWrap) {
           dom.expandColumnsMenuWrap.hidden = totalCollapsed === 0;
         }
         const labelTarget = dom.expandAllColumnsLabel || dom.expandAllColumnsBtn;
         if (totalCollapsed > 0) {
-          if (collapsedGroupsCount > 0 && collapsedColsCount > 0) {
+          const kindCount = (collapsedRolesCount > 0 ? 1 : 0) + (collapsedGroupsCount > 0 ? 1 : 0) + (collapsedColsCount > 0 ? 1 : 0);
+          if (kindCount > 1) {
             labelTarget.textContent = `Expandir tablero (${totalCollapsed})`;
-            dom.expandAllColumnsBtn.title = 'Expandir todos los bloques y columnas contraídos';
+            dom.expandAllColumnsBtn.title = 'Expandir todos los roles, bloques y columnas contraídos';
+          } else if (collapsedRolesCount > 0) {
+            labelTarget.textContent = collapsedRolesCount === 1
+              ? 'Expandir rol (1)'
+              : `Expandir roles (${collapsedRolesCount})`;
+            dom.expandAllColumnsBtn.title = 'Expandir todos los roles contraídos';
           } else if (collapsedGroupsCount > 0) {
             labelTarget.textContent = collapsedGroupsCount === 1
               ? 'Expandir bloque (1)'
@@ -16231,10 +16880,30 @@
         updateBoardPanCursor();
       }
 
+      function setRoleCollapsed(roleId, collapsed) {
+        const role = (state.roles || []).find(r => r.id === roleId);
+        if (!role) return;
+        if (collapsed) {
+          collapsedRoles.add(roleId);
+        } else {
+          collapsedRoles.delete(roleId);
+        }
+        const roleEl = dom.board.querySelector(`.role-group[data-role-id="${CSS.escape(roleId)}"]`);
+        if (roleEl) {
+          const topSeg = getBoardTopSegments().find(s => s.type === 'role' && s.role.id === roleId);
+          applyRoleCollapsedState(roleEl, role, topSeg ? topSeg.items : [], collapsed);
+        }
+        saveViewPrefs();
+        updateColumnCollapseControls();
+        updateBulkActionBar();
+        updateBoardPanCursor();
+      }
+
       function expandAllColumns() {
-        if (collapsedColumns.size === 0 && collapsedColumnGroups.size === 0) return;
+        if (collapsedColumns.size === 0 && collapsedColumnGroups.size === 0 && collapsedRoles.size === 0) return;
         collapsedColumns.clear();
         collapsedColumnGroups.clear();
+        collapsedRoles.clear();
         state.columns.forEach(col => {
           const colEl = dom.board.querySelector(`.column[data-column-id="${CSS.escape(col.id)}"]`);
           if (colEl) {
@@ -16246,6 +16915,14 @@
           if (groupEl) {
             const groupCols = getSortedColumns().filter(c => c.groupId === group.id);
             applyColumnGroupCollapsedState(groupEl, group, groupCols, false);
+          }
+        });
+        const topSegs = getBoardTopSegments();
+        (state.roles || []).forEach(role => {
+          const roleEl = dom.board.querySelector(`.role-group[data-role-id="${CSS.escape(role.id)}"]`);
+          if (roleEl) {
+            const topSeg = topSegs.find(s => s.type === 'role' && s.role.id === role.id);
+            applyRoleCollapsedState(roleEl, role, topSeg ? topSeg.items : [], false);
           }
         });
         saveViewPrefs();
@@ -17179,6 +17856,231 @@
         return groupEl;
       }
 
+      function startInlineRoleRename(titleEl, role) {
+        if (!role) return;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'role-group-title-input';
+        input.value = role.title;
+        input.maxLength = 60;
+
+        let committed = false;
+        const commit = () => {
+          if (committed) return;
+          committed = true;
+          const nextTitle = input.value.trim();
+          if (nextTitle && nextTitle !== role.title) {
+            role.title = nextTitle;
+            persistState();
+            renderActiveView();
+            showToast('Rol renombrado.', 'success');
+          } else {
+            renderBoard();
+          }
+        };
+
+        input.addEventListener('blur', commit);
+        input.addEventListener('click', (e) => e.stopPropagation());
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            input.blur();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            input.removeEventListener('blur', commit);
+            renderBoard();
+          }
+        });
+
+        titleEl.replaceWith(input);
+        input.focus();
+        input.select();
+      }
+
+      function createRoleGroupElement(role, items, cardsByColMap = null) {
+        const isCollapsed = collapsedRoles.has(role.id);
+        const roleEl = document.createElement('section');
+        roleEl.className = 'role-group';
+        roleEl.dataset.roleId = role.id;
+
+        const allRoleCols = [];
+        let groupCount = 0;
+        (items || []).forEach(it => {
+          if (it.type === 'group') {
+            groupCount++;
+            (it.columns || []).forEach(c => allRoleCols.push(c));
+          } else if (it.column) {
+            allRoleCols.push(it.column);
+          }
+        });
+        const getColCount = (colId) => cardsByColMap
+          ? (cardsByColMap.get(colId) ? cardsByColMap.get(colId).length : 0)
+          : state.cards.filter(card => card.columnId === colId).length;
+        const totalRoleCards = allRoleCols.reduce((sum, c) => sum + getColCount(c.id), 0);
+        const anyOverLimit = allRoleCols.some(c => c.wipLimit && getColCount(c.id) > c.wipLimit);
+        const firstCol = allRoleCols[0] || null;
+
+        const header = document.createElement('div');
+        header.className = 'role-group-header';
+
+        const collapseBtn = document.createElement('button');
+        collapseBtn.type = 'button';
+        collapseBtn.className = 'icon-btn role-collapse-btn';
+        collapseBtn.appendChild(createSvgIcon('<polyline points="11 17 6 12 11 7"></polyline><polyline points="18 17 13 12 18 7"></polyline>', 14));
+        collapseBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const nextCollapsed = !roleEl.classList.contains('collapsed');
+          setRoleCollapsed(role.id, nextCollapsed);
+        });
+        header.appendChild(collapseBtn);
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'role-group-title-wrap';
+
+        const roleIcon = createSvgIcon('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>', 13);
+        roleIcon.classList.add('role-group-icon');
+        titleWrap.appendChild(roleIcon);
+
+        const roleTag = document.createElement('span');
+        roleTag.className = 'role-group-tag';
+        roleTag.textContent = 'ROL';
+        titleWrap.appendChild(roleTag);
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'role-group-title';
+        titleEl.textContent = role.title;
+        titleEl.title = 'Clic para renombrar rol';
+        titleEl.addEventListener('click', (e) => {
+          if (roleEl.classList.contains('collapsed')) return;
+          e.stopPropagation();
+          startInlineRoleRename(titleEl, role);
+        });
+        titleWrap.appendChild(titleEl);
+
+        const badgesWrap = document.createElement('div');
+        badgesWrap.className = 'role-group-badges';
+
+        const countBadge = document.createElement('span');
+        countBadge.className = 'role-group-count';
+        countBadge.textContent = groupCount > 0 ? `${groupCount} blq` : `${allRoleCols.length} col`;
+        countBadge.title = `${groupCount} bloque(s) · ${allRoleCols.length} columna(s)`;
+        badgesWrap.appendChild(countBadge);
+
+        const cardsBadge = document.createElement('span');
+        cardsBadge.className = `wip-badge${anyOverLimit ? ' over-limit' : ''}`;
+        cardsBadge.textContent = String(totalRoleCards);
+        cardsBadge.title = anyOverLimit
+          ? `Total de tarjetas en el rol: ${totalRoleCards} (una o más columnas superan su límite WIP)`
+          : `Total de tarjetas en el rol: ${totalRoleCards}`;
+        badgesWrap.appendChild(cardsBadge);
+
+        titleWrap.appendChild(badgesWrap);
+        header.appendChild(titleWrap);
+
+        const actions = document.createElement('div');
+        actions.className = 'role-group-actions';
+
+        const editRoleBtn = document.createElement('button');
+        editRoleBtn.type = 'button';
+        editRoleBtn.className = 'icon-btn';
+        editRoleBtn.title = `Configurar rol ${role.title}`;
+        editRoleBtn.setAttribute('aria-label', `Configurar rol ${role.title}`);
+        editRoleBtn.appendChild(createSvgIcon('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>', 13));
+        editRoleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openRoleModal(role);
+        });
+        actions.appendChild(editRoleBtn);
+
+        const addGroupBtn = document.createElement('button');
+        addGroupBtn.type = 'button';
+        addGroupBtn.className = 'icon-btn';
+        addGroupBtn.title = `Nuevo bloque en ${role.title}`;
+        addGroupBtn.setAttribute('aria-label', `Nuevo bloque en ${role.title}`);
+        addGroupBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 15));
+        addGroupBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openColumnGroupModal(null, { roleId: role.id });
+        });
+        actions.appendChild(addGroupBtn);
+
+        header.appendChild(actions);
+        roleEl.appendChild(header);
+
+        const body = document.createElement('div');
+        body.className = 'role-group-body';
+
+        if (!items || items.length === 0) {
+          const emptyEl = document.createElement('div');
+          emptyEl.className = 'role-group-empty';
+          const emptyText = document.createElement('span');
+          emptyText.textContent = 'Rol sin bloques ni columnas todavía';
+          emptyEl.appendChild(emptyText);
+
+          const createBlockBtn = document.createElement('button');
+          createBlockBtn.type = 'button';
+          createBlockBtn.className = 'btn btn-sm';
+          createBlockBtn.textContent = '+ Nuevo bloque';
+          createBlockBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openColumnGroupModal(null, { roleId: role.id });
+          });
+          emptyEl.appendChild(createBlockBtn);
+          body.appendChild(emptyEl);
+        } else {
+          items.forEach(item => {
+            if (item.type === 'group') {
+              body.appendChild(createColumnGroupElement(item.group, item.columns, cardsByColMap));
+            } else if (item.type === 'column') {
+              body.appendChild(createColumnElement(item.column, cardsByColMap));
+            }
+          });
+        }
+        roleEl.appendChild(body);
+
+        // Clic en cualquier zona del rol contraído para expandirlo
+        roleEl.addEventListener('click', (e) => {
+          if (!roleEl.classList.contains('collapsed')) return;
+          if (e.target.closest('.role-collapse-btn')) return;
+          setRoleCollapsed(role.id, false);
+        });
+
+        // Drag & Drop sobre un rol contraído -> mueve la tarjeta a su primera columna
+        roleEl.addEventListener('dragover', (e) => {
+          if (!draggedCardId || !roleEl.classList.contains('collapsed') || !firstCol) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          roleEl.classList.add('drag-over');
+          removeDropIndicator();
+        });
+
+        roleEl.addEventListener('dragleave', (e) => {
+          if (!roleEl.classList.contains('collapsed')) return;
+          if (!e.relatedTarget || !roleEl.contains(e.relatedTarget)) {
+            roleEl.classList.remove('drag-over');
+          }
+        });
+
+        roleEl.addEventListener('drop', (e) => {
+          if (!roleEl.classList.contains('collapsed') || !firstCol) return;
+          e.preventDefault();
+          roleEl.classList.remove('drag-over');
+          const cardId = draggedCardId || e.dataTransfer.getData('text/plain');
+          if (!cardId) return;
+          const targetCardsCount = state.cards.filter(c => c.columnId === firstCol.id).length;
+          const movingCard = state.cards.find(c => c.id === cardId);
+          const movedFromOtherCol = Boolean(movingCard && movingCard.columnId !== firstCol.id);
+          removeDropIndicator();
+          moveCardToPosition(cardId, firstCol.id, targetCardsCount);
+          if (movedFromOtherCol) {
+            showToast(`Tarjeta movida a "${firstCol.title}" (${role.title}).`, 'success');
+          }
+        });
+
+        applyRoleCollapsedState(roleEl, role, items, isCollapsed);
+        return roleEl;
+      }
+
       let _boardHierarchyCache = null;
 
       function renderBoard() {
@@ -17189,10 +18091,12 @@
           if (!cardsByColMap.has(c.columnId)) cardsByColMap.set(c.columnId, []);
           cardsByColMap.get(c.columnId).push(c);
         });
-        const segments = getBoardSegments();
+        const topSegments = getBoardTopSegments();
 
-        segments.forEach(seg => {
-          if (seg.type === 'group') {
+        topSegments.forEach(seg => {
+          if (seg.type === 'role') {
+            dom.board.appendChild(createRoleGroupElement(seg.role, seg.items, cardsByColMap));
+          } else if (seg.type === 'group') {
             dom.board.appendChild(createColumnGroupElement(seg.group, seg.columns, cardsByColMap));
           } else {
             dom.board.appendChild(createColumnElement(seg.column, cardsByColMap));
@@ -17228,7 +18132,8 @@
           return Boolean(target.closest(
             '.card, button, a, input, select, textarea, label, ' +
             '.column:not(.collapsed) .column-title, ' +
-            '.column-group:not(.collapsed) .column-group-title'
+            '.column-group:not(.collapsed) .column-group-title, ' +
+            '.role-group:not(.collapsed) .role-group-title'
           ));
         };
 
@@ -17863,7 +18768,8 @@
 
       function renderCalSideGroupedByColumn(listEl, cards, { keyPrefix, dragHint }) {
         const sortedColumns = getSortedColumns();
-        const blockTitleMap = new Map((state.columnGroups || []).map(g => [g.id, g.title]));
+        const groupMap = new Map((state.columnGroups || []).map(g => [g.id, g]));
+        const roleTitleMap = new Map((state.roles || []).map(r => [r.id, r.title]));
         const cardsByColId = new Map();
         cards.forEach(card => {
           if (!cardsByColId.has(card.columnId)) cardsByColId.set(card.columnId, []);
@@ -17880,7 +18786,11 @@
 
           const collapseKey = `${keyPrefix}::${col.id}`;
           const isCollapsed = collapsedGroups.has(collapseKey);
-          const blockTitle = col.groupId ? (blockTitleMap.get(col.groupId) || '') : '';
+          const grp = col.groupId ? groupMap.get(col.groupId) : null;
+          const blockTitle = grp ? grp.title : '';
+          const effRoleId = getColumnEffectiveRoleId(col, groupMap);
+          const roleTitle = effRoleId ? (roleTitleMap.get(effRoleId) || '') : '';
+          const contextBadge = [roleTitle, blockTitle].filter(Boolean).join(' › ');
 
           const groupEl = document.createElement('div');
           groupEl.className = `card-group cal-unscheduled-group${isCollapsed ? ' collapsed' : ''}`;
@@ -17891,7 +18801,7 @@
           groupHeader.type = 'button';
           groupHeader.className = 'card-group-header';
           groupHeader.setAttribute('aria-expanded', String(!isCollapsed));
-          const headerContext = blockTitle ? `${blockTitle} · ${col.title}` : col.title;
+          const headerContext = contextBadge ? `${contextBadge} · ${col.title}` : col.title;
           groupHeader.title = isCollapsed
             ? `Expandir grupo «${headerContext}»`
             : `Colapsar grupo «${headerContext}»`;
@@ -17907,10 +18817,10 @@
           labelSpan.textContent = col.title;
           titleWrap.appendChild(labelSpan);
 
-          if (blockTitle) {
+          if (contextBadge) {
             const blockSpan = document.createElement('span');
             blockSpan.className = 'cal-unscheduled-group-block';
-            blockSpan.textContent = blockTitle;
+            blockSpan.textContent = contextBadge;
             titleWrap.appendChild(blockSpan);
           }
 
@@ -18690,21 +19600,25 @@
          8B. Vista Árbol de tareas (#treeView) — Formato tabular TreeGrid
          ======================================================================== */
       const TREE_COLUMNS = [
-        { key: 'title', label: 'Título', width: 360, minWidth: 160, align: 'left', sortKey: 'title' },
+        { key: 'title', label: 'Título', width: 320, minWidth: 160, align: 'left', sortKey: 'title' },
         { key: 'level', label: 'Niv.', width: 36, minWidth: 30, align: 'center', title: 'Nivel OneNote (1–3)' },
         { key: 'onenote', label: 'ON', width: 38, minWidth: 28, align: 'center', title: 'Enlace OneNote' },
         { key: 'done', label: '✓', width: 30, minWidth: 28, align: 'center', sortKey: 'done', title: 'Completada' },
         { key: 'progress', label: '%', width: 62, minWidth: 52, align: 'center', sortKey: 'progress', title: 'Progreso' },
         { key: 'start', label: 'Inicio', width: 88, minWidth: 68, align: 'center', sortKey: 'start' },
-        { key: 'due', label: 'Vencimiento', width: 124, minWidth: 74, align: 'center', sortKey: 'due' },
-        { key: 'status', label: 'Estado', width: 118, minWidth: 70, align: 'left', sortKey: 'status' },
+        { key: 'due', label: 'Vencimiento', width: 120, minWidth: 74, align: 'center', sortKey: 'due' },
+        { key: 'role', label: 'Rol', width: 92, minWidth: 56, align: 'left', sortKey: 'role', title: 'Rol asignado' },
+        { key: 'colGroup', label: 'Grupo', width: 98, minWidth: 58, align: 'left', sortKey: 'colGroup', title: 'Bloque / grupo de columnas' },
+        { key: 'status', label: 'Estado', width: 112, minWidth: 70, align: 'left', sortKey: 'status' },
         { key: 'priority', label: 'Prioridad', width: 72, minWidth: 56, align: 'left', sortKey: 'priority' },
-        { key: 'tags', label: 'Etiquetas', width: 148, minWidth: 70, align: 'left', sortKey: 'tags' },
-        { key: 'subtasks', label: 'Subtareas', width: 76, minWidth: 50, align: 'center', title: 'Subtareas completadas / total' },
-        { key: 'actions', label: 'Acc.', width: 54, minWidth: 44, align: 'center', title: 'Acciones' }
+        { key: 'tags', label: 'Etiquetas', width: 140, minWidth: 70, align: 'left', sortKey: 'tags' },
+        { key: 'subtasks', label: 'Subtareas', width: 74, minWidth: 50, align: 'center', title: 'Subtareas completadas / total' },
+        { key: 'actions', label: 'Acc.', width: 72, minWidth: 54, align: 'center', title: 'Acciones (Zoom / Añadir / Editar)' }
       ];
+      const TREE_COL_BY_KEY = new Map(TREE_COLUMNS.map(c => [c.key, c]));
 
       let treeSuppressSortClickUntil = 0;
+      let lastTreeZoomPath = null;
 
       function getTreeColWidth(col) {
         const custom = Number(treeColWidths && treeColWidths[col.key]);
@@ -18712,9 +19626,263 @@
           return Math.round(custom);
         }
         if (col.key === 'title' && typeof window !== 'undefined' && window.innerWidth <= 768) {
-          return 240;
+          return 220;
         }
         return col.width;
+      }
+
+      function getOrderedTreeColumns() {
+        const result = [];
+        const seen = new Set();
+        if (Array.isArray(treeColOrder)) {
+          treeColOrder.forEach(k => {
+            if (TREE_COL_BY_KEY.has(k) && !seen.has(k)) {
+              seen.add(k);
+              result.push(TREE_COL_BY_KEY.get(k));
+            }
+          });
+        }
+        TREE_COLUMNS.forEach(c => {
+          if (!seen.has(c.key)) {
+            seen.add(c.key);
+            result.push(c);
+          }
+        });
+        return result;
+      }
+
+      function isTreeColumnsCustomized() {
+        const orderedKeys = getOrderedTreeColumns().map(c => c.key);
+        const orderChanged = orderedKeys.some((k, i) => k !== TREE_COLUMNS[i].key);
+        const widthChanged = Boolean(treeColWidths && Object.keys(treeColWidths).length > 0);
+        return orderChanged || widthChanged;
+      }
+
+      function moveTreeColumn(sourceKey, targetKey, side = 'before') {
+        if (!sourceKey || !targetKey || sourceKey === targetKey) return;
+        const keys = getOrderedTreeColumns().map(c => c.key);
+        const fromIdx = keys.indexOf(sourceKey);
+        if (fromIdx === -1) return;
+        keys.splice(fromIdx, 1);
+        const toIdx = keys.indexOf(targetKey);
+        if (toIdx === -1) return;
+        const insertIdx = side === 'after' ? toIdx + 1 : toIdx;
+        keys.splice(insertIdx, 0, sourceKey);
+        const isDefault = keys.every((k, i) => k === TREE_COLUMNS[i].key);
+        treeColOrder = isDefault ? [] : keys;
+        saveViewPrefs();
+        renderTreeView();
+      }
+
+      function shiftTreeColumn(colKey, delta) {
+        const keys = getOrderedTreeColumns().map(c => c.key);
+        const idx = keys.indexOf(colKey);
+        const nextIdx = idx + delta;
+        if (idx === -1 || nextIdx < 0 || nextIdx >= keys.length) return;
+        const [moved] = keys.splice(idx, 1);
+        keys.splice(nextIdx, 0, moved);
+        const isDefault = keys.every((k, i) => k === TREE_COLUMNS[i].key);
+        treeColOrder = isDefault ? [] : keys;
+        saveViewPrefs();
+        renderTreeView();
+        const th = dom.treeList ? dom.treeList.querySelector(`th[data-col-key="${CSS.escape(colKey)}"]`) : null;
+        if (th) th.focus();
+      }
+
+      function resetTreeColumns() {
+        treeColOrder = [];
+        treeColWidths = {};
+        saveViewPrefs();
+        renderTreeView();
+        showToast('Columnas del árbol restablecidas.', 'success');
+      }
+
+      function clearTreeColDragState() {
+        treeDraggedColKey = null;
+        if (dom.treeList) {
+          dom.treeList.querySelectorAll('thead th').forEach(thEl => {
+            thEl.classList.remove('col-dragging', 'col-drop-left', 'col-drop-right');
+          });
+        }
+      }
+
+      function buildTreeBoardContext() {
+        const sortedCols = getSortedColumns();
+        const colMap = new Map(sortedCols.map(c => [c.id, c]));
+        const colOrderMap = new Map(sortedCols.map((c, i) => [c.id, i]));
+        const groups = Array.isArray(state.columnGroups) ? state.columnGroups : [];
+        const roles = Array.isArray(state.roles) ? state.roles : [];
+        const groupMap = new Map(groups.map(g => [g.id, g]));
+        const roleMap = new Map(roles.map(r => [r.id, r]));
+
+        const groupOrderMap = new Map();
+        const roleOrderMap = new Map();
+        const topSegments = getBoardTopSegments();
+        let gIdx = 0;
+        let rIdx = 0;
+        topSegments.forEach(seg => {
+          if (seg.type === 'role') {
+            if (seg.role && !roleOrderMap.has(seg.role.id)) roleOrderMap.set(seg.role.id, rIdx++);
+            (seg.items || []).forEach(it => {
+              if (it.type === 'group' && it.group && !groupOrderMap.has(it.group.id)) {
+                groupOrderMap.set(it.group.id, gIdx++);
+              }
+            });
+          } else if (seg.type === 'group' && seg.group && !groupOrderMap.has(seg.group.id)) {
+            groupOrderMap.set(seg.group.id, gIdx++);
+          }
+        });
+        return { colMap, groupMap, roleMap, colOrderMap, groupOrderMap, roleOrderMap };
+      }
+
+      function getNodeRoleGroupInfo(node, boardCtx) {
+        if (!node || !boardCtx) return { role: null, grp: null, col: null };
+        if (node.kind === 'card' && node.card) {
+          const col = boardCtx.colMap.get(node.card.columnId) || null;
+          const grp = col && col.groupId ? (boardCtx.groupMap.get(col.groupId) || null) : null;
+          const effRoleId = col ? getColumnEffectiveRoleId(col, boardCtx.groupMap) : null;
+          const role = effRoleId ? (boardCtx.roleMap.get(effRoleId) || null) : null;
+          return { role, grp, col };
+        }
+        if (node.kind === 'column' && node.column) {
+          const col = node.column;
+          const grp = col.groupId ? (boardCtx.groupMap.get(col.groupId) || null) : null;
+          const effRoleId = getColumnEffectiveRoleId(col, boardCtx.groupMap);
+          const role = effRoleId ? (boardCtx.roleMap.get(effRoleId) || null) : null;
+          return { role, grp, col };
+        }
+        if (node.kind === 'columnGroup' && node.columnGroup) {
+          const grp = node.columnGroup;
+          const role = grp.roleId ? (boardCtx.roleMap.get(grp.roleId) || null) : null;
+          return { role, grp, col: null };
+        }
+        if (node.kind === 'role' && node.role) {
+          return { role: node.role, grp: null, col: null };
+        }
+        return { role: null, grp: null, col: null };
+      }
+
+      function findTreeNodePathByKey(nodes, targetKey, trail = []) {
+        if (!targetKey || !Array.isArray(nodes)) return null;
+        for (const node of nodes) {
+          const nextTrail = [...trail, node];
+          if (node.key === targetKey) return nextTrail;
+          if (node.children && node.children.length > 0) {
+            const hit = findTreeNodePathByKey(node.children, targetKey, nextTrail);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      }
+
+      function findTreeNodePathByCardId(nodes, cardId, trail = []) {
+        if (!cardId || !Array.isArray(nodes)) return null;
+        for (const node of nodes) {
+          const nextTrail = [...trail, node];
+          if (node.kind === 'card' && node.card && node.card.id === cardId) return nextTrail;
+          if (node.children && node.children.length > 0) {
+            const hit = findTreeNodePathByCardId(node.children, cardId, nextTrail);
+            if (hit) return hit;
+          }
+        }
+        return null;
+      }
+
+      function setTreeZoom(nodeKey) {
+        treeZoomNodeKey = nodeKey || null;
+        if (nodeKey) {
+          treeCollapsedIds.delete(nodeKey);
+          const sepIdx = nodeKey.lastIndexOf('::');
+          if (sepIdx !== -1) {
+            treeCollapsedIds.delete(nodeKey.slice(sepIdx + 2));
+          }
+        }
+        treeInlineTarget = null;
+        renderTreeView();
+      }
+
+      function stepUpTreeZoom() {
+        if (lastTreeZoomPath && lastTreeZoomPath.length >= 2) {
+          setTreeZoom(lastTreeZoomPath[lastTreeZoomPath.length - 2].key);
+        } else {
+          setTreeZoom(null);
+        }
+      }
+
+      function renderTreeZoomBar(zoomPath) {
+        if (!dom.treeZoomBar) return;
+        if (!zoomPath || zoomPath.length === 0) {
+          dom.treeZoomBar.hidden = true;
+          dom.treeZoomBar.innerHTML = '';
+          return;
+        }
+
+        dom.treeZoomBar.hidden = false;
+        dom.treeZoomBar.innerHTML = '';
+
+        const crumbsWrap = document.createElement('div');
+        crumbsWrap.className = 'tree-zoom-crumbs';
+
+        const badge = document.createElement('span');
+        badge.className = 'tree-zoom-badge';
+        badge.textContent = '🔍 Foco';
+        crumbsWrap.appendChild(badge);
+
+        const rootBtn = document.createElement('button');
+        rootBtn.type = 'button';
+        rootBtn.className = 'tree-zoom-crumb-btn';
+        rootBtn.textContent = 'Todo el árbol';
+        rootBtn.title = 'Salir del foco y mostrar todo el árbol';
+        rootBtn.addEventListener('click', () => setTreeZoom(null));
+        crumbsWrap.appendChild(rootBtn);
+
+        zoomPath.forEach((crumbNode, idx) => {
+          const sep = document.createElement('span');
+          sep.className = 'tree-zoom-crumb-sep';
+          sep.textContent = '›';
+          crumbsWrap.appendChild(sep);
+
+          const isLast = idx === zoomPath.length - 1;
+          if (isLast) {
+            const cur = document.createElement('span');
+            cur.className = 'tree-zoom-crumb-current';
+            cur.textContent = crumbNode.label;
+            cur.title = crumbNode.label;
+            crumbsWrap.appendChild(cur);
+          } else {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tree-zoom-crumb-btn';
+            btn.textContent = crumbNode.label;
+            btn.title = `Hacer foco en «${crumbNode.label}»`;
+            btn.addEventListener('click', () => setTreeZoom(crumbNode.key));
+            crumbsWrap.appendChild(btn);
+          }
+        });
+
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'tree-zoom-actions';
+
+        if (zoomPath.length >= 2) {
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'btn btn-sm';
+          upBtn.textContent = '↑ Subir nivel';
+          upBtn.title = `Subir a «${zoomPath[zoomPath.length - 2].label}»`;
+          upBtn.addEventListener('click', stepUpTreeZoom);
+          actionsWrap.appendChild(upBtn);
+        }
+
+        const exitBtn = document.createElement('button');
+        exitBtn.type = 'button';
+        exitBtn.className = 'btn btn-sm';
+        exitBtn.textContent = '✕ Salir del zoom';
+        exitBtn.title = 'Mostrar todo el árbol (Esc)';
+        exitBtn.addEventListener('click', () => setTreeZoom(null));
+        actionsWrap.appendChild(exitBtn);
+
+        dom.treeZoomBar.appendChild(crumbsWrap);
+        dom.treeZoomBar.appendChild(actionsWrap);
       }
 
       function computeTreeFilterSets(cards, idx) {
@@ -18757,7 +19925,7 @@
         }
       }
 
-      function submitInlineSubtask(parentId, rawTitle, sectionOverride = null) {
+      function submitInlineSubtask(parentId, rawTitle, sectionOverride = null, columnIdOverride = null) {
         const title = String(rawTitle || '').trim();
         if (!title) return false;
         const idx = buildHierarchyIndex(state.cards);
@@ -18769,9 +19937,12 @@
         const parentCard = parentId ? idx.byId.get(parentId) : null;
         const doneColId = getDoneColumnId();
         const sortedCols = getSortedColumns();
-        const targetColId = parentCard && parentCard.columnId !== doneColId
-          ? parentCard.columnId
-          : ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0]).id);
+        const overrideCol = columnIdOverride ? state.columns.find(c => c.id === columnIdOverride) : null;
+        const targetColId = overrideCol
+          ? overrideCol.id
+          : (parentCard && parentCard.columnId !== doneColId
+              ? parentCard.columnId
+              : ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0]).id));
         const siblings = parentId
           ? (idx.childrenByParent.get(parentId) || [])
           : idx.rootIds.map(id => idx.byId.get(id)).filter(Boolean);
@@ -18845,7 +20016,9 @@
         if (parentCard) {
           showToast(`Subtarea creada bajo «${parentCard.title}».`, 'success');
         } else if (secMeta && secMeta.sectionName) {
-          showToast(`Tarea creada en «${secMeta.sectionName}».`, 'success');
+          showToast(`Tarea creada en «${secMeta.sectionName}»${overrideCol ? ` (${overrideCol.title})` : ''}.`, 'success');
+        } else if (overrideCol) {
+          showToast(`Tarea creada en columna «${overrideCol.title}».`, 'success');
         } else {
           showToast('Tarea creada.', 'success');
         }
@@ -19089,6 +20262,202 @@
         return null;
       }
 
+      function buildOneNoteSubtreeNodes(visibleRoots, idx, makeCardNode, oneNoteTree, lookup, {
+        scopedIdSet = null,
+        allowDnd = false,
+        keyPrefix = '',
+        columnId = null
+      } = {}) {
+        const prefixKey = (k) => (keyPrefix ? `${keyPrefix}::${k}` : k);
+        const canonicalBuckets = new Map();
+        const fallbackBuckets = new Map();
+        const unlinkedRoots = [];
+
+        visibleRoots.forEach(item => {
+          const placement = resolveAncestorOneNotePlacement(item.card, idx, lookup);
+          if (!placement) {
+            unlinkedRoots.push(item);
+          } else if (placement.canonicalSecKey) {
+            if (!canonicalBuckets.has(placement.canonicalSecKey)) {
+              canonicalBuckets.set(placement.canonicalSecKey, []);
+            }
+            canonicalBuckets.get(placement.canonicalSecKey).push(item);
+          } else {
+            const secToken = placement.sectionId
+              ? `id:${placement.sectionId.toLowerCase()}`
+              : `name:${placement.sectionName.toLowerCase()}`;
+            const fbKey = `${placement.notebookName.toLowerCase()}::${placement.groupPath.toLowerCase()}::${secToken}`;
+            if (!fallbackBuckets.has(fbKey)) {
+              fallbackBuckets.set(fbKey, {
+                notebookName: placement.notebookName,
+                groupPath: placement.groupPath,
+                sectionId: placement.sectionId,
+                sectionName: placement.sectionName,
+                items: []
+              });
+            }
+            fallbackBuckets.get(fbKey).items.push(item);
+          }
+        });
+
+        const makeSectionNode = (secKey, secMeta, items) => {
+          const rawKey = `sec::${secKey}`;
+          return {
+            key: prefixKey(rawKey),
+            collapseKey: prefixKey(rawKey),
+            kind: 'section',
+            label: secMeta.sectionName || secMeta.sectionId || 'Sección',
+            sectionMeta: secMeta,
+            columnId: columnId || null,
+            allowDnd: allowDnd && !keyPrefix,
+            isUnlinked: false,
+            children: items.map(it => makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix))
+          };
+        };
+
+        const walkTreeGroup = (nbKey, grp) => {
+          const grpPath = grp.path || grp.name;
+          const grpKey = prefixKey(`sg::${nbKey}::${grpPath}`);
+          const childNodes = [];
+          (grp.sections || []).forEach((sec, sIdx) => {
+            const cKey = lookup.secKeyMap.get(sec);
+            const items = cKey ? (canonicalBuckets.get(cKey) || []) : [];
+            if (items.length > 0) {
+              const secKey = sec.id || `${nbKey}::${grpPath}::${sec.name || sIdx}`;
+              childNodes.push(makeSectionNode(secKey, {
+                sectionId: sec.id || '',
+                sectionName: sec.name || sec.id || '',
+                notebookName: sec.notebookName || '',
+                groupPath: sec.groupPath || grpPath
+              }, items));
+            }
+          });
+          (grp.sectionGroups || []).forEach(sub => {
+            const subNode = walkTreeGroup(nbKey, sub);
+            if (subNode) childNodes.push(subNode);
+          });
+          if (childNodes.length === 0) return null;
+          return {
+            key: grpKey,
+            collapseKey: grpKey,
+            kind: 'sectionGroup',
+            label: grp.name,
+            allowDnd: false,
+            isUnlinked: false,
+            children: childNodes
+          };
+        };
+
+        const notebookNodes = [];
+        const usedNbKeys = new Set();
+        if (oneNoteTree && Array.isArray(oneNoteTree.notebooks)) {
+          oneNoteTree.notebooks.forEach((nb, nbIdx) => {
+            if (!nb) return;
+            let nbKey = nb.id || nb.name || String(nbIdx);
+            if (usedNbKeys.has(nbKey)) nbKey = `${nbKey}_${nbIdx}`;
+            usedNbKeys.add(nbKey);
+            const childNodes = [];
+            (nb.sections || []).forEach((sec, sIdx) => {
+              const cKey = lookup.secKeyMap.get(sec);
+              const items = cKey ? (canonicalBuckets.get(cKey) || []) : [];
+              if (items.length > 0) {
+                const secKey = sec.id || `${nbKey}::${sec.name || sIdx}`;
+                childNodes.push(makeSectionNode(secKey, {
+                  sectionId: sec.id || '',
+                  sectionName: sec.name || sec.id || '',
+                  notebookName: sec.notebookName || nb.name || '',
+                  groupPath: sec.groupPath || ''
+                }, items));
+              }
+            });
+            (nb.sectionGroups || []).forEach(grp => {
+              const grpNode = walkTreeGroup(nbKey, grp);
+              if (grpNode) childNodes.push(grpNode);
+            });
+            if (childNodes.length > 0) {
+              const nodeKey = prefixKey(`nb::${nbKey}`);
+              notebookNodes.push({
+                key: nodeKey,
+                collapseKey: nodeKey,
+                kind: 'notebook',
+                label: nb.name,
+                allowDnd: false,
+                isUnlinked: false,
+                children: childNodes
+              });
+            }
+          });
+        }
+
+        // Integrar buckets de tarjetas con metadatos/URI OneNote fuera del árbol exportado
+        let fbCounter = 0;
+        fallbackBuckets.forEach(fb => {
+          const nbLower = fb.notebookName.toLowerCase();
+          let nbNode = notebookNodes.find(n => !n.isUnlinked && n.label.toLowerCase() === nbLower);
+          if (!nbNode) {
+            const nbKey = `fb_${nbLower}_${fbCounter++}`;
+            nbNode = {
+              key: prefixKey(`nb::${nbKey}`),
+              collapseKey: prefixKey(`nb::${nbKey}`),
+              kind: 'notebook',
+              label: fb.notebookName,
+              allowDnd: false,
+              isUnlinked: false,
+              children: []
+            };
+            notebookNodes.push(nbNode);
+          }
+          let parentNode = nbNode;
+          const parts = fb.groupPath ? fb.groupPath.split(/\s*[\/›>]\s*/).filter(Boolean) : [];
+          let accPath = '';
+          parts.forEach(part => {
+            accPath = accPath ? `${accPath} / ${part}` : part;
+            const partLower = part.toLowerCase();
+            let sgNode = parentNode.children.find(ch => ch.kind === 'sectionGroup' && ch.label.toLowerCase() === partLower);
+            if (!sgNode) {
+              const sgKey = `sg::${parentNode.key}::${accPath}`;
+              sgNode = {
+                key: sgKey,
+                collapseKey: sgKey,
+                kind: 'sectionGroup',
+                label: part,
+                allowDnd: false,
+                isUnlinked: false,
+                children: []
+              };
+              parentNode.children.push(sgNode);
+            }
+            parentNode = sgNode;
+          });
+          const secKey = fb.sectionId
+            ? `fb::${fb.sectionId}`
+            : `fb::${nbLower}::${fb.groupPath.toLowerCase()}::${fb.sectionName.toLowerCase()}::${fbCounter++}`;
+          parentNode.children.push(makeSectionNode(secKey, {
+            sectionId: fb.sectionId,
+            sectionName: fb.sectionName,
+            notebookName: fb.notebookName,
+            groupPath: fb.groupPath
+          }, fb.items));
+        });
+
+        if (notebookNodes.length === 0) {
+          return unlinkedRoots.map(it => makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix));
+        }
+        if (unlinkedRoots.length > 0) {
+          const unlinkedKey = prefixKey('nb::__none__');
+          notebookNodes.push({
+            key: unlinkedKey,
+            collapseKey: unlinkedKey,
+            kind: 'notebook',
+            label: 'Sin libreta / Sin sección',
+            allowDnd: false,
+            isUnlinked: true,
+            children: unlinkedRoots.map(it => makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix))
+          });
+        }
+        return notebookNodes;
+      }
+
       function buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive) {
         const makeCardNode = (card, scopedIdSet = null, allowDnd = false, showParentBreadcrumb = false, keyPrefix = '') => {
           const allCh = idx.childrenByParent.get(card.id) || [];
@@ -19136,7 +20505,6 @@
           const oneNoteTree = getEffectiveOneNoteTree();
           const lookup = buildOneNoteTreeLookup(oneNoteTree);
 
-          // Ordenar raíces visibles según idx.rootIds + remanentes por treeHideDone
           const visibleRoots = [];
           const seenRootIds = new Set();
           idx.rootIds.forEach(id => {
@@ -19154,227 +20522,163 @@
             }
           });
 
-          const canonicalBuckets = new Map();
-          const fallbackBuckets = new Map();
-          const unlinkedRoots = [];
-
-          visibleRoots.forEach(item => {
-            const placement = resolveAncestorOneNotePlacement(item.card, idx, lookup);
-            if (!placement) {
-              unlinkedRoots.push(item);
-            } else if (placement.canonicalSecKey) {
-              if (!canonicalBuckets.has(placement.canonicalSecKey)) {
-                canonicalBuckets.set(placement.canonicalSecKey, []);
-              }
-              canonicalBuckets.get(placement.canonicalSecKey).push(item);
-            } else {
-              const secToken = placement.sectionId
-                ? `id:${placement.sectionId.toLowerCase()}`
-                : `name:${placement.sectionName.toLowerCase()}`;
-              const fbKey = `${placement.notebookName.toLowerCase()}::${placement.groupPath.toLowerCase()}::${secToken}`;
-              if (!fallbackBuckets.has(fbKey)) {
-                fallbackBuckets.set(fbKey, {
-                  notebookName: placement.notebookName,
-                  groupPath: placement.groupPath,
-                  sectionId: placement.sectionId,
-                  sectionName: placement.sectionName,
-                  items: []
-                });
-              }
-              fallbackBuckets.get(fbKey).items.push(item);
-            }
-          });
-
-          const makeSectionNode = (secKey, secMeta, items) => ({
-            key: `sec::${secKey}`,
-            collapseKey: `sec::${secKey}`,
-            kind: 'section',
-            label: secMeta.sectionName || secMeta.sectionId || 'Sección',
-            sectionMeta: secMeta,
+          return buildOneNoteSubtreeNodes(visibleRoots, idx, makeCardNode, oneNoteTree, lookup, {
+            scopedIdSet: null,
             allowDnd: true,
-            isUnlinked: false,
-            children: items.map(it => makeCardNode(it.card, null, true, it.showParentBreadcrumb, ''))
+            keyPrefix: '',
+            columnId: null
           });
-
-          const walkTreeGroup = (nbKey, grp) => {
-            const grpPath = grp.path || grp.name;
-            const grpKey = `sg::${nbKey}::${grpPath}`;
-            const childNodes = [];
-            (grp.sections || []).forEach((sec, sIdx) => {
-              const cKey = lookup.secKeyMap.get(sec);
-              const items = cKey ? (canonicalBuckets.get(cKey) || []) : [];
-              if (items.length > 0) {
-                const secKey = sec.id || `${nbKey}::${grpPath}::${sec.name || sIdx}`;
-                childNodes.push(makeSectionNode(secKey, {
-                  sectionId: sec.id || '',
-                  sectionName: sec.name || sec.id || '',
-                  notebookName: sec.notebookName || '',
-                  groupPath: sec.groupPath || grpPath
-                }, items));
-              }
-            });
-            (grp.sectionGroups || []).forEach(sub => {
-              const subNode = walkTreeGroup(nbKey, sub);
-              if (subNode) childNodes.push(subNode);
-            });
-            if (childNodes.length === 0) return null;
-            return {
-              key: grpKey,
-              collapseKey: grpKey,
-              kind: 'sectionGroup',
-              label: grp.name,
-              allowDnd: false,
-              isUnlinked: false,
-              children: childNodes
-            };
-          };
-
-          const notebookNodes = [];
-          const usedNbKeys = new Set();
-          if (oneNoteTree && Array.isArray(oneNoteTree.notebooks)) {
-            oneNoteTree.notebooks.forEach((nb, nbIdx) => {
-              if (!nb) return;
-              let nbKey = nb.id || nb.name || String(nbIdx);
-              if (usedNbKeys.has(nbKey)) nbKey = `${nbKey}_${nbIdx}`;
-              usedNbKeys.add(nbKey);
-              const childNodes = [];
-              (nb.sections || []).forEach((sec, sIdx) => {
-                const cKey = lookup.secKeyMap.get(sec);
-                const items = cKey ? (canonicalBuckets.get(cKey) || []) : [];
-                if (items.length > 0) {
-                  const secKey = sec.id || `${nbKey}::${sec.name || sIdx}`;
-                  childNodes.push(makeSectionNode(secKey, {
-                    sectionId: sec.id || '',
-                    sectionName: sec.name || sec.id || '',
-                    notebookName: sec.notebookName || nb.name || '',
-                    groupPath: sec.groupPath || ''
-                  }, items));
-                }
-              });
-              (nb.sectionGroups || []).forEach(grp => {
-                const grpNode = walkTreeGroup(nbKey, grp);
-                if (grpNode) childNodes.push(grpNode);
-              });
-              if (childNodes.length > 0) {
-                const nodeKey = `nb::${nbKey}`;
-                notebookNodes.push({
-                  key: nodeKey,
-                  collapseKey: nodeKey,
-                  kind: 'notebook',
-                  label: nb.name,
-                  allowDnd: false,
-                  isUnlinked: false,
-                  children: childNodes
-                });
-              }
-            });
-          }
-
-          // Integrar buckets de tarjetas con metadatos/URI OneNote fuera del árbol exportado
-          let fbCounter = 0;
-          fallbackBuckets.forEach(fb => {
-            const nbLower = fb.notebookName.toLowerCase();
-            let nbNode = notebookNodes.find(n => !n.isUnlinked && n.label.toLowerCase() === nbLower);
-            if (!nbNode) {
-              const nbKey = `fb_${nbLower}_${fbCounter++}`;
-              nbNode = {
-                key: `nb::${nbKey}`,
-                collapseKey: `nb::${nbKey}`,
-                kind: 'notebook',
-                label: fb.notebookName,
-                allowDnd: false,
-                isUnlinked: false,
-                children: []
-              };
-              notebookNodes.push(nbNode);
-            }
-            let parentNode = nbNode;
-            const parts = fb.groupPath ? fb.groupPath.split(/\s*[\/›>]\s*/).filter(Boolean) : [];
-            let accPath = '';
-            parts.forEach(part => {
-              accPath = accPath ? `${accPath} / ${part}` : part;
-              const partLower = part.toLowerCase();
-              let sgNode = parentNode.children.find(ch => ch.kind === 'sectionGroup' && ch.label.toLowerCase() === partLower);
-              if (!sgNode) {
-                const sgKey = `sg::${parentNode.key}::${accPath}`;
-                sgNode = {
-                  key: sgKey,
-                  collapseKey: sgKey,
-                  kind: 'sectionGroup',
-                  label: part,
-                  allowDnd: false,
-                  isUnlinked: false,
-                  children: []
-                };
-                parentNode.children.push(sgNode);
-              }
-              parentNode = sgNode;
-            });
-            const secKey = fb.sectionId
-              ? `fb::${fb.sectionId}`
-              : `fb::${nbLower}::${fb.groupPath.toLowerCase()}::${fb.sectionName.toLowerCase()}::${fbCounter++}`;
-            parentNode.children.push(makeSectionNode(secKey, {
-              sectionId: fb.sectionId,
-              sectionName: fb.sectionName,
-              notebookName: fb.notebookName,
-              groupPath: fb.groupPath
-            }, fb.items));
-          });
-
-          if (notebookNodes.length === 0) {
-            return unlinkedRoots.map(it => makeCardNode(it.card, null, true, it.showParentBreadcrumb, ''));
-          }
-          if (unlinkedRoots.length > 0) {
-            notebookNodes.push({
-              key: 'nb::__none__',
-              collapseKey: 'nb::__none__',
-              kind: 'notebook',
-              label: 'Sin libreta / Sin sección',
-              allowDnd: false,
-              isUnlinked: true,
-              children: unlinkedRoots.map(it => makeCardNode(it.card, null, true, it.showParentBreadcrumb, ''))
-            });
-          }
-          return notebookNodes;
         }
 
-        // Agrupado por Columnas o Etiquetas
-        const groups = [];
-        if (treeGroupBy === 'column') {
+        if (treeGroupBy === 'column' || treeGroupBy === 'full') {
+          const isFullMode = treeGroupBy === 'full';
+          const hideEmpty = filtersActive || treeHideDone;
           const byCol = new Map();
           cards.filter(c => includeSet.has(c.id)).forEach(c => {
             if (!byCol.has(c.columnId)) byCol.set(c.columnId, []);
             byCol.get(c.columnId).push(c);
           });
-          getSortedColumns().forEach(col => {
-            const items = byCol.get(col.id) || [];
-            if (items.length > 0) {
-              groups.push({ key: `col::${col.id}`, label: col.title, cards: items, groupKind: 'column', isUnlinked: false });
-            }
-          });
-        } else if (treeGroupBy === 'tag') {
-          const byTag = new Map();
-          const untagged = [];
-          cards.filter(c => includeSet.has(c.id)).forEach(c => {
-            const tgs = Array.isArray(c.tags) ? c.tags : [];
-            if (tgs.length === 0) {
-              untagged.push(c);
-            } else {
-              tgs.forEach(t => {
-                const norm = t.toLowerCase();
-                if (!byTag.has(norm)) byTag.set(norm, { label: t, cards: [] });
-                byTag.get(norm).cards.push(c);
+
+          const oneNoteTree = isFullMode ? getEffectiveOneNoteTree() : null;
+          const onLookup = isFullMode ? buildOneNoteTreeLookup(oneNoteTree) : null;
+
+          const makeScopedColumnChildren = (col, colCards) => {
+            const scopeSet = new Set(colCards.map(c => c.id));
+            const localSeen = new Set();
+            const colRoots = colCards.filter(c => !c.parentId || !scopeSet.has(c.parentId));
+            colRoots.sort((a, b) => (a.treeOrder ?? a.order ?? 0) - (b.treeOrder ?? b.order ?? 0));
+
+            if (isFullMode) {
+              const orderedRoots = [];
+              const pushRootEntry = (card) => {
+                if (localSeen.has(card.id)) return;
+                const markInScope = (c) => {
+                  if (localSeen.has(c.id)) return;
+                  localSeen.add(c.id);
+                  (idx.childrenByParent.get(c.id) || []).forEach(ch => {
+                    if (scopeSet.has(ch.id)) markInScope(ch);
+                  });
+                };
+                markInScope(card);
+                orderedRoots.push({
+                  card,
+                  showParentBreadcrumb: Boolean(card.parentId && !scopeSet.has(card.parentId))
+                });
+              };
+              colRoots.forEach(pushRootEntry);
+              colCards.forEach(pushRootEntry);
+              return buildOneNoteSubtreeNodes(orderedRoots, idx, makeCardNode, oneNoteTree, onLookup, {
+                scopedIdSet: scopeSet,
+                allowDnd: false,
+                keyPrefix: `full::${col.id}`,
+                columnId: col.id
               });
             }
+
+            const childNodes = [];
+            const pushScoped = (card) => {
+              if (localSeen.has(card.id)) return;
+              const node = makeCardNode(card, scopeSet, false, Boolean(card.parentId && !scopeSet.has(card.parentId)), `col::${col.id}`);
+              const mark = (n) => {
+                if (n.card) localSeen.add(n.card.id);
+                n.children.forEach(mark);
+              };
+              mark(node);
+              childNodes.push(node);
+            };
+            colRoots.forEach(pushScoped);
+            colCards.forEach(pushScoped);
+            return childNodes;
+          };
+
+          const buildColumnNode = (col) => {
+            const colCards = byCol.get(col.id) || [];
+            if (hideEmpty && colCards.length === 0) return null;
+            return {
+              key: `col::${col.id}`,
+              collapseKey: `col::${col.id}`,
+              kind: 'column',
+              label: col.title,
+              column: col,
+              allowDnd: false,
+              isUnlinked: false,
+              children: makeScopedColumnChildren(col, colCards)
+            };
+          };
+
+          const buildGroupNode = (grp, grpCols) => {
+            const colNodes = grpCols.map(buildColumnNode).filter(Boolean);
+            if (hideEmpty && colNodes.length === 0) return null;
+            return {
+              key: `cgrp::${grp.id}`,
+              collapseKey: `cgrp::${grp.id}`,
+              kind: 'columnGroup',
+              label: grp.title,
+              columnGroup: grp,
+              allowDnd: false,
+              isUnlinked: false,
+              children: colNodes
+            };
+          };
+
+          const topNodes = [];
+          getBoardTopSegments().forEach(seg => {
+            if (seg.type === 'role') {
+              const roleChildren = [];
+              (seg.items || []).forEach(it => {
+                if (it.type === 'group') {
+                  const gn = buildGroupNode(it.group, it.columns || []);
+                  if (gn) roleChildren.push(gn);
+                } else if (it.column) {
+                  const cn = buildColumnNode(it.column);
+                  if (cn) roleChildren.push(cn);
+                }
+              });
+              if (hideEmpty && roleChildren.length === 0) return;
+              topNodes.push({
+                key: `role::${seg.role.id}`,
+                collapseKey: `role::${seg.role.id}`,
+                kind: 'role',
+                label: seg.role.title,
+                role: seg.role,
+                allowDnd: false,
+                isUnlinked: false,
+                children: roleChildren
+              });
+            } else if (seg.type === 'group') {
+              const gn = buildGroupNode(seg.group, seg.columns || []);
+              if (gn) topNodes.push(gn);
+            } else if (seg.column) {
+              const cn = buildColumnNode(seg.column);
+              if (cn) topNodes.push(cn);
+            }
           });
-          [...byTag.entries()]
-            .sort((a, b) => a[1].label.localeCompare(b[1].label, 'es', { sensitivity: 'base' }))
-            .forEach(([norm, obj]) => {
-              groups.push({ key: `tag::${norm}`, label: obj.label, cards: obj.cards, groupKind: 'tag', isUnlinked: false });
+          return topNodes;
+        }
+
+        // Agrupado por Etiquetas ('tag')
+        const groups = [];
+        const byTag = new Map();
+        const untagged = [];
+        cards.filter(c => includeSet.has(c.id)).forEach(c => {
+          const tgs = Array.isArray(c.tags) ? c.tags : [];
+          if (tgs.length === 0) {
+            untagged.push(c);
+          } else {
+            tgs.forEach(t => {
+              const norm = t.toLowerCase();
+              if (!byTag.has(norm)) byTag.set(norm, { label: t, cards: [] });
+              byTag.get(norm).cards.push(c);
             });
-          if (untagged.length > 0) {
-            groups.push({ key: 'tag::__none__', label: 'Sin categoría', cards: untagged, groupKind: 'tag', isUnlinked: true });
           }
+        });
+        [...byTag.entries()]
+          .sort((a, b) => a[1].label.localeCompare(b[1].label, 'es', { sensitivity: 'base' }))
+          .forEach(([norm, obj]) => {
+            groups.push({ key: `tag::${norm}`, label: obj.label, cards: obj.cards, groupKind: 'tag', isUnlinked: false });
+          });
+        if (untagged.length > 0) {
+          groups.push({ key: 'tag::__none__', label: 'Sin categoría', cards: untagged, groupKind: 'tag', isUnlinked: true });
         }
 
         return groups.map(grp => {
@@ -19516,7 +20820,7 @@
         nodes.forEach(visit);
       }
 
-      function sortTreeNodes(nodes, colOrderMap) {
+      function sortTreeNodes(nodes, boardCtx) {
         if (!treeSortCol || !Array.isArray(nodes)) return;
         const prioRank = { high: 3, medium: 2, low: 1 };
         const dir = treeSortDir === 'desc' ? -1 : 1;
@@ -19552,9 +20856,31 @@
             if (!eb) return -1;
             return dir * ea.localeCompare(eb);
           }
+          if (treeSortCol === 'role') {
+            const ia = getNodeRoleGroupInfo(a, boardCtx);
+            const ib = getNodeRoleGroupInfo(b, boardCtx);
+            const ra = ia.role ? ia.role.title : '';
+            const rb = ib.role ? ib.role.title : '';
+            if (!ra && !rb) return 0;
+            if (!ra) return 1;
+            if (!rb) return -1;
+            return dir * ra.localeCompare(rb, 'es', { sensitivity: 'base', numeric: true });
+          }
+          if (treeSortCol === 'colGroup') {
+            const ia = getNodeRoleGroupInfo(a, boardCtx);
+            const ib = getNodeRoleGroupInfo(b, boardCtx);
+            const ga = ia.grp ? ia.grp.title : '';
+            const gb = ib.grp ? ib.grp.title : '';
+            if (!ga && !gb) return 0;
+            if (!ga) return 1;
+            if (!gb) return -1;
+            return dir * ga.localeCompare(gb, 'es', { sensitivity: 'base', numeric: true });
+          }
           if (treeSortCol === 'status') {
-            const ca = a.card ? (colOrderMap.get(a.card.columnId) ?? 9999) : -1;
-            const cb = b.card ? (colOrderMap.get(b.card.columnId) ?? 9999) : -1;
+            const ia = getNodeRoleGroupInfo(a, boardCtx);
+            const ib = getNodeRoleGroupInfo(b, boardCtx);
+            const ca = ia.col ? (boardCtx.colOrderMap.get(ia.col.id) ?? 9999) : -1;
+            const cb = ib.col ? (boardCtx.colOrderMap.get(ib.col.id) ?? 9999) : -1;
             return dir * (ca - cb);
           }
           if (treeSortCol === 'priority') {
@@ -19576,7 +20902,7 @@
         nodes.sort(compareNodes);
         nodes.forEach(n => {
           if (n.children && n.children.length > 0) {
-            sortTreeNodes(n.children, colOrderMap);
+            sortTreeNodes(n.children, boardCtx);
           }
         });
       }
@@ -19588,6 +20914,18 @@
         svg.setAttribute('viewBox', '0 0 16 16');
         svg.setAttribute('aria-hidden', 'true');
 
+        if (node.kind === 'role') {
+          svg.innerHTML = '<path d="M8 1.5 2.5 4v3.8c0 3.4 2.3 6.1 5.5 7 3.2-.9 5.5-3.6 5.5-7V4L8 1.5z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.1"></path><circle cx="8" cy="7.4" r="1.7" fill="#1d4ed8"></circle>';
+          return svg;
+        }
+        if (node.kind === 'columnGroup') {
+          svg.innerHTML = '<polygon points="8 2 14.5 5.2 8 8.4 1.5 5.2 8 2" fill="#ede9fe" stroke="#6d28d9" stroke-width="1"></polygon><polyline points="2 8.6 8 11.6 14 8.6" fill="none" stroke="#6d28d9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"></polyline><polyline points="2 11.6 8 14.6 14 11.6" fill="none" stroke="#7c3aed" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"></polyline>';
+          return svg;
+        }
+        if (node.kind === 'column') {
+          svg.innerHTML = '<rect x="2" y="2" width="12" height="12" rx="1.8" fill="#e0e7ff" stroke="#4338ca" stroke-width="1"></rect><line x1="2" y1="5.4" x2="14" y2="5.4" stroke="#4338ca" stroke-width="1"></line><rect x="4" y="7" width="8" height="2" rx="0.6" fill="#6366f1"></rect><rect x="4" y="10.2" width="5.5" height="2" rx="0.6" fill="#818cf8"></rect>';
+          return svg;
+        }
         if (node.kind === 'notebook') {
           const fillMain = node.isUnlinked ? '#94a3b8' : '#7719aa';
           const fillSpine = node.isUnlinked ? '#64748b' : '#581180';
@@ -19671,12 +21009,21 @@
       }
 
       function createTreeRowElement(node, depth, ctx) {
-        const { idx, ancestorMask = [], isTop = false, isBottom = false, isExpanded = false } = ctx;
+        const {
+          idx,
+          boardCtx,
+          orderedCols = TREE_COLUMNS,
+          ancestorMask = [],
+          isTop = false,
+          isBottom = false,
+          isExpanded = false
+        } = ctx;
         const isCard = node.kind === 'card';
         const card = isCard ? node.card : null;
         const hasChildren = node.children.length > 0;
         const done = isCard ? isCardDone(card) : Boolean(node.stats && node.stats.allDone);
         const isSelected = treeSelectedKey === node.key;
+        const rgInfo = getNodeRoleGroupInfo(node, boardCtx);
 
         const tr = document.createElement('tr');
         tr.className = [
@@ -19705,351 +21052,430 @@
         }
         tr.tabIndex = 0;
 
-        // 1. Celda Título con conectores punteados, botón [+]/[-], icono y texto
-        const tdTitle = document.createElement('td');
-        tdTitle.className = 'tree-cell-title';
-        const inner = document.createElement('div');
-        inner.className = 'tree-title-cell-inner';
+        const buildCell = (colKey) => {
+          switch (colKey) {
+            case 'title': {
+              const tdTitle = document.createElement('td');
+              tdTitle.className = 'tree-cell-title';
+              const inner = document.createElement('div');
+              inner.className = 'tree-title-cell-inner';
 
-        for (let g = 0; g < depth; g++) {
-          const guide = document.createElement('span');
-          guide.className = `tree-guide${ancestorMask[g] ? ' is-vert' : ''}`;
-          inner.appendChild(guide);
-        }
+              for (let g = 0; g < depth; g++) {
+                const guide = document.createElement('span');
+                guide.className = `tree-guide${ancestorMask[g] ? ' is-vert' : ''}`;
+                inner.appendChild(guide);
+              }
 
-        const nodeGuide = document.createElement('span');
-        nodeGuide.className = `tree-guide is-node${isTop ? ' is-top' : ''}${isBottom ? ' is-bottom' : ''}`;
-        const hLine = document.createElement('span');
-        hLine.className = 'tree-guide-h';
-        nodeGuide.appendChild(hLine);
+              const nodeGuide = document.createElement('span');
+              nodeGuide.className = `tree-guide is-node${isTop ? ' is-top' : ''}${isBottom ? ' is-bottom' : ''}`;
+              const hLine = document.createElement('span');
+              hLine.className = 'tree-guide-h';
+              nodeGuide.appendChild(hLine);
 
-        if (hasChildren) {
-          const toggleBtn = document.createElement('button');
-          toggleBtn.type = 'button';
-          toggleBtn.className = 'tree-toggle-btn';
-          toggleBtn.title = isExpanded ? 'Contraer rama' : 'Expandir rama';
-          toggleBtn.setAttribute('aria-label', isExpanded ? 'Contraer' : 'Expandir');
-          const box = document.createElement('span');
-          box.className = 'tree-toggle-box';
-          box.appendChild(createSvgIcon(
-            isExpanded
-              ? '<line x1="5" y1="12" x2="19" y2="12"></line>'
-              : '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
-            8
-          ));
-          toggleBtn.appendChild(box);
-          toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleTreeNodeCollapse(node.collapseKey || node.key);
-          });
-          nodeGuide.appendChild(toggleBtn);
-        }
-        inner.appendChild(nodeGuide);
+              if (hasChildren) {
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'tree-toggle-btn';
+                toggleBtn.title = isExpanded ? 'Contraer rama' : 'Expandir rama';
+                toggleBtn.setAttribute('aria-label', isExpanded ? 'Contraer' : 'Expandir');
+                const box = document.createElement('span');
+                box.className = 'tree-toggle-box';
+                box.appendChild(createSvgIcon(
+                  isExpanded
+                    ? '<line x1="5" y1="12" x2="19" y2="12"></line>'
+                    : '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
+                  8
+                ));
+                toggleBtn.appendChild(box);
+                toggleBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  toggleTreeNodeCollapse(node.collapseKey || node.key);
+                });
+                nodeGuide.appendChild(toggleBtn);
+              }
+              inner.appendChild(nodeGuide);
 
-        const showFolderIcon = !isCard || hasChildren;
-        if (showFolderIcon) {
-          const iconWrap = document.createElement('span');
-          iconWrap.className = `tree-node-icon${hasChildren && isExpanded ? ' has-child-stem' : ''}`;
-          iconWrap.appendChild(createTreeNodeIcon(node, isExpanded));
-          inner.appendChild(iconWrap);
-        } else {
-          const leafBranch = document.createElement('span');
-          leafBranch.className = 'tree-leaf-branch';
-          inner.appendChild(leafBranch);
-        }
+              const showFolderIcon = !isCard || hasChildren;
+              if (showFolderIcon) {
+                const iconWrap = document.createElement('span');
+                iconWrap.className = `tree-node-icon${hasChildren && isExpanded ? ' has-child-stem' : ''}`;
+                iconWrap.appendChild(createTreeNodeIcon(node, isExpanded));
+                inner.appendChild(iconWrap);
+              } else {
+                const leafBranch = document.createElement('span');
+                leafBranch.className = 'tree-leaf-branch';
+                inner.appendChild(leafBranch);
+              }
 
-        if (isCard && node.showParentBreadcrumb && card.parentId && idx.byId.get(card.parentId)) {
-          const pHint = document.createElement('span');
-          pHint.className = 'tree-parent-hint';
-          pHint.textContent = `↳ ${idx.byId.get(card.parentId).title}`;
-          pHint.title = `Subtarea de: ${idx.byId.get(card.parentId).title}`;
-          inner.appendChild(pHint);
-        }
+              if (isCard && node.showParentBreadcrumb && card.parentId && idx.byId.get(card.parentId)) {
+                const pHint = document.createElement('span');
+                pHint.className = 'tree-parent-hint';
+                pHint.textContent = `↳ ${idx.byId.get(card.parentId).title}`;
+                pHint.title = `Subtarea de: ${idx.byId.get(card.parentId).title}`;
+                inner.appendChild(pHint);
+              }
 
-        if (isCard && card.isMilestone) {
-          const ms = document.createElement('span');
-          ms.className = 'tree-milestone-mark';
-          ms.textContent = '◆';
-          ms.title = 'Hito';
-          inner.appendChild(ms);
-        }
+              if (isCard && card.isMilestone) {
+                const ms = document.createElement('span');
+                ms.className = 'tree-milestone-mark';
+                ms.textContent = '◆';
+                ms.title = 'Hito';
+                inner.appendChild(ms);
+              }
 
-        const titleEl = document.createElement('span');
-        titleEl.className = 'tree-row-title';
-        titleEl.textContent = node.label;
-        titleEl.title = isCard
-          ? `${card.title} (clic para editar · F2 para renombrar aquí)`
-          : node.label;
-        if (isCard) {
-          titleEl.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectTreeRowElement(tr, node.key);
-            openCardModal(card);
-          });
-        }
-        inner.appendChild(titleEl);
-        tdTitle.appendChild(inner);
-        tr.appendChild(tdTitle);
+              const titleEl = document.createElement('span');
+              titleEl.className = 'tree-row-title';
+              titleEl.textContent = node.label;
+              titleEl.title = isCard
+                ? `${card.title} (clic para editar · F2 para renombrar aquí)`
+                : node.label;
+              if (isCard) {
+                titleEl.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  selectTreeRowElement(tr, node.key);
+                  openCardModal(card);
+                });
+              }
+              inner.appendChild(titleEl);
+              tdTitle.appendChild(inner);
+              return tdTitle;
+            }
+            case 'level': {
+              const tdLvl = document.createElement('td');
+              tdLvl.className = 'tree-cell-center tree-cell-compact';
+              if (isCard) {
+                const lvlSpan = document.createElement('span');
+                lvlSpan.className = `tree-lvl-text lvl-${node.effLevel}`;
+                lvlSpan.textContent = `N${node.effLevel}`;
+                lvlSpan.title = `Nivel ${node.effLevel} de ${MAX_ONENOTE_PAGE_LEVEL} (OneNote)`;
+                tdLvl.appendChild(lvlSpan);
+              }
+              return tdLvl;
+            }
+            case 'onenote': {
+              const tdOn = document.createElement('td');
+              tdOn.className = 'tree-cell-center tree-cell-compact';
+              if (isCard && card.onenote) {
+                if (isSafeOneNoteUri(card.onenote.desktopUri)) {
+                  const onA = document.createElement('a');
+                  onA.className = 'tree-on-link';
+                  onA.href = card.onenote.desktopUri;
+                  onA.textContent = 'ON';
+                  onA.title = 'Abrir en OneNote Desktop';
+                  onA.addEventListener('click', (e) => e.stopPropagation());
+                  tdOn.appendChild(onA);
+                } else if (isSafeWebUrl(card.onenote.webUrl)) {
+                  const webA = document.createElement('a');
+                  webA.className = 'tree-on-link';
+                  webA.href = card.onenote.webUrl;
+                  webA.target = '_blank';
+                  webA.rel = 'noopener noreferrer';
+                  webA.textContent = 'Web';
+                  webA.title = 'Abrir en OneNote Web';
+                  webA.addEventListener('click', (e) => e.stopPropagation());
+                  tdOn.appendChild(webA);
+                }
+              }
+              return tdOn;
+            }
+            case 'done': {
+              const tdDone = document.createElement('td');
+              tdDone.className = 'tree-cell-center tree-cell-compact';
+              if (isCard) {
+                const chk = document.createElement('button');
+                chk.type = 'button';
+                chk.className = `tree-done-check${done ? ' checked' : ''}`;
+                chk.setAttribute('aria-pressed', String(done));
+                chk.setAttribute('aria-label', done ? 'Desmarcar como hecha' : 'Marcar como hecha');
+                chk.title = done
+                  ? 'Desmarcar y devolver a su columna anterior'
+                  : `Marcar como hecha (mover a ${getColumnTitleById(getDoneColumnId())})`;
+                chk.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"></polyline>', 10));
+                chk.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  treeSelectedKey = node.key;
+                  toggleCardDone(card.id);
+                });
+                tdDone.appendChild(chk);
+              } else if (done) {
+                const mark = document.createElement('span');
+                mark.className = 'tree-done-container-mark';
+                mark.title = 'Todas las tareas de esta rama están completadas';
+                mark.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"></polyline>', 12));
+                tdDone.appendChild(mark);
+              }
+              return tdDone;
+            }
+            case 'progress': {
+              const tdPct = document.createElement('td');
+              tdPct.className = 'tree-cell-center';
+              const pctVal = node.stats ? node.stats.pct : 0;
+              const pctBox = document.createElement('div');
+              pctBox.className = 'tree-pct-box';
+              pctBox.title = `${pctVal}% completado`;
+              const pctFill = document.createElement('span');
+              pctFill.className = `tree-pct-fill${pctVal >= 100 ? ' is-complete' : ''}`;
+              pctFill.style.width = `${pctVal}%`;
+              const pctLbl = document.createElement('span');
+              pctLbl.className = 'tree-pct-label';
+              pctLbl.textContent = `${pctVal}%`;
+              pctBox.appendChild(pctFill);
+              pctBox.appendChild(pctLbl);
+              tdPct.appendChild(pctBox);
+              return tdPct;
+            }
+            case 'start': {
+              const tdStart = document.createElement('td');
+              tdStart.className = 'tree-cell-center';
+              const startText = isCard
+                ? (card.startDate || (node.stats && node.stats.isDerivedStart ? node.stats.startDate : ''))
+                : (node.stats ? node.stats.startDate : '');
+              if (startText) {
+                const sp = document.createElement('span');
+                const isDerived = Boolean(node.stats && node.stats.isDerivedStart);
+                sp.className = `tree-date-text${isDerived ? ' tree-date-derived' : ''}`;
+                sp.textContent = startText;
+                if (isDerived) sp.title = `Inicio derivado de subtareas/hijos: ${startText}`;
+                tdStart.appendChild(sp);
+              }
+              return tdStart;
+            }
+            case 'due': {
+              const tdDue = document.createElement('td');
+              tdDue.className = 'tree-cell-center';
+              if (isCard) {
+                let dueTxt = '';
+                let isDerivedDue = false;
+                if (card.dueDate) {
+                  dueTxt = card.dueTime ? `${card.dueDate} ${card.dueTime}` : card.dueDate;
+                } else if (card.dueWeek) {
+                  dueTxt = formatISOWeekShort(card.dueWeek, { withRange: false });
+                } else if (node.stats && node.stats.isDerivedEnd && node.stats.endDate) {
+                  dueTxt = node.stats.endDate;
+                  isDerivedDue = true;
+                }
+                if (dueTxt) {
+                  const sp = document.createElement('span');
+                  const overdue = isCardOverdue(card);
+                  sp.className = `tree-date-text${overdue ? ' tree-date-overdue' : ''}${isDerivedDue ? ' tree-date-derived' : ''}`;
+                  sp.textContent = dueTxt;
+                  if (isDerivedDue) sp.title = `Vencimiento derivado de subtareas: ${dueTxt}`;
+                  tdDue.appendChild(sp);
+                }
+              } else if (node.stats && node.stats.endDate) {
+                const sp = document.createElement('span');
+                sp.className = 'tree-date-text tree-date-derived';
+                sp.textContent = node.stats.endDate;
+                sp.title = `Último vencimiento en esta rama: ${node.stats.endDate}`;
+                tdDue.appendChild(sp);
+              }
+              return tdDue;
+            }
+            case 'role': {
+              const tdRole = document.createElement('td');
+              if (rgInfo.role) {
+                const wrap = document.createElement('div');
+                wrap.className = 'tree-role-cell';
+                const dot = document.createElement('span');
+                dot.className = 'tree-dot';
+                const lbl = document.createElement('span');
+                lbl.className = 'tree-status-label';
+                lbl.textContent = rgInfo.role.title;
+                lbl.title = rgInfo.role.title;
+                wrap.appendChild(dot);
+                wrap.appendChild(lbl);
+                tdRole.appendChild(wrap);
+              }
+              return tdRole;
+            }
+            case 'colGroup': {
+              const tdGroup = document.createElement('td');
+              if (rgInfo.grp) {
+                const wrap = document.createElement('div');
+                wrap.className = 'tree-cgroup-cell';
+                const dot = document.createElement('span');
+                dot.className = 'tree-dot';
+                const lbl = document.createElement('span');
+                lbl.className = 'tree-status-label';
+                lbl.textContent = rgInfo.grp.title;
+                lbl.title = rgInfo.grp.title;
+                wrap.appendChild(dot);
+                wrap.appendChild(lbl);
+                tdGroup.appendChild(wrap);
+              }
+              return tdGroup;
+            }
+            case 'status': {
+              const tdStatus = document.createElement('td');
+              if (isCard) {
+                const stWrap = document.createElement('div');
+                stWrap.className = 'tree-status-cell';
+                const dot = document.createElement('span');
+                dot.className = 'tree-dot';
+                dot.style.backgroundColor = getTreeStatusDotColor(card);
+                const colTitle = getColumnTitleById(card.columnId);
+                const lbl = document.createElement('span');
+                lbl.className = 'tree-status-label';
+                lbl.textContent = colTitle;
+                lbl.title = colTitle;
+                stWrap.appendChild(dot);
+                stWrap.appendChild(lbl);
+                tdStatus.appendChild(stWrap);
+              }
+              return tdStatus;
+            }
+            case 'priority': {
+              const tdPrio = document.createElement('td');
+              if (isCard) {
+                const prio = card.priority || 'medium';
+                const pWrap = document.createElement('div');
+                pWrap.className = `tree-prio-cell prio-${prio}`;
+                const dot = document.createElement('span');
+                dot.className = 'tree-dot';
+                const lbl = document.createElement('span');
+                lbl.className = 'tree-prio-label';
+                lbl.textContent = getPriorityLabel(prio);
+                pWrap.appendChild(dot);
+                pWrap.appendChild(lbl);
+                tdPrio.appendChild(pWrap);
+              }
+              return tdPrio;
+            }
+            case 'tags': {
+              const tdTags = document.createElement('td');
+              if (isCard && Array.isArray(card.tags) && card.tags.length > 0) {
+                const tWrap = document.createElement('div');
+                tWrap.className = 'tree-tags-cell';
+                tWrap.title = card.tags.join(', ');
+                card.tags.slice(0, 3).forEach(tag => {
+                  const pill = document.createElement('span');
+                  const cls = getTagColorClass(tag);
+                  pill.className = `tag-pill${cls ? ' ' + cls : ''}`;
+                  pill.textContent = tag;
+                  tWrap.appendChild(pill);
+                });
+                if (card.tags.length > 3) {
+                  const more = document.createElement('span');
+                  more.className = 'tag-pill';
+                  more.textContent = `+${card.tags.length - 3}`;
+                  tWrap.appendChild(more);
+                }
+                tdTags.appendChild(tWrap);
+              }
+              return tdTags;
+            }
+            case 'subtasks': {
+              const tdSub = document.createElement('td');
+              tdSub.className = 'tree-cell-center';
+              if (node.stats && node.stats.hasChildrenCount) {
+                const sp = document.createElement('span');
+                sp.className = 'tree-sub-count';
+                sp.textContent = `${node.stats.done}/${node.stats.total}`;
+                sp.title = `${node.stats.done} de ${node.stats.total} completadas`;
+                tdSub.appendChild(sp);
+              }
+              return tdSub;
+            }
+            case 'actions':
+            default: {
+              const tdAct = document.createElement('td');
+              tdAct.className = 'tree-cell-center tree-cell-compact';
+              const actWrap = document.createElement('div');
+              actWrap.className = 'tree-actions-cell';
 
-        // 2. Niv.
-        const tdLvl = document.createElement('td');
-        tdLvl.className = 'tree-cell-center tree-cell-compact';
-        if (isCard) {
-          const lvlSpan = document.createElement('span');
-          lvlSpan.className = `tree-lvl-text lvl-${node.effLevel}`;
-          lvlSpan.textContent = `N${node.effLevel}`;
-          lvlSpan.title = `Nivel ${node.effLevel} de ${MAX_ONENOTE_PAGE_LEVEL} (OneNote)`;
-          tdLvl.appendChild(lvlSpan);
-        }
-        tr.appendChild(tdLvl);
+              const isZoomedHere = Boolean(treeZoomNodeKey && treeZoomNodeKey === node.key);
+              const zoomBtn = document.createElement('button');
+              zoomBtn.type = 'button';
+              zoomBtn.className = `tree-act-btn tree-zoom-btn${isZoomedHere ? ' is-zoomed' : ''}`;
+              zoomBtn.title = isZoomedHere
+                ? `Salir del foco de «${node.label}» (Z)`
+                : `Hacer zoom en «${node.label}» (Z)`;
+              zoomBtn.setAttribute('aria-label', isZoomedHere ? `Salir de zoom en ${node.label}` : `Zoom en ${node.label}`);
+              zoomBtn.setAttribute('aria-pressed', String(isZoomedHere));
+              zoomBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 11));
+              zoomBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                selectTreeRowElement(tr, node.key);
+                setTreeZoom(isZoomedHere ? null : node.key);
+              });
+              actWrap.appendChild(zoomBtn);
 
-        // 3. ON
-        const tdOn = document.createElement('td');
-        tdOn.className = 'tree-cell-center tree-cell-compact';
-        if (isCard && card.onenote) {
-          if (isSafeOneNoteUri(card.onenote.desktopUri)) {
-            const onA = document.createElement('a');
-            onA.className = 'tree-on-link';
-            onA.href = card.onenote.desktopUri;
-            onA.textContent = 'ON';
-            onA.title = 'Abrir en OneNote Desktop';
-            onA.addEventListener('click', (e) => e.stopPropagation());
-            tdOn.appendChild(onA);
-          } else if (isSafeWebUrl(card.onenote.webUrl)) {
-            const webA = document.createElement('a');
-            webA.className = 'tree-on-link';
-            webA.href = card.onenote.webUrl;
-            webA.target = '_blank';
-            webA.rel = 'noopener noreferrer';
-            webA.textContent = 'Web';
-            webA.title = 'Abrir en OneNote Web';
-            webA.addEventListener('click', (e) => e.stopPropagation());
-            tdOn.appendChild(webA);
+              if (node.kind === 'section' && node.sectionMeta) {
+                const addSecBtn = document.createElement('button');
+                addSecBtn.type = 'button';
+                addSecBtn.className = 'tree-act-btn';
+                addSecBtn.title = `Nueva tarea en sección «${node.label}»`;
+                addSecBtn.setAttribute('aria-label', `Nueva tarea en ${node.label}`);
+                addSecBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
+                addSecBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  const isSame = treeInlineTarget && treeInlineTarget.type === 'section' && treeInlineTarget.key === node.key;
+                  treeInlineTarget = isSame ? null : { type: 'section', key: node.key, sectionMeta: node.sectionMeta, columnId: node.columnId || null };
+                  if (!isSame) treeCollapsedIds.delete(node.collapseKey || node.key);
+                  renderTreeView();
+                });
+                actWrap.appendChild(addSecBtn);
+              } else if (node.kind === 'column' && node.column) {
+                const addColBtn = document.createElement('button');
+                addColBtn.type = 'button';
+                addColBtn.className = 'tree-act-btn';
+                addColBtn.title = `Nueva tarea en columna «${node.label}»`;
+                addColBtn.setAttribute('aria-label', `Nueva tarea en ${node.label}`);
+                addColBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
+                addColBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  const isSame = treeInlineTarget && treeInlineTarget.type === 'column' && treeInlineTarget.key === node.key;
+                  treeInlineTarget = isSame ? null : { type: 'column', key: node.key, column: node.column };
+                  if (!isSame) treeCollapsedIds.delete(node.collapseKey || node.key);
+                  renderTreeView();
+                });
+                actWrap.appendChild(addColBtn);
+              } else if (isCard) {
+                const effLevel = node.effLevel || 1;
+                const atMaxLevel = effLevel >= MAX_ONENOTE_PAGE_LEVEL;
+                const addSubBtn = document.createElement('button');
+                addSubBtn.type = 'button';
+                addSubBtn.className = 'tree-act-btn';
+                addSubBtn.disabled = atMaxLevel;
+                addSubBtn.title = atMaxLevel
+                  ? 'Máximo 3 niveles (compatible con OneNote)'
+                  : `Añadir subtarea bajo «${card.title}»`;
+                addSubBtn.setAttribute('aria-label', `Añadir subtarea bajo ${card.title}`);
+                addSubBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
+                addSubBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  if (atMaxLevel) return;
+                  const isSame = treeInlineTarget && treeInlineTarget.type === 'card' && treeInlineTarget.parentId === card.id;
+                  treeInlineTarget = isSame ? null : { type: 'card', parentId: card.id, key: node.key };
+                  if (!isSame) treeCollapsedIds.delete(card.id);
+                  renderTreeView();
+                });
+                actWrap.appendChild(addSubBtn);
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'tree-act-btn';
+                editBtn.title = 'Editar tarjeta';
+                editBtn.setAttribute('aria-label', `Editar ${card.title}`);
+                editBtn.appendChild(createSvgIcon('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>', 11));
+                editBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  selectTreeRowElement(tr, node.key);
+                  openCardModal(card);
+                });
+                actWrap.appendChild(editBtn);
+              }
+              tdAct.appendChild(actWrap);
+              return tdAct;
+            }
           }
-        }
-        tr.appendChild(tdOn);
+        };
 
-        // 4. ✓
-        const tdDone = document.createElement('td');
-        tdDone.className = 'tree-cell-center tree-cell-compact';
-        if (isCard) {
-          const chk = document.createElement('button');
-          chk.type = 'button';
-          chk.className = `tree-done-check${done ? ' checked' : ''}`;
-          chk.setAttribute('aria-pressed', String(done));
-          chk.setAttribute('aria-label', done ? 'Desmarcar como hecha' : 'Marcar como hecha');
-          chk.title = done
-            ? 'Desmarcar y devolver a su columna anterior'
-            : `Marcar como hecha (mover a ${getColumnTitleById(getDoneColumnId())})`;
-          chk.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"></polyline>', 10));
-          chk.addEventListener('click', (e) => {
-            e.stopPropagation();
-            treeSelectedKey = node.key;
-            toggleCardDone(card.id);
-          });
-          tdDone.appendChild(chk);
-        } else if (done) {
-          const mark = document.createElement('span');
-          mark.className = 'tree-done-container-mark';
-          mark.title = 'Todas las tareas de esta rama están completadas';
-          mark.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"></polyline>', 12));
-          tdDone.appendChild(mark);
-        }
-        tr.appendChild(tdDone);
-
-        // 5. %
-        const tdPct = document.createElement('td');
-        tdPct.className = 'tree-cell-center';
-        const pctVal = node.stats ? node.stats.pct : 0;
-        const pctBox = document.createElement('div');
-        pctBox.className = 'tree-pct-box';
-        pctBox.title = `${pctVal}% completado`;
-        const pctFill = document.createElement('span');
-        pctFill.className = `tree-pct-fill${pctVal >= 100 ? ' is-complete' : ''}`;
-        pctFill.style.width = `${pctVal}%`;
-        const pctLbl = document.createElement('span');
-        pctLbl.className = 'tree-pct-label';
-        pctLbl.textContent = `${pctVal}%`;
-        pctBox.appendChild(pctFill);
-        pctBox.appendChild(pctLbl);
-        tdPct.appendChild(pctBox);
-        tr.appendChild(tdPct);
-
-        // 6. Inicio
-        const tdStart = document.createElement('td');
-        tdStart.className = 'tree-cell-center';
-        const startText = isCard
-          ? (card.startDate || (node.stats && node.stats.isDerivedStart ? node.stats.startDate : ''))
-          : (node.stats ? node.stats.startDate : '');
-        if (startText) {
-          const sp = document.createElement('span');
-          const isDerived = isCard ? Boolean(node.stats && node.stats.isDerivedStart) : Boolean(node.stats && node.stats.isDerivedStart);
-          sp.className = `tree-date-text${isDerived ? ' tree-date-derived' : ''}`;
-          sp.textContent = startText;
-          if (isDerived) sp.title = `Inicio derivado de subtareas/hijos: ${startText}`;
-          tdStart.appendChild(sp);
-        }
-        tr.appendChild(tdStart);
-
-        // 7. Vencimiento
-        const tdDue = document.createElement('td');
-        tdDue.className = 'tree-cell-center';
-        if (isCard) {
-          let dueTxt = '';
-          let isDerivedDue = false;
-          if (card.dueDate) {
-            dueTxt = card.dueTime ? `${card.dueDate} ${card.dueTime}` : card.dueDate;
-          } else if (card.dueWeek) {
-            dueTxt = formatISOWeekShort(card.dueWeek, { withRange: false });
-          } else if (node.stats && node.stats.isDerivedEnd && node.stats.endDate) {
-            dueTxt = node.stats.endDate;
-            isDerivedDue = true;
-          }
-          if (dueTxt) {
-            const sp = document.createElement('span');
-            const overdue = isCardOverdue(card);
-            sp.className = `tree-date-text${overdue ? ' tree-date-overdue' : ''}${isDerivedDue ? ' tree-date-derived' : ''}`;
-            sp.textContent = dueTxt;
-            if (isDerivedDue) sp.title = `Vencimiento derivado de subtareas: ${dueTxt}`;
-            tdDue.appendChild(sp);
-          }
-        } else if (node.stats && node.stats.endDate) {
-          const sp = document.createElement('span');
-          sp.className = 'tree-date-text tree-date-derived';
-          sp.textContent = node.stats.endDate;
-          sp.title = `Último vencimiento en esta rama: ${node.stats.endDate}`;
-          tdDue.appendChild(sp);
-        }
-        tr.appendChild(tdDue);
-
-        // 8. Estado
-        const tdStatus = document.createElement('td');
-        if (isCard) {
-          const stWrap = document.createElement('div');
-          stWrap.className = 'tree-status-cell';
-          const dot = document.createElement('span');
-          dot.className = 'tree-dot';
-          dot.style.backgroundColor = getTreeStatusDotColor(card);
-          const colTitle = getColumnTitleById(card.columnId);
-          const lbl = document.createElement('span');
-          lbl.className = 'tree-status-label';
-          lbl.textContent = colTitle;
-          lbl.title = colTitle;
-          stWrap.appendChild(dot);
-          stWrap.appendChild(lbl);
-          tdStatus.appendChild(stWrap);
-        }
-        tr.appendChild(tdStatus);
-
-        // 9. Prioridad
-        const tdPrio = document.createElement('td');
-        if (isCard) {
-          const prio = card.priority || 'medium';
-          const pWrap = document.createElement('div');
-          pWrap.className = `tree-prio-cell prio-${prio}`;
-          const dot = document.createElement('span');
-          dot.className = 'tree-dot';
-          const lbl = document.createElement('span');
-          lbl.className = 'tree-prio-label';
-          lbl.textContent = getPriorityLabel(prio);
-          pWrap.appendChild(dot);
-          pWrap.appendChild(lbl);
-          tdPrio.appendChild(pWrap);
-        }
-        tr.appendChild(tdPrio);
-
-        // 10. Etiquetas
-        const tdTags = document.createElement('td');
-        if (isCard && Array.isArray(card.tags) && card.tags.length > 0) {
-          const tWrap = document.createElement('div');
-          tWrap.className = 'tree-tags-cell';
-          tWrap.title = card.tags.join(', ');
-          card.tags.slice(0, 3).forEach(tag => {
-            const pill = document.createElement('span');
-            const cls = getTagColorClass(tag);
-            pill.className = `tag-pill${cls ? ' ' + cls : ''}`;
-            pill.textContent = tag;
-            tWrap.appendChild(pill);
-          });
-          if (card.tags.length > 3) {
-            const more = document.createElement('span');
-            more.className = 'tag-pill';
-            more.textContent = `+${card.tags.length - 3}`;
-            tWrap.appendChild(more);
-          }
-          tdTags.appendChild(tWrap);
-        }
-        tr.appendChild(tdTags);
-
-        // 11. Subtareas
-        const tdSub = document.createElement('td');
-        tdSub.className = 'tree-cell-center';
-        if (node.stats && node.stats.hasChildrenCount) {
-          const sp = document.createElement('span');
-          sp.className = 'tree-sub-count';
-          sp.textContent = `${node.stats.done}/${node.stats.total}`;
-          sp.title = `${node.stats.done} de ${node.stats.total} completadas`;
-          tdSub.appendChild(sp);
-        }
-        tr.appendChild(tdSub);
-
-        // 12. Acciones
-        const tdAct = document.createElement('td');
-        tdAct.className = 'tree-cell-center tree-cell-compact';
-        const actWrap = document.createElement('div');
-        actWrap.className = 'tree-actions-cell';
-        if (node.kind === 'section' && node.sectionMeta) {
-          const addSecBtn = document.createElement('button');
-          addSecBtn.type = 'button';
-          addSecBtn.className = 'tree-act-btn';
-          addSecBtn.title = `Nueva tarea en sección «${node.label}»`;
-          addSecBtn.setAttribute('aria-label', `Nueva tarea en ${node.label}`);
-          addSecBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
-          addSecBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isSame = treeInlineTarget && treeInlineTarget.type === 'section' && treeInlineTarget.key === node.key;
-            treeInlineTarget = isSame ? null : { type: 'section', key: node.key, sectionMeta: node.sectionMeta };
-            if (!isSame) treeCollapsedIds.delete(node.collapseKey || node.key);
-            renderTreeView();
-          });
-          actWrap.appendChild(addSecBtn);
-        } else if (isCard) {
-          const effLevel = node.effLevel || 1;
-          const atMaxLevel = effLevel >= MAX_ONENOTE_PAGE_LEVEL;
-          const addSubBtn = document.createElement('button');
-          addSubBtn.type = 'button';
-          addSubBtn.className = 'tree-act-btn';
-          addSubBtn.disabled = atMaxLevel;
-          addSubBtn.title = atMaxLevel
-            ? 'Máximo 3 niveles (compatible con OneNote)'
-            : `Añadir subtarea bajo «${card.title}»`;
-          addSubBtn.setAttribute('aria-label', `Añadir subtarea bajo ${card.title}`);
-          addSubBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
-          addSubBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (atMaxLevel) return;
-            const isSame = treeInlineTarget && treeInlineTarget.type === 'card' && treeInlineTarget.parentId === card.id;
-            treeInlineTarget = isSame ? null : { type: 'card', parentId: card.id, key: node.key };
-            if (!isSame) treeCollapsedIds.delete(card.id);
-            renderTreeView();
-          });
-          actWrap.appendChild(addSubBtn);
-
-          const editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.className = 'tree-act-btn';
-          editBtn.title = 'Editar tarjeta';
-          editBtn.setAttribute('aria-label', `Editar ${card.title}`);
-          editBtn.appendChild(createSvgIcon('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>', 11));
-          editBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            selectTreeRowElement(tr, node.key);
-            openCardModal(card);
-          });
-          actWrap.appendChild(editBtn);
-        }
-        tdAct.appendChild(actWrap);
-        tr.appendChild(tdAct);
+        orderedCols.forEach(col => {
+          const td = buildCell(col.key);
+          td.dataset.colKey = col.key;
+          tr.appendChild(td);
+        });
 
         // Selección de fila y doble clic
         tr.addEventListener('click', (e) => {
@@ -20186,11 +21612,11 @@
         return tr;
       }
 
-      function createInlineTreeFormRow(targetNode, depth) {
+      function createInlineTreeFormRow(targetNode, depth, orderedCols = TREE_COLUMNS) {
         const tr = document.createElement('tr');
         tr.className = 'tree-inline-tr';
         const td = document.createElement('td');
-        td.colSpan = TREE_COLUMNS.length;
+        td.colSpan = orderedCols.length;
 
         const wrap = document.createElement('form');
         wrap.className = 'tree-inline-form';
@@ -20199,9 +21625,13 @@
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'input-control';
-        input.placeholder = targetNode.kind === 'card'
-          ? `Nueva subtarea en «${targetNode.label}»...`
-          : `Nueva tarea en sección «${targetNode.label}»...`;
+        if (targetNode.kind === 'card') {
+          input.placeholder = `Nueva subtarea en «${targetNode.label}»...`;
+        } else if (targetNode.kind === 'column') {
+          input.placeholder = `Nueva tarea en columna «${targetNode.label}»...`;
+        } else {
+          input.placeholder = `Nueva tarea en sección «${targetNode.label}»...`;
+        }
         input.required = true;
 
         const saveBtn = document.createElement('button');
@@ -20222,8 +21652,10 @@
           e.preventDefault();
           if (targetNode.kind === 'card') {
             submitInlineSubtask(targetNode.card.id, input.value);
+          } else if (targetNode.kind === 'column') {
+            submitInlineSubtask('', input.value, null, targetNode.column.id);
           } else {
-            submitInlineSubtask('', input.value, targetNode.sectionMeta);
+            submitInlineSubtask('', input.value, targetNode.sectionMeta, targetNode.columnId || null);
           }
         });
         input.addEventListener('keydown', (e) => {
@@ -20249,10 +21681,11 @@
         e.stopPropagation();
         const startX = e.clientX;
         const startWidth = getTreeColWidth(col);
+        treeIsResizingCol = true;
         resizerEl.classList.add('is-resizing');
 
         const computeTotalWidth = (overrideKey, overrideVal) => {
-          return TREE_COLUMNS.reduce((sum, c) => {
+          return getOrderedTreeColumns().reduce((sum, c) => {
             return sum + (c.key === overrideKey ? overrideVal : getTreeColWidth(c));
           }, 0);
         };
@@ -20266,12 +21699,16 @@
         };
 
         const onUp = () => {
+          treeIsResizingCol = false;
           resizerEl.classList.remove('is-resizing');
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           window.removeEventListener('pointercancel', onUp);
           treeSuppressSortClickUntil = Date.now() + 200;
           saveViewPrefs();
+          if (dom.treeResetColsBtn) {
+            dom.treeResetColsBtn.hidden = !isTreeColumnsCustomized();
+          }
         };
 
         window.addEventListener('pointermove', onMove);
@@ -20295,6 +21732,9 @@
         if (dom.treeHideDoneInput) {
           dom.treeHideDoneInput.checked = treeHideDone;
         }
+        if (dom.treeResetColsBtn) {
+          dom.treeResetColsBtn.hidden = !isTreeColumnsCustomized();
+        }
         const totalAll = cards.length;
         const doneAll = cards.filter(isCardDone).length;
         const pctAll = totalAll > 0 ? Math.round((doneAll / totalAll) * 100) : 0;
@@ -20305,31 +21745,59 @@
         const prevScrollTop = dom.treeList.scrollTop;
         const prevScrollLeft = dom.treeList.scrollLeft;
 
+        const boardCtx = buildTreeBoardContext();
+        const orderedCols = getOrderedTreeColumns();
         const rootNodes = buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive);
         computeTreeNodeStats(rootNodes, idx);
 
-        // Registrar todas las claves colapsables antes de podar ramas contraídas
+        if (treeSortCol) {
+          sortTreeNodes(rootNodes, boardCtx);
+        }
+
+        // Resolver Foco / Zoom sobre cualquier nivel del árbol
+        let zoomPath = null;
+        if (treeZoomNodeKey) {
+          zoomPath = findTreeNodePathByKey(rootNodes, treeZoomNodeKey);
+          if (!zoomPath) {
+            const cardIdCandidate = treeZoomNodeKey.startsWith('card_ref::')
+              ? treeZoomNodeKey.slice(10)
+              : (treeZoomNodeKey.includes('::') ? treeZoomNodeKey.slice(treeZoomNodeKey.lastIndexOf('::') + 2) : treeZoomNodeKey);
+            if (idx.byId.has(cardIdCandidate)) {
+              zoomPath = findTreeNodePathByCardId(rootNodes, cardIdCandidate);
+            }
+          }
+          if (zoomPath && zoomPath.length > 0) {
+            treeZoomNodeKey = zoomPath[zoomPath.length - 1].key;
+          } else {
+            treeZoomNodeKey = null;
+          }
+        }
+        lastTreeZoomPath = zoomPath;
+        renderTreeZoomBar(zoomPath);
+
+        const isZoomed = Boolean(zoomPath && zoomPath.length > 0);
+        const zoomedNode = isZoomed ? zoomPath[zoomPath.length - 1] : null;
+        const displayNodes = isZoomed ? [zoomedNode] : rootNodes;
+
+        // Registrar claves colapsables (omitiendo la raíz enfocada al hacer zoom)
         const collapsibleKeys = [];
-        const collectCollapsible = (list, parentKey) => {
+        const collectCollapsible = (list, parentKey, skipRootSelf = false) => {
           list.forEach(n => {
             n.parentKey = parentKey || '';
             if (n.children.length > 0) {
-              collapsibleKeys.push(n.collapseKey || n.key);
-              collectCollapsible(n.children, n.key);
+              if (!skipRootSelf) {
+                collapsibleKeys.push(n.collapseKey || n.key);
+              }
+              collectCollapsible(n.children, n.key, false);
             }
           });
         };
-        collectCollapsible(rootNodes, '');
+        collectCollapsible(displayNodes, '', isZoomed);
         lastTreeCollapsibleKeys = collapsibleKeys;
-
-        if (treeSortCol) {
-          const colOrderMap = new Map(getSortedColumns().map((c, i) => [c.id, i]));
-          sortTreeNodes(rootNodes, colOrderMap);
-        }
 
         dom.treeList.innerHTML = '';
 
-        if (rootNodes.length === 0) {
+        if (displayNodes.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'tree-empty-state';
           empty.textContent = hasActiveFilters() || treeHideDone
@@ -20347,7 +21815,7 @@
         const colgroup = document.createElement('colgroup');
         const colEls = new Map();
         let totalTableWidth = 0;
-        TREE_COLUMNS.forEach(col => {
+        orderedCols.forEach(col => {
           const w = getTreeColWidth(col);
           totalTableWidth += w;
           const colEl = document.createElement('col');
@@ -20360,10 +21828,14 @@
 
         const thead = document.createElement('thead');
         const headTr = document.createElement('tr');
-        TREE_COLUMNS.forEach(col => {
+        orderedCols.forEach(col => {
           const th = document.createElement('th');
           th.scope = 'col';
-          if (col.title) th.title = col.title;
+          th.dataset.colKey = col.key;
+          th.draggable = true;
+          th.tabIndex = 0;
+          const baseTitle = col.title ? `${col.title} · ` : '';
+          th.title = `${baseTitle}Arrastra para mover columna o Alt+←/→`;
           if (col.sortKey) th.classList.add('is-sortable');
 
           const thInner = document.createElement('div');
@@ -20397,10 +21869,70 @@
             });
           }
 
+          th.addEventListener('dragstart', (e) => {
+            if (treeIsResizingCol) {
+              e.preventDefault();
+              return;
+            }
+            treeDraggedColKey = col.key;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('application/x-nexus-tree-col', col.key);
+            requestAnimationFrame(() => {
+              if (treeDraggedColKey === col.key) th.classList.add('col-dragging');
+            });
+          });
+          th.addEventListener('dragover', (e) => {
+            if (!treeDraggedColKey || treeDraggedColKey === col.key) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const rect = th.getBoundingClientRect();
+            const isRightHalf = rect.width > 0 && (e.clientX - rect.left) > (rect.width / 2);
+            th.classList.remove('col-drop-left', 'col-drop-right');
+            th.classList.add(isRightHalf ? 'col-drop-right' : 'col-drop-left');
+          });
+          th.addEventListener('dragleave', (e) => {
+            if (!e.relatedTarget || !th.contains(e.relatedTarget)) {
+              th.classList.remove('col-drop-left', 'col-drop-right');
+            }
+          });
+          th.addEventListener('drop', (e) => {
+            const dragKey = treeDraggedColKey || e.dataTransfer.getData('application/x-nexus-tree-col');
+            if (!dragKey || dragKey === col.key) {
+              clearTreeColDragState();
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = th.getBoundingClientRect();
+            const side = (rect.width > 0 && (e.clientX - rect.left) > (rect.width / 2)) ? 'after' : 'before';
+            clearTreeColDragState();
+            treeSuppressSortClickUntil = Date.now() + 250;
+            moveTreeColumn(dragKey, col.key, side);
+          });
+          th.addEventListener('dragend', () => {
+            clearTreeColDragState();
+          });
+          th.addEventListener('keydown', (e) => {
+            if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+              e.preventDefault();
+              e.stopPropagation();
+              shiftTreeColumn(col.key, e.key === 'ArrowLeft' ? -1 : 1);
+            } else if ((e.key === 'Enter' || e.key === ' ') && col.sortKey) {
+              e.preventDefault();
+              th.click();
+            }
+          });
+
           const resizer = document.createElement('span');
           resizer.className = 'tree-col-resizer';
+          resizer.draggable = false;
           resizer.title = 'Arrastra para ajustar ancho de columna';
           resizer.addEventListener('click', (e) => e.stopPropagation());
+          resizer.addEventListener('mousedown', (e) => e.stopPropagation());
+          resizer.addEventListener('dragstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
           resizer.addEventListener('pointerdown', (e) => {
             startTreeColResize(e, col, colEls.get(col.key), table, resizer);
           });
@@ -20419,10 +21951,13 @@
             const isBottom = hasNext;
             const hasChildren = node.children.length > 0;
             const cKey = node.collapseKey || node.key;
-            const isExpanded = hasChildren && (filtersActive || !treeCollapsedIds.has(cKey));
+            const isZoomedRoot = isZoomed && depth === 0 && node === zoomedNode;
+            const isExpanded = hasChildren && (isZoomedRoot || filtersActive || !treeCollapsedIds.has(cKey));
 
             const tr = createTreeRowElement(node, depth, {
               idx,
+              boardCtx,
+              orderedCols,
               ancestorMask,
               isTop,
               isBottom,
@@ -20438,13 +21973,22 @@
               && node.kind === 'card' && node.card.id === treeInlineTarget.parentId;
             const matchesInlineSec = treeInlineTarget && treeInlineTarget.type === 'section'
               && node.kind === 'section' && node.key === treeInlineTarget.key;
-            if ((matchesInlineCard && (isExpanded || !hasChildren)) || (matchesInlineSec && isExpanded)) {
-              tbody.appendChild(createInlineTreeFormRow(treeInlineTarget.type === 'card' ? { kind: 'card', card: node.card, label: node.label } : { kind: 'section', sectionMeta: node.sectionMeta, label: node.label }, depth + 1));
+            const matchesInlineCol = treeInlineTarget && treeInlineTarget.type === 'column'
+              && node.kind === 'column' && node.key === treeInlineTarget.key;
+            if ((matchesInlineCard && (isExpanded || !hasChildren))
+              || (matchesInlineSec && (isExpanded || !hasChildren))
+              || (matchesInlineCol && (isExpanded || !hasChildren))) {
+              const inlineTargetNode = treeInlineTarget.type === 'card'
+                ? { kind: 'card', card: node.card, label: node.label }
+                : (treeInlineTarget.type === 'column'
+                    ? { kind: 'column', column: node.column, label: node.label }
+                    : { kind: 'section', sectionMeta: node.sectionMeta, columnId: node.columnId || null, label: node.label });
+              tbody.appendChild(createInlineTreeFormRow(inlineTargetNode, depth + 1, orderedCols));
             }
           });
         };
 
-        appendNodeRows(rootNodes, 0, []);
+        appendNodeRows(displayNodes, 0, []);
         table.appendChild(tbody);
         dom.treeList.appendChild(table);
 
@@ -21376,25 +22920,40 @@
          9. Modales (Tarjeta, Columna y Archivo)
          ======================================================================== */
       function appendColumnOptionsToSelect(selectEl, selectedId = null) {
-        getBoardSegments().forEach(seg => {
-          if (seg.type === 'group') {
+        const makeColOption = (col) => {
+          const opt = document.createElement('option');
+          opt.value = col.id;
+          opt.textContent = col.title;
+          if (selectedId && col.id === selectedId) opt.selected = true;
+          return opt;
+        };
+
+        getBoardTopSegments().forEach(seg => {
+          if (seg.type === 'role') {
+            let looseOptgroup = null;
+            (seg.items || []).forEach(item => {
+              if (item.type === 'group') {
+                looseOptgroup = null;
+                const optgroup = document.createElement('optgroup');
+                optgroup.label = `${seg.role.title} › ${item.group.title}`;
+                (item.columns || []).forEach(col => optgroup.appendChild(makeColOption(col)));
+                selectEl.appendChild(optgroup);
+              } else if (item.column) {
+                if (!looseOptgroup) {
+                  looseOptgroup = document.createElement('optgroup');
+                  looseOptgroup.label = seg.role.title;
+                  selectEl.appendChild(looseOptgroup);
+                }
+                looseOptgroup.appendChild(makeColOption(item.column));
+              }
+            });
+          } else if (seg.type === 'group') {
             const optgroup = document.createElement('optgroup');
             optgroup.label = seg.group.title;
-            seg.columns.forEach(col => {
-              const opt = document.createElement('option');
-              opt.value = col.id;
-              opt.textContent = col.title;
-              if (selectedId && col.id === selectedId) opt.selected = true;
-              optgroup.appendChild(opt);
-            });
+            (seg.columns || []).forEach(col => optgroup.appendChild(makeColOption(col)));
             selectEl.appendChild(optgroup);
-          } else {
-            const col = seg.column;
-            const opt = document.createElement('option');
-            opt.value = col.id;
-            opt.textContent = col.title;
-            if (selectedId && col.id === selectedId) opt.selected = true;
-            selectEl.appendChild(opt);
+          } else if (seg.column) {
+            selectEl.appendChild(makeColOption(seg.column));
           }
         });
       }
@@ -23254,11 +24813,13 @@
       // Modal Columna
       function populateColumnGroupSelect(selectedGroupId = '') {
         dom.columnGroupInput.innerHTML = '<option value="">— Ninguno (columna suelta) —</option>';
+        const roleTitleMap = new Map((state.roles || []).map(r => [r.id, r.title]));
         const groups = Array.isArray(state.columnGroups) ? state.columnGroups : [];
         groups.forEach(group => {
           const opt = document.createElement('option');
           opt.value = group.id;
-          opt.textContent = group.title;
+          const rolePrefix = group.roleId && roleTitleMap.has(group.roleId) ? `${roleTitleMap.get(group.roleId)} › ` : '';
+          opt.textContent = `${rolePrefix}${group.title}`;
           if (group.id === selectedGroupId) opt.selected = true;
           dom.columnGroupInput.appendChild(opt);
         });
@@ -23290,20 +24851,42 @@
         setTimeout(() => dom.columnTitleInput.focus(), 20);
       }
 
+      function findColumnMoveScope(topSegments, col) {
+        if (!col) return null;
+        if (col.groupId) {
+          for (const seg of topSegments) {
+            if (seg.type === 'group' && seg.group.id === col.groupId) {
+              return { kind: 'cols', list: seg.columns, idx: seg.columns.findIndex(c => c.id === col.id) };
+            }
+            if (seg.type === 'role') {
+              const innerGrp = (seg.items || []).find(it => it.type === 'group' && it.group.id === col.groupId);
+              if (innerGrp) {
+                return { kind: 'cols', list: innerGrp.columns, idx: innerGrp.columns.findIndex(c => c.id === col.id) };
+              }
+            }
+          }
+          return null;
+        }
+        for (const seg of topSegments) {
+          if (seg.type === 'role') {
+            const innerIdx = (seg.items || []).findIndex(it => it.type === 'column' && it.column.id === col.id);
+            if (innerIdx !== -1) {
+              return { kind: 'segs', list: seg.items, idx: innerIdx };
+            }
+          }
+        }
+        const topIdx = topSegments.findIndex(s => s.type === 'column' && s.column.id === col.id);
+        return { kind: 'segs', list: topSegments, idx: topIdx };
+      }
+
       function updateColumnMoveButtons(col) {
         if (!col) return;
-        const segments = getBoardSegments();
-        if (col.groupId) {
-          const groupSeg = segments.find(s => s.type === 'group' && s.group.id === col.groupId);
-          const groupCols = groupSeg ? groupSeg.columns : [];
-          const idx = groupCols.findIndex(c => c.id === col.id);
-          dom.moveColLeftBtn.disabled = idx <= 0;
-          dom.moveColRightBtn.disabled = idx === -1 || idx >= groupCols.length - 1;
-        } else {
-          const segIdx = segments.findIndex(s => s.type === 'column' && s.column.id === col.id);
-          dom.moveColLeftBtn.disabled = segIdx <= 0;
-          dom.moveColRightBtn.disabled = segIdx === -1 || segIdx >= segments.length - 1;
-        }
+        const topSegments = getBoardTopSegments();
+        const scope = findColumnMoveScope(topSegments, col);
+        const idx = scope ? scope.idx : -1;
+        const len = scope && scope.list ? scope.list.length : 0;
+        dom.moveColLeftBtn.disabled = idx <= 0;
+        dom.moveColRightBtn.disabled = idx === -1 || idx >= len - 1;
       }
 
       function closeColumnModal() {
@@ -23336,6 +24919,7 @@
             existing.title = title;
             existing.wipLimit = Number.isFinite(wipLimit) ? wipLimit : null;
             existing.groupId = validGroupId;
+            if (validGroupId) existing.roleId = null;
           }
           showToast('Columna actualizada.', 'success');
         } else {
@@ -23344,13 +24928,14 @@
             title,
             order: state.columns.length,
             wipLimit: Number.isFinite(wipLimit) ? wipLimit : null,
-            groupId: validGroupId
+            groupId: validGroupId,
+            roleId: null
           });
           showToast('Columna añadida.', 'success');
         }
 
         pruneEmptyColumnGroups();
-        applySegmentsOrder(getBoardSegments());
+        applyBoardTopSegmentsOrder(getBoardTopSegments());
         persistState();
         closeColumnModal();
         renderActiveView();
@@ -23359,31 +24944,20 @@
       function moveColumnOrder(colId, delta) {
         const col = state.columns.find(c => c.id === colId);
         if (!col) return;
-        const segments = getBoardSegments();
+        const topSegments = getBoardTopSegments();
+        const scope = findColumnMoveScope(topSegments, col);
+        if (!scope || !scope.list) return;
 
-        if (col.groupId) {
-          const groupSeg = segments.find(s => s.type === 'group' && s.group.id === col.groupId);
-          if (!groupSeg) return;
-          const idx = groupSeg.columns.findIndex(c => c.id === colId);
-          const targetIdx = idx + delta;
-          if (idx === -1 || targetIdx < 0 || targetIdx >= groupSeg.columns.length) return;
-          const [moved] = groupSeg.columns.splice(idx, 1);
-          groupSeg.columns.splice(targetIdx, 0, moved);
-          applySegmentsOrder(segments);
-          persistState();
-          renderActiveView();
-          updateColumnMoveButtons(moved);
-        } else {
-          const segIdx = segments.findIndex(s => s.type === 'column' && s.column.id === colId);
-          const targetIdx = segIdx + delta;
-          if (segIdx === -1 || targetIdx < 0 || targetIdx >= segments.length) return;
-          const [movedSeg] = segments.splice(segIdx, 1);
-          segments.splice(targetIdx, 0, movedSeg);
-          applySegmentsOrder(segments);
-          persistState();
-          renderActiveView();
-          updateColumnMoveButtons(movedSeg.column);
-        }
+        const targetIdx = scope.idx + delta;
+        if (scope.idx === -1 || targetIdx < 0 || targetIdx >= scope.list.length) return;
+        const [movedItem] = scope.list.splice(scope.idx, 1);
+        scope.list.splice(targetIdx, 0, movedItem);
+        const movedCol = scope.kind === 'cols' ? movedItem : movedItem.column;
+
+        applyBoardTopSegmentsOrder(topSegments);
+        persistState();
+        renderActiveView();
+        updateColumnMoveButtons(movedCol);
       }
 
       function deleteColumn(colId) {
@@ -23414,11 +24988,11 @@
         reindexColumnCards(fallbackColId);
 
         state.columns = remaining;
-        applySegmentsOrder(getBoardSegments());
         if (collapsedColumns.delete(colId)) {
           saveViewPrefs();
         }
         pruneEmptyColumnGroups();
+        applyBoardTopSegmentsOrder(getBoardTopSegments());
 
         persistState();
         closeColumnModal();
@@ -23427,15 +25001,34 @@
       }
 
       // Modal Bloque de Columnas (nivel jerárquico superior)
-      function openColumnGroupModal(group = null) {
+      function populateRoleSelect(selectEl, selectedRoleId = '') {
+        if (!selectEl) return;
+        selectEl.innerHTML = '<option value="">— Ninguno (sin rol) —</option>';
+        const roles = Array.isArray(state.roles) ? state.roles : [];
+        roles.forEach(role => {
+          const opt = document.createElement('option');
+          opt.value = role.id;
+          opt.textContent = role.title;
+          if (role.id === selectedRoleId) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      function openColumnGroupModal(group = null, defaults = {}) {
         const isEdit = Boolean(group);
         dom.columnGroupModalTitle.textContent = isEdit ? 'Configurar bloque de columnas' : 'Nuevo bloque de columnas';
         dom.columnGroupIdInput.value = isEdit ? group.id : '';
         dom.columnGroupTitleInput.value = isEdit ? group.title : '';
 
+        const initialRoleId = isEdit
+          ? (group.roleId || '')
+          : (defaults.roleId || '');
+        populateRoleSelect(dom.columnGroupRoleInput, initialRoleId);
+
         // Rellenar lista de columnas con checkboxes
         dom.columnGroupColumnsList.innerHTML = '';
         const groupMap = new Map((state.columnGroups || []).map(g => [g.id, g.title]));
+        const roleMap = new Map((state.roles || []).map(r => [r.id, r.title]));
         getSortedColumns().forEach(col => {
           const item = document.createElement('label');
           item.className = 'col-group-check-item';
@@ -23455,6 +25048,11 @@
             const originBadge = document.createElement('span');
             originBadge.className = 'col-group-check-origin';
             originBadge.textContent = `en «${groupMap.get(col.groupId)}»`;
+            item.appendChild(originBadge);
+          } else if (!col.groupId && col.roleId && roleMap.has(col.roleId)) {
+            const originBadge = document.createElement('span');
+            originBadge.className = 'col-group-check-origin';
+            originBadge.textContent = `rol «${roleMap.get(col.roleId)}»`;
             item.appendChild(originBadge);
           }
 
@@ -23481,12 +25079,25 @@
         setTimeout(() => dom.columnGroupTitleInput.focus(), 20);
       }
 
+      function findColumnGroupMoveScope(topSegments, groupId) {
+        for (const seg of topSegments) {
+          if (seg.type === 'role') {
+            const innerIdx = (seg.items || []).findIndex(it => it.type === 'group' && it.group.id === groupId);
+            if (innerIdx !== -1) {
+              return { list: seg.items, idx: innerIdx };
+            }
+          }
+        }
+        const topIdx = topSegments.findIndex(s => s.type === 'group' && s.group.id === groupId);
+        return { list: topSegments, idx: topIdx };
+      }
+
       function updateColumnGroupMoveButtons(group) {
         if (!group) return;
-        const segments = getBoardSegments();
-        const segIdx = segments.findIndex(s => s.type === 'group' && s.group.id === group.id);
-        dom.moveColGroupLeftBtn.disabled = segIdx <= 0;
-        dom.moveColGroupRightBtn.disabled = segIdx === -1 || segIdx >= segments.length - 1;
+        const topSegments = getBoardTopSegments();
+        const scope = findColumnGroupMoveScope(topSegments, group.id);
+        dom.moveColGroupLeftBtn.disabled = scope.idx <= 0;
+        dom.moveColGroupRightBtn.disabled = scope.idx === -1 || scope.idx >= scope.list.length - 1;
       }
 
       function closeColumnGroupModal() {
@@ -23518,6 +25129,11 @@
           state.columnGroups = [];
         }
 
+        const rawRoleId = dom.columnGroupRoleInput ? (dom.columnGroupRoleInput.value.trim() || null) : null;
+        const validRoleId = rawRoleId && (state.roles || []).some(r => r.id === rawRoleId)
+          ? rawRoleId
+          : null;
+
         const existingId = dom.columnGroupIdInput.value.trim();
         let targetGroupId = existingId;
 
@@ -23525,24 +25141,26 @@
           const existing = state.columnGroups.find(g => g.id === existingId);
           if (existing) {
             existing.title = title;
+            existing.roleId = validRoleId;
           } else {
-            state.columnGroups.push({ id: existingId, title });
+            state.columnGroups.push({ id: existingId, title, roleId: validRoleId });
           }
         } else {
           targetGroupId = generateId('cgrp');
-          state.columnGroups.push({ id: targetGroupId, title });
+          state.columnGroups.push({ id: targetGroupId, title, roleId: validRoleId });
         }
 
         state.columns.forEach(col => {
           if (selectedColIds.has(col.id)) {
             col.groupId = targetGroupId;
+            col.roleId = null;
           } else if (col.groupId === targetGroupId) {
             col.groupId = null;
           }
         });
 
         pruneEmptyColumnGroups();
-        applySegmentsOrder(getBoardSegments());
+        applyBoardTopSegmentsOrder(getBoardTopSegments());
         persistState();
         closeColumnGroupModal();
         renderActiveView();
@@ -23550,14 +25168,14 @@
       }
 
       function moveColumnGroupOrder(groupId, delta) {
-        const segments = getBoardSegments();
-        const segIdx = segments.findIndex(s => s.type === 'group' && s.group.id === groupId);
-        const targetIdx = segIdx + delta;
-        if (segIdx === -1 || targetIdx < 0 || targetIdx >= segments.length) return;
+        const topSegments = getBoardTopSegments();
+        const scope = findColumnGroupMoveScope(topSegments, groupId);
+        const targetIdx = scope.idx + delta;
+        if (scope.idx === -1 || targetIdx < 0 || targetIdx >= scope.list.length) return;
 
-        const [movedSeg] = segments.splice(segIdx, 1);
-        segments.splice(targetIdx, 0, movedSeg);
-        applySegmentsOrder(segments);
+        const [movedSeg] = scope.list.splice(scope.idx, 1);
+        scope.list.splice(targetIdx, 0, movedSeg);
+        applyBoardTopSegmentsOrder(topSegments);
 
         persistState();
         renderActiveView();
@@ -23574,10 +25192,229 @@
         if (collapsedColumnGroups.delete(groupId)) {
           saveViewPrefs();
         }
+        if (treeZoomNodeKey === `cgrp::${groupId}`) {
+          treeZoomNodeKey = null;
+        }
+        applyBoardTopSegmentsOrder(getBoardTopSegments());
         persistState();
         closeColumnGroupModal();
         renderActiveView();
         showToast('Bloque eliminado. Sus columnas siguen disponibles en el tablero.', 'success');
+      }
+
+      // Modal Rol (nivel jerárquico superior a bloques de columnas)
+      function openRoleModal(role = null) {
+        const isEdit = Boolean(role);
+        dom.roleModalTitle.textContent = isEdit ? 'Configurar rol' : 'Nuevo rol';
+        dom.roleIdInput.value = isEdit ? role.id : '';
+        dom.roleTitleInput.value = isEdit ? role.title : '';
+
+        const roleMap = new Map((state.roles || []).map(r => [r.id, r.title]));
+        const groups = Array.isArray(state.columnGroups) ? state.columnGroups : [];
+        const sortedCols = getSortedColumns();
+
+        dom.roleGroupsList.innerHTML = '';
+        if (groups.length === 0) {
+          const hint = document.createElement('div');
+          hint.className = 'form-hint';
+          hint.textContent = 'Aún no hay bloques de columnas creados. Puedes guardar el rol igualmente o crear bloques después.';
+          dom.roleGroupsList.appendChild(hint);
+        } else {
+          groups.forEach(group => {
+            const item = document.createElement('label');
+            item.className = 'col-group-check-item';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = group.id;
+            cb.checked = isEdit && group.roleId === role.id;
+            item.appendChild(cb);
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'col-group-check-name';
+            nameSpan.textContent = group.title;
+            item.appendChild(nameSpan);
+
+            if (group.roleId && (!isEdit || group.roleId !== role.id) && roleMap.has(group.roleId)) {
+              const originBadge = document.createElement('span');
+              originBadge.className = 'col-group-check-origin';
+              originBadge.textContent = `en «${roleMap.get(group.roleId)}»`;
+              item.appendChild(originBadge);
+            }
+
+            const grpCols = sortedCols.filter(c => c.groupId === group.id);
+            const grpColIds = new Set(grpCols.map(c => c.id));
+            const cardCount = state.cards.filter(c => grpColIds.has(c.columnId)).length;
+            const countSpan = document.createElement('span');
+            countSpan.className = 'col-group-check-count';
+            countSpan.textContent = String(cardCount);
+            item.appendChild(countSpan);
+
+            dom.roleGroupsList.appendChild(item);
+          });
+        }
+
+        const looseCols = sortedCols.filter(c => !c.groupId);
+        dom.roleLooseColsGroup.hidden = looseCols.length === 0;
+        dom.roleLooseColsList.innerHTML = '';
+        looseCols.forEach(col => {
+          const item = document.createElement('label');
+          item.className = 'col-group-check-item';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = col.id;
+          cb.checked = isEdit && col.roleId === role.id;
+          item.appendChild(cb);
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'col-group-check-name';
+          nameSpan.textContent = col.title;
+          item.appendChild(nameSpan);
+
+          if (col.roleId && (!isEdit || col.roleId !== role.id) && roleMap.has(col.roleId)) {
+            const originBadge = document.createElement('span');
+            originBadge.className = 'col-group-check-origin';
+            originBadge.textContent = `en «${roleMap.get(col.roleId)}»`;
+            item.appendChild(originBadge);
+          }
+
+          const cardCount = state.cards.filter(c => c.columnId === col.id).length;
+          const countSpan = document.createElement('span');
+          countSpan.className = 'col-group-check-count';
+          countSpan.textContent = String(cardCount);
+          item.appendChild(countSpan);
+
+          dom.roleLooseColsList.appendChild(item);
+        });
+
+        dom.roleOrderGroup.hidden = !isEdit || (state.roles || []).length <= 1;
+        dom.roleDeleteGroup.hidden = !isEdit;
+        resetConfirmButton(dom.deleteRoleBtn);
+        dom.deleteRoleBtn.textContent = 'Eliminar rol';
+
+        if (isEdit) {
+          updateRoleMoveButtons(role);
+        }
+
+        captureModalTriggerFocus(dom.roleModalBackdrop);
+        dom.roleModalBackdrop.classList.add('open');
+        setTimeout(() => dom.roleTitleInput.focus(), 20);
+      }
+
+      function updateRoleMoveButtons(role) {
+        if (!role) return;
+        const topSegments = getBoardTopSegments();
+        const segIdx = topSegments.findIndex(s => s.type === 'role' && s.role.id === role.id);
+        dom.moveRoleLeftBtn.disabled = segIdx <= 0;
+        dom.moveRoleRightBtn.disabled = segIdx === -1 || segIdx >= topSegments.length - 1;
+      }
+
+      function closeRoleModal() {
+        if (dom.roleModalBackdrop.classList.contains('open')) {
+          dom.roleModalBackdrop.classList.remove('open');
+          restoreModalTriggerFocus(dom.roleModalBackdrop);
+        }
+      }
+
+      function saveRoleForm(e) {
+        e.preventDefault();
+        const title = dom.roleTitleInput.value.trim();
+        if (!title) {
+          showToast('Introduce un nombre para el rol.', 'warning');
+          dom.roleTitleInput.focus();
+          return;
+        }
+
+        const selectedGroupIds = new Set(
+          [...dom.roleGroupsList.querySelectorAll('input[type="checkbox"]:checked')]
+            .map(cb => cb.value)
+        );
+        const selectedLooseColIds = new Set(
+          [...dom.roleLooseColsList.querySelectorAll('input[type="checkbox"]:checked')]
+            .map(cb => cb.value)
+        );
+
+        if (!Array.isArray(state.roles)) {
+          state.roles = [];
+        }
+
+        const existingId = dom.roleIdInput.value.trim();
+        let targetRoleId = existingId;
+
+        if (existingId) {
+          const existing = state.roles.find(r => r.id === existingId);
+          if (existing) {
+            existing.title = title;
+          } else {
+            state.roles.push({ id: existingId, title });
+          }
+        } else {
+          targetRoleId = generateId('role');
+          state.roles.push({ id: targetRoleId, title });
+        }
+
+        (state.columnGroups || []).forEach(g => {
+          if (selectedGroupIds.has(g.id)) {
+            g.roleId = targetRoleId;
+          } else if (g.roleId === targetRoleId) {
+            g.roleId = null;
+          }
+        });
+
+        state.columns.forEach(c => {
+          if (!c.groupId) {
+            if (selectedLooseColIds.has(c.id)) {
+              c.roleId = targetRoleId;
+            } else if (c.roleId === targetRoleId) {
+              c.roleId = null;
+            }
+          } else {
+            c.roleId = null;
+          }
+        });
+
+        applyBoardTopSegmentsOrder(getBoardTopSegments());
+        persistState();
+        closeRoleModal();
+        renderActiveView();
+        showToast(existingId ? 'Rol actualizado.' : 'Rol creado.', 'success');
+      }
+
+      function moveRoleOrder(roleId, delta) {
+        const topSegments = getBoardTopSegments();
+        const segIdx = topSegments.findIndex(s => s.type === 'role' && s.role.id === roleId);
+        const targetIdx = segIdx + delta;
+        if (segIdx === -1 || targetIdx < 0 || targetIdx >= topSegments.length) return;
+
+        const [movedSeg] = topSegments.splice(segIdx, 1);
+        topSegments.splice(targetIdx, 0, movedSeg);
+        applyBoardTopSegmentsOrder(topSegments);
+
+        persistState();
+        renderActiveView();
+        updateRoleMoveButtons(movedSeg.role);
+      }
+
+      function deleteRole(roleId) {
+        (state.columnGroups || []).forEach(g => {
+          if (g.roleId === roleId) g.roleId = null;
+        });
+        state.columns.forEach(c => {
+          if (c.roleId === roleId) c.roleId = null;
+        });
+        state.roles = (state.roles || []).filter(r => r.id !== roleId);
+        if (collapsedRoles.delete(roleId)) {
+          saveViewPrefs();
+        }
+        if (treeZoomNodeKey === `role::${roleId}`) {
+          treeZoomNodeKey = null;
+        }
+        applyBoardTopSegmentsOrder(getBoardTopSegments());
+        persistState();
+        closeRoleModal();
+        renderActiveView();
+        showToast('Rol eliminado. Sus bloques y columnas siguen disponibles en el tablero.', 'success');
       }
 
       // Modal Archivo Histórico
@@ -24210,10 +26047,24 @@ self.addEventListener('fetch', (event) => {
           dom.treeGroupSwitcher.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-tree-group]');
             if (!btn) return;
+            const prevZoomedNode = lastTreeZoomPath && lastTreeZoomPath.length > 0
+              ? lastTreeZoomPath[lastTreeZoomPath.length - 1]
+              : null;
+            const prevCardId = prevZoomedNode && prevZoomedNode.kind === 'card' && prevZoomedNode.card
+              ? prevZoomedNode.card.id
+              : '';
             treeGroupBy = btn.dataset.treeGroup;
             treeInlineTarget = null;
+            if (prevCardId) {
+              treeZoomNodeKey = `card_ref::${prevCardId}`;
+            }
             saveViewPrefs();
             renderTreeView();
+          });
+        }
+        if (dom.treeResetColsBtn) {
+          dom.treeResetColsBtn.addEventListener('click', () => {
+            resetTreeColumns();
           });
         }
         if (dom.treeExpandAllBtn) {
@@ -24363,6 +26214,10 @@ self.addEventListener('fetch', (event) => {
                   }
                 }
               }
+            } else if (e.key === 'Enter' && e.altKey && !e.target.closest('button, a')) {
+              e.preventDefault();
+              setTreeZoom(treeZoomNodeKey === nodeKey ? null : nodeKey);
+              focusNodeKey(nodeKey);
             } else if (e.key === 'Enter' && !e.target.closest('button, a')) {
               e.preventDefault();
               if (isCard) {
@@ -24385,6 +26240,10 @@ self.addEventListener('fetch', (event) => {
               e.preventDefault();
               const titleEl = row.querySelector('.tree-row-title');
               if (titleEl) startInlineTreeTitleEdit(titleEl, card);
+            } else if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('button, a')) {
+              e.preventDefault();
+              setTreeZoom(treeZoomNodeKey === nodeKey ? null : nodeKey);
+              focusNodeKey(nodeKey);
             }
           });
         }
@@ -24801,6 +26660,12 @@ self.addEventListener('fetch', (event) => {
           importJsonFile(file);
           dom.importFileInput.value = '';
         });
+        if (dom.newRoleBtn) {
+          dom.newRoleBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            openRoleModal(null);
+          });
+        }
         dom.newColumnGroupBtn.addEventListener('click', () => {
           closeAllFilterDropdowns();
           openColumnGroupModal(null);
@@ -25119,6 +26984,37 @@ self.addEventListener('fetch', (event) => {
             deleteColumnGroup(id);
           }
         });
+
+        // Modal rol
+        if (dom.closeRoleModalBtn) dom.closeRoleModalBtn.addEventListener('click', closeRoleModal);
+        if (dom.cancelRoleModalBtn) dom.cancelRoleModalBtn.addEventListener('click', closeRoleModal);
+        if (dom.roleModalBackdrop) {
+          dom.roleModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === dom.roleModalBackdrop) closeRoleModal();
+          });
+        }
+        if (dom.roleForm) dom.roleForm.addEventListener('submit', saveRoleForm);
+        if (dom.moveRoleLeftBtn) {
+          dom.moveRoleLeftBtn.addEventListener('click', () => {
+            const id = dom.roleIdInput.value.trim();
+            if (id) moveRoleOrder(id, -1);
+          });
+        }
+        if (dom.moveRoleRightBtn) {
+          dom.moveRoleRightBtn.addEventListener('click', () => {
+            const id = dom.roleIdInput.value.trim();
+            if (id) moveRoleOrder(id, 1);
+          });
+        }
+        if (dom.deleteRoleBtn) {
+          dom.deleteRoleBtn.addEventListener('click', () => {
+            const id = dom.roleIdInput.value.trim();
+            if (!id) return;
+            if (armConfirmButton(dom.deleteRoleBtn, { armedText: '¿Confirmar borrado?', defaultText: 'Eliminar rol', timeoutMs: 3000 })) {
+              deleteRole(id);
+            }
+          });
+        }
 
         // Barra y modal de edición masiva
         dom.bulkEditBtn.addEventListener('click', openBulkEditModal);
@@ -25479,6 +27375,7 @@ self.addEventListener('fetch', (event) => {
             dom.cardModalBackdrop.classList.contains('open') ||
             dom.columnModalBackdrop.classList.contains('open') ||
             dom.columnGroupModalBackdrop.classList.contains('open') ||
+            (dom.roleModalBackdrop && dom.roleModalBackdrop.classList.contains('open')) ||
             dom.bulkEditModalBackdrop.classList.contains('open') ||
             dom.tagManagerModalBackdrop.classList.contains('open') ||
             dom.archiveModalBackdrop.classList.contains('open') ||
@@ -25512,6 +27409,8 @@ self.addEventListener('fetch', (event) => {
                 closeColumnModal();
               } else if (dom.columnGroupModalBackdrop.classList.contains('open')) {
                 closeColumnGroupModal();
+              } else if (dom.roleModalBackdrop && dom.roleModalBackdrop.classList.contains('open')) {
+                closeRoleModal();
               } else if (dom.archiveModalBackdrop.classList.contains('open')) {
                 closeArchiveModal();
               } else if (dom.pwaModalBackdrop.classList.contains('open')) {
@@ -25521,6 +27420,8 @@ self.addEventListener('fetch', (event) => {
               }
             } else if (selectedCardIds.size > 0) {
               clearCardSelection();
+            } else if (activeView === 'tree' && treeZoomNodeKey) {
+              stepUpTreeZoom();
             }
             return;
           }
