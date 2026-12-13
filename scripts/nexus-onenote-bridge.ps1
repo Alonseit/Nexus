@@ -3174,6 +3174,11 @@ while ($true) {
       $outlookWasConnected = $false
     } else {
       Write-Log "Error en ciclo de sincronizacion (linea $lineNum): $errMsg" "WARN"
+      try {
+        $stmt = if ($_.InvocationInfo) { ([string]$_.InvocationInfo.Line).Trim() } else { "" }
+        $stk = ([string]$_.ScriptStackTrace -replace "\r?\n", " | ")
+        Write-Log "  Detalle: instruccion='$stmt' pila=$stk" "WARN"
+      } catch {}
     }
     if ($null -eq $oneNote) {
       try {
