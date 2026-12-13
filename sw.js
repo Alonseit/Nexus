@@ -1,20 +1,36 @@
 /* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v29';
+const CACHE_NAME = 'nexus-pwa-v30';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './nexus-icon.png',
-  './nexus-icon-192.png'
+  './nexus-icon-192.png',
+  './nexus-icon-maskable-512.png',
+  './nexus-icon-maskable-192.png'
 ];
+const NAV_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
-      .catch(() => {})
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const results = await Promise.allSettled(
+      APP_SHELL.map(async (url) => {
+        const resp = await fetch(new Request(url, { cache: 'reload' }));
+        if (!resp || !resp.ok) {
+          throw new Error(`Precache failed for ${url}: ${resp ? resp.status : 'no response'}`);
+        }
+        await cache.put(url, resp);
+        return url;
+      })
+    );
+    const coreCached = results
+      .filter((r) => r.status === 'fulfilled')
+      .map((r) => r.value);
+    if (coreCached.includes('./') && coreCached.includes('./index.html')) {
+      await self.skipWaiting();
+    }
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -30,13 +46,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const networkReq = event.request.mode === 'navigate'
-    ? new Request(event.request, { cache: 'no-cache' })
-    : event.request;
+  const isNav = event.request.mode === 'navigate';
+  const controller = isNav && typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timerId = controller ? setTimeout(() => controller.abort(), NAV_TIMEOUT_MS) : null;
+
+  const networkPromise = (() => {
+    const reqInit = isNav ? { cache: 'no-cache' } : {};
+    if (controller) reqInit.signal = controller.signal;
+    const networkReq = isNav ? new Request(event.request, reqInit) : event.request;
+    return fetch(networkReq);
+  })();
 
   event.respondWith(
-    fetch(networkReq)
+    networkPromise
       .then((response) => {
+        if (timerId) clearTimeout(timerId);
         if (response && response.ok) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
@@ -44,10 +68,11 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(async () => {
+        if (timerId) clearTimeout(timerId);
         const cached = await caches.match(event.request);
         if (cached) return cached;
-        if (event.request.mode === 'navigate') {
-          return (await caches.match('./index.html')) || (await caches.match('./'));
+        if (isNav) {
+          return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
         }
         return Response.error();
       })
