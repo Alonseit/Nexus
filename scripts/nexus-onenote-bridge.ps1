@@ -32,6 +32,7 @@ param(
   [int]$OutlookPastDays = 7,
   [int]$OutlookFutureDays = 45,
   [switch]$DisableOutlook,
+  [string]$OutlookAccount = "",
   [string]$LogPath = "",
   [int]$MaxLogKB = 512,
   [switch]$Once,
@@ -1258,8 +1259,41 @@ function Release-OutlookCtx {
   try { Release-ComObject (Get-Prop $OutlookCtx "app" $null) } catch {}
 }
 
+function Get-OutlookStoreNames {
+  param($Namespace)
+  $names = @()
+  try { foreach ($s in $Namespace.Stores) { $names += [string]$s.DisplayName } } catch {}
+  return ($names -join ", ")
+}
+
+function Find-OutlookStore {
+  param($Namespace, [string]$Account)
+  $needle = $Account.Trim().ToLowerInvariant()
+  if (-not $needle) { return $null }
+  # 1) Por cuenta (SMTP) -> almacen de entrega
+  try {
+    foreach ($acc in $Namespace.Accounts) {
+      $smtp = ""
+      try { $smtp = ([string]$acc.SmtpAddress).ToLowerInvariant() } catch {}
+      $dn = ""
+      try { $dn = ([string]$acc.DisplayName).ToLowerInvariant() } catch {}
+      if ($smtp -eq $needle -or $dn -eq $needle) {
+        try { $ds = $acc.DeliveryStore; if ($null -ne $ds) { return $ds } } catch {}
+      }
+    }
+  } catch {}
+  # 2) Por nombre del almacen (DisplayName contiene el texto)
+  try {
+    foreach ($s in $Namespace.Stores) {
+      $sd = ([string]$s.DisplayName).ToLowerInvariant()
+      if ($sd -eq $needle -or $sd.Contains($needle)) { return $s }
+    }
+  } catch {}
+  return $null
+}
+
 function Get-OutlookCom {
-  $ol = $null; $ns = $null; $cal = $null; $probeItems = $null
+  $ol = $null; $ns = $null; $cal = $null; $probeItems = $null; $store = $null
   try {
     $ol = New-Object -ComObject Outlook.Application
     $ns = $ol.GetNamespace("MAPI")
@@ -1267,8 +1301,19 @@ function Get-OutlookCom {
       Release-ComObject $ol
       return $null
     }
-    # olFolderCalendar = 9
-    $cal = $ns.GetDefaultFolder(9)
+    # olFolderCalendar = 9. Si se indica -OutlookAccount (email o nombre del almacen), se usa el calendario de ESA cuenta.
+    $store = $null
+    if ($OutlookAccount) {
+      $store = Find-OutlookStore -Namespace $ns -Account $OutlookAccount
+      if ($null -eq $store) {
+        Write-Log "No se encontro ninguna cuenta/almacen de Outlook que coincida con '$OutlookAccount'. Cuentas disponibles: $(Get-OutlookStoreNames -Namespace $ns)" "ERROR"
+        Release-ComObject $ns; Release-ComObject $ol
+        return $null
+      }
+      $cal = $store.GetDefaultFolder(9)
+    } else {
+      $cal = $ns.GetDefaultFolder(9)
+    }
     if ($null -eq $cal) {
       Release-ComObject $ns; Release-ComObject $ol
       return $null
@@ -1284,6 +1329,7 @@ function Get-OutlookCom {
       app      = $ol
       ns       = $ns
       calendar = $cal
+      store    = $store
       version  = $ver
     }
   } catch {
@@ -1496,7 +1542,8 @@ function Get-OutlookDeletedFolderEntryId {
   $delFolder = $null
   try {
     # olFolderDeletedItems = 3
-    $delFolder = $OutlookCtx.ns.GetDefaultFolder(3)
+    $st = Get-Prop $OutlookCtx "store" $null
+    $delFolder = if ($null -ne $st) { $st.GetDefaultFolder(3) } else { $OutlookCtx.ns.GetDefaultFolder(3) }
     if ($null -ne $delFolder) { return [string]$delFolder.EntryID }
   } catch {} finally {
     Release-ComObject $delFolder
@@ -1911,7 +1958,9 @@ function Invoke-OutlookCreate {
   $appt = $null
   try {
     # olAppointmentItem = 1
-    $appt = $OutlookCtx.app.CreateItem(1)
+    # Items.Add crea el evento en el calendario configurado (no en el predeterminado del perfil)
+    $calItems = $null
+    try { $calItems = $OutlookCtx.calendar.Items; $appt = $calItems.Add(1) } finally { Release-ComObject $calItems }
     $null = Apply-OutlookPayloadToAppointment -Appt $appt -Op $Op -IsCreate $true
     $appt.Save()
     $eventKey = Get-OutlookAppointmentKey -Appt $appt
@@ -2968,6 +3017,9 @@ if ($InstallStartup) {
   }
   if ($DisableOutlook) {
     $psArgs = "$psArgs -DisableOutlook"
+  }
+  if ($OutlookAccount) {
+    $psArgs = "$psArgs -OutlookAccount `"$OutlookAccount`""
   }
   $wshell = $null
   $shortcut = $null
