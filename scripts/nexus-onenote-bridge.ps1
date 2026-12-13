@@ -1515,6 +1515,11 @@ function Test-OutlookEventStillActive {
   }
   # Las ocurrencias recurrentes (EntryID|occ|yyyy-MM-dd) ya se expandieron en la ventana; si no aparecio en su fecha, fue borrada o movida
   if ($EventKey.Contains("|occ|")) {
+    # Si no se puede confirmar el maestro, no se considera borrada (evita falsos borrados)
+    $masterKey = $EventKey.Substring(0, $EventKey.IndexOf("|occ|"))
+    $m = Test-OutlookEventStillActive -OutlookCtx $OutlookCtx -EventKey $masterKey -DeletedFolderEntryId $DeletedFolderEntryId
+    if ($null -ne $m.item) { Release-ComObject $m.item }
+    if ($m.unknown -or $m.isLegacy) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true } }
     return @{ exists = $false; item = $null; isLegacy = $false }
   }
   # IDs legacy de Microsoft Graph (no son EntryID MAPI de Outlook Desktop)
@@ -1546,7 +1551,12 @@ function Test-OutlookEventStillActive {
     $keepItem = $true
     return @{ exists = $true; item = $item; isLegacy = $false }
   } catch {
-    return @{ exists = $false; item = $null; isLegacy = $false }
+    # Solo MAPI_E_NOT_FOUND (0x8004010F) confirma que el elemento ya no existe; cualquier otro error es incierto -> NO borrar
+    $hr = 0
+    try { $hr = [int]$_.Exception.HResult } catch {}
+    $notFound = ($hr -eq -2147221233) -or ($_.Exception.Message -match '0x8004010F|no se pudo encontrar|could not be found|cannot be found')
+    if ($notFound) { return @{ exists = $false; item = $null; isLegacy = $false } }
+    return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true }
   } finally {
     Release-ComObject $parentFolder
     if (-not $keepItem) { Release-ComObject $item }
@@ -2425,6 +2435,12 @@ function Sync-OutlookInboundToJson {
         if ($null -ne $stillActive -and $stillActive.ContainsKey("isLegacy")) {
           $isLegacyEv = [bool]$stillActive.isLegacy
         }
+        $isUnknownEv = ($null -ne $stillActive -and $stillActive.ContainsKey("unknown") -and [bool]$stillActive.unknown)
+        if ($isUnknownEv) {
+          Write-Log "Outlook: no se pudo confirmar el estado de '$cId'; se conserva la tarjeta." "WARN"
+          $keptCards.Add($c)
+          continue
+        }
         if ($isLegacyEv -or $effEv.StartsWith("AAMk") -or $effEv.StartsWith("AQMk")) {
           # Nunca eliminar automaticamente tarjetas con IDs legacy de Microsoft Graph sin EntryID MAPI
           $keptCards.Add($c)
@@ -2490,7 +2506,14 @@ function Sync-OutlookInboundToJson {
       Write-Log "Outlook -> NEXUS (eliminado): '$cTitle' ($cDate)" "OK"
     }
 
-    $cardsList = $keptCards
+    # Salvaguarda: si se van a borrar demasiadas tarjetas de golpe es casi seguro un fallo de lectura, no un borrado real
+    if ($deleteAcks.Count -gt 3 -and $deleteAcks.Count -gt ([math]::Ceiling($cardsList.Count * 0.5))) {
+      Write-Log "Outlook: $($deleteAcks.Count) borrados detectados de golpe; se omiten por seguridad (posible lectura incompleta)." "WARN"
+      $stats.deleted -= $deleteAcks.Count
+      $deleteAcks.Clear()
+    } else {
+      $cardsList = $keptCards
+    }
   }
 
   if ($stats.changed) {
