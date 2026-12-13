@@ -5247,7 +5247,7 @@
 
 
     /* ==========================================================================
-       Vista Árbol de tareas (#treeView)
+       Vista Árbol de tareas (#treeView) — Formato tabular compacto (TreeGrid)
        ========================================================================== */
     .tree-view {
       display: flex;
@@ -5255,8 +5255,8 @@
       flex: 1;
       min-height: 0;
       overflow: hidden;
-      padding: 12px 16px;
-      gap: 10px;
+      padding: 10px 14px;
+      gap: 8px;
     }
 
     .tree-view[hidden] {
@@ -5269,7 +5269,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 7px 10px;
       background-color: var(--bg-surface);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
@@ -5302,7 +5302,7 @@
       background-color: #eff6ff;
       color: #1d4ed8;
       border-radius: var(--radius-sm);
-      padding: 7px 12px;
+      padding: 6px 12px;
       font-size: 12px;
       font-weight: 600;
       text-align: center;
@@ -5315,154 +5315,601 @@
       border-color: #1d4ed8;
     }
 
-    .tree-list {
+    .tree-table-wrap {
       flex: 1;
       min-height: 0;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 2px 2px 16px 0;
-    }
-
-    .tree-group-section {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 6px;
-    }
-
-    .tree-group-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      padding: 7px 10px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      background-color: #f8fafc;
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tree-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      background-color: var(--bg-surface);
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
       font-size: 12px;
-      font-weight: 700;
+      line-height: 1.25;
       color: var(--text-primary);
+    }
+
+    .tree-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      height: 26px;
+      padding: 0 6px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eaeff6 100%);
+      border-bottom: 1px solid #b8c4d4;
+      border-right: 1px solid #d0d8e4;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: none;
+      vertical-align: middle;
+    }
+
+    .tree-table thead th:last-child {
+      border-right: none;
+    }
+
+    .tree-table thead th.is-sortable {
       cursor: pointer;
-      text-align: left;
-      transition: background-color 0.12s ease;
     }
 
-    .tree-group-header:hover {
-      background-color: var(--bg-muted);
+    .tree-table thead th.is-sortable:hover {
+      background: linear-gradient(180deg, #eef2f7 0%, #e2e8f0 100%);
+      color: var(--text-primary);
     }
 
-    .tree-group-title-wrap {
+    .tree-th-inner {
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: inherit;
+      gap: 4px;
       min-width: 0;
       overflow: hidden;
     }
 
-    .tree-group-title {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .tree-th-inner.align-left {
+      justify-content: flex-start;
     }
 
-    .tree-group-meta {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      background-color: var(--bg-muted);
-      border-radius: 999px;
-      padding: 1px 7px;
+    .tree-th-inner.align-center {
+      justify-content: center;
+    }
+
+    .tree-th-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tree-sort-ind {
+      font-size: 9px;
+      line-height: 1;
+      color: var(--accent);
       flex-shrink: 0;
     }
 
-    .tree-row {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 38px;
-      padding: 6px 10px;
-      background-color: var(--bg-surface);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    .tree-col-resizer {
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 5;
+      touch-action: none;
+    }
+
+    .tree-col-resizer:hover,
+    .tree-col-resizer.is-resizing {
+      background-color: rgba(37, 99, 235, 0.35);
+    }
+
+    .tree-table tbody tr.tree-row {
+      height: 26px;
       outline: none;
     }
 
-    .tree-row:hover {
-      border-color: var(--border-strong);
-      background-color: #fcfdff;
+    .tree-table tbody tr.tree-row > td {
+      height: 26px;
+      padding: 0 6px;
+      border-right: 1px solid #dfe5f0;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background-color: #ffffff;
     }
 
-    .tree-row:focus-visible {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+    .tree-table tbody tr.tree-row > td:last-child {
+      border-right: none;
     }
 
-    .tree-row.is-filter-context {
-      opacity: 0.64;
-      background-color: var(--bg-subtle);
-      border-style: dashed;
+    .tree-table tbody tr.tree-row:nth-child(even) > td {
+      background-color: #eef1fc;
     }
 
-    .tree-row.is-done {
-      background-color: #fafafa;
+    .tree-table tbody tr.tree-row:hover > td {
+      background-color: #e2ecff;
     }
 
-    .tree-row.is-done .tree-row-title {
+    .tree-table tbody tr.tree-row.is-selected > td {
+      background-color: #c7dffe;
+      border-bottom-color: #93c5fd;
+    }
+
+    .tree-table tbody tr.tree-row.is-selected:hover > td {
+      background-color: #bad7fd;
+    }
+
+    .tree-table tbody tr.tree-row:focus-visible > td:first-child {
+      box-shadow: inset 2px 0 0 0 var(--accent);
+    }
+
+    .tree-table tbody tr.tree-row.is-done .tree-row-title {
       text-decoration: line-through;
       color: var(--text-muted);
     }
 
-    .tree-row.dragging {
+    .tree-table tbody tr.tree-row.is-filter-context .tree-row-title {
+      opacity: 0.62;
+      font-style: italic;
+    }
+
+    .tree-table tbody tr.tree-row.dragging {
       opacity: 0.45;
     }
 
-    .tree-row.drop-before {
-      box-shadow: inset 0 2.5px 0 0 var(--accent);
+    .tree-table tbody tr.tree-row.drop-before > td {
+      box-shadow: inset 0 2px 0 0 var(--accent);
     }
 
-    .tree-row.drop-after {
-      box-shadow: inset 0 -2.5px 0 0 var(--accent);
+    .tree-table tbody tr.tree-row.drop-after > td {
+      box-shadow: inset 0 -2px 0 0 var(--accent);
     }
 
-    .tree-row.drop-inside {
-      border-color: var(--accent);
-      background-color: #eff6ff;
+    .tree-table tbody tr.tree-row.drop-inside > td {
+      background-color: #dbeafe !important;
     }
 
-    .tree-row.drop-inside-invalid {
-      border-color: var(--danger);
-      background-color: var(--danger-bg);
+    .tree-table tbody tr.tree-row.drop-inside-invalid > td {
+      background-color: var(--danger-bg) !important;
     }
 
-    .tree-indent-guides {
-      display: inline-flex;
-      align-items: stretch;
-      flex-shrink: 0;
-      align-self: stretch;
+    .tree-cell-center {
+      text-align: center;
     }
 
-    .tree-indent-guide {
-      width: 22px;
+    .tree-table tbody tr.tree-row > td.tree-cell-compact {
+      padding: 0 3px;
+    }
+
+    .tree-cell-title {
+      padding: 0 6px 0 4px !important;
+    }
+
+    .tree-title-cell-inner {
+      display: flex;
+      align-items: center;
+      height: 26px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tree-guide {
       position: relative;
+      width: 18px;
+      height: 26px;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    .tree-indent-guide::before {
+    .tree-guide.is-vert::before {
       content: '';
       position: absolute;
-      left: 9px;
-      top: -6px;
-      bottom: -6px;
-      width: 1px;
-      background-color: var(--border-subtle);
+      left: 8px;
+      top: 0;
+      bottom: 0;
+      border-left: 1px dotted #8a99b0;
+      pointer-events: none;
     }
 
+    .tree-guide.is-node.is-top::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 0;
+      height: 13px;
+      border-left: 1px dotted #8a99b0;
+      pointer-events: none;
+    }
+
+    .tree-guide.is-node.is-bottom::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 13px;
+      bottom: 0;
+      border-left: 1px dotted #8a99b0;
+      pointer-events: none;
+    }
+
+    .tree-guide-h {
+      position: absolute;
+      left: 9px;
+      right: 0;
+      top: 13px;
+      border-top: 1px dotted #8a99b0;
+      pointer-events: none;
+    }
+
+    .tree-toggle-btn {
+      position: relative;
+      z-index: 2;
+      width: 18px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tree-toggle-box {
+      width: 11px;
+      height: 11px;
+      background: #ffffff;
+      border: 1px solid #7b8ba1;
+      border-radius: 1px;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tree-toggle-btn:hover .tree-toggle-box {
+      border-color: var(--accent);
+      background: #eff6ff;
+      color: var(--accent);
+    }
+
+    .tree-node-icon {
+      position: relative;
+      width: 18px;
+      height: 26px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 3px;
+    }
+
+    .tree-node-icon.has-child-stem::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 19px;
+      bottom: 0;
+      border-left: 1px dotted #8a99b0;
+      pointer-events: none;
+    }
+
+    .tree-leaf-branch {
+      position: relative;
+      width: 10px;
+      height: 26px;
+      flex-shrink: 0;
+      margin-right: 4px;
+    }
+
+    .tree-leaf-branch::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 13px;
+      border-top: 1px dotted #8a99b0;
+      pointer-events: none;
+    }
+
+    .tree-parent-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
+      margin-right: 5px;
+      flex-shrink: 0;
+    }
+
+    .tree-milestone-mark {
+      color: #b45309;
+      font-size: 11px;
+      margin-right: 4px;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .tree-row-title {
+      font-size: 12px;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .tree-row.is-container .tree-row-title {
+      font-weight: 700;
+    }
+
+    .tree-row.is-parent-card .tree-row-title {
+      font-weight: 600;
+    }
+
+    .tree-row.kind-card .tree-row-title {
+      cursor: pointer;
+    }
+
+    .tree-row.kind-card .tree-row-title:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .tree-inline-title-input {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background-color: #ffffff;
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      padding: 0 5px;
+      height: 20px;
+      min-width: 80px;
+      flex: 1;
+    }
+
+    .tree-lvl-text {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .tree-lvl-text.lvl-1 { color: #1d4ed8; }
+    .tree-lvl-text.lvl-2 { color: #6d28d9; }
+    .tree-lvl-text.lvl-3 { color: #b45309; }
+
+    .tree-on-link {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent-onenote);
+      background: var(--accent-onenote-bg);
+      border: 1px solid var(--accent-onenote-border);
+      border-radius: 3px;
+      padding: 0 4px;
+      line-height: 16px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .tree-on-link:hover {
+      background-color: var(--accent-onenote-hover);
+    }
+
+    .tree-done-check {
+      width: 14px;
+      height: 14px;
+      border: 1px solid #7b8ba1;
+      border-radius: 2px;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      color: transparent;
+      vertical-align: middle;
+      transition: background-color 0.1s ease, border-color 0.1s ease;
+    }
+
+    .tree-done-check:hover {
+      border-color: var(--accent);
+    }
+
+    .tree-done-check.checked {
+      background: #16a34a;
+      border-color: #15803d;
+      color: #ffffff;
+    }
+
+    .tree-done-container-mark {
+      color: #16a34a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.78;
+      vertical-align: middle;
+    }
+
+    .tree-pct-box {
+      position: relative;
+      width: 46px;
+      height: 16px;
+      margin: 0 auto;
+      border: 1px solid #6b7fa3;
+      border-radius: 2px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .tree-pct-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      background: #93c5fd;
+      transition: width 0.15s ease;
+    }
+
+    .tree-pct-fill.is-complete {
+      background: #86efac;
+    }
+
+    .tree-pct-label {
+      position: relative;
+      z-index: 1;
+      display: block;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 14px;
+      color: #0f172a;
+    }
+
+    .tree-date-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .tree-date-derived {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .tree-date-overdue {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .tree-status-cell,
+    .tree-prio-cell {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .tree-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tree-status-label,
+    .tree-prio-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .tree-prio-cell.prio-high .tree-dot { background-color: #b91c1c; }
+    .tree-prio-cell.prio-high .tree-prio-label { color: #b91c1c; font-weight: 600; }
+    .tree-prio-cell.prio-medium .tree-dot { background-color: #b45309; }
+    .tree-prio-cell.prio-medium .tree-prio-label { color: #92400e; }
+    .tree-prio-cell.prio-low .tree-dot { background-color: #64748b; }
+    .tree-prio-cell.prio-low .tree-prio-label { color: #64748b; }
+
+    .tree-tags-cell {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .tree-tags-cell .tag-pill {
+      font-size: 10px;
+      padding: 0 5px;
+      line-height: 16px;
+      height: 16px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .tree-sub-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .tree-actions-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .tree-act-btn {
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tree-act-btn:hover:not(:disabled) {
+      background: #dbeafe;
+      color: var(--accent);
+    }
+
+    .tree-act-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .tree-inline-tr > td {
+      background-color: #f8faff;
+      border-bottom: 1px dashed var(--accent);
+      padding: 3px 8px;
+    }
+
+    .tree-inline-form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tree-inline-form input[type="text"] {
+      flex: 1;
+      min-width: 180px;
+      max-width: 420px;
+      height: 24px;
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+
+    /* Clases compartidas con Vista Gantt (#ganttView) — mantener compatibilidad */
     .tree-expand-btn {
       width: 20px;
       height: 20px;
@@ -5481,12 +5928,6 @@
     .tree-expand-btn:hover {
       background-color: var(--bg-muted);
       color: var(--text-primary);
-    }
-
-    .tree-expand-placeholder {
-      width: 20px;
-      height: 20px;
-      flex-shrink: 0;
     }
 
     .tree-level-badge {
@@ -5517,154 +5958,6 @@
       border-color: #fde68a;
     }
 
-    .tree-prio-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .tree-prio-dot.prio-high { background-color: var(--prio-high-text); }
-    .tree-prio-dot.prio-medium { background-color: var(--prio-med-text); }
-    .tree-prio-dot.prio-low { background-color: var(--prio-low-text); }
-
-    .tree-row-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .tree-row-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      cursor: pointer;
-      word-break: break-word;
-    }
-
-    .tree-row-title:hover {
-      color: var(--accent);
-    }
-
-    .tree-inline-title-input {
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-primary);
-      background-color: var(--bg-surface);
-      border: 1px solid var(--accent);
-      border-radius: var(--radius-sm);
-      padding: 2px 6px;
-      min-width: 180px;
-      flex: 1;
-    }
-
-    .tree-parent-hint {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 180px;
-    }
-
-    .tree-row-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .tree-progress-mini {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--text-secondary);
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      padding: 1px 7px;
-      white-space: nowrap;
-    }
-
-    .tree-progress-track {
-      width: 34px;
-      height: 5px;
-      background-color: #e2e8f0;
-      border-radius: 999px;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-
-    .tree-progress-fill {
-      height: 100%;
-      background-color: #16a34a;
-      border-radius: 999px;
-      transition: width 0.15s ease;
-    }
-
-    .tree-col-pill {
-      font-size: 11px;
-      color: var(--text-secondary);
-      background-color: var(--bg-muted);
-      border-radius: 999px;
-      padding: 1px 7px;
-      white-space: nowrap;
-    }
-
-    .tree-row-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .tree-add-sub-btn {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--accent);
-      background-color: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: var(--radius-sm);
-      padding: 2px 7px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .tree-add-sub-btn:hover:not(:disabled) {
-      background-color: #dbeafe;
-    }
-
-    .tree-add-sub-btn:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-      color: var(--text-muted);
-      background-color: var(--bg-muted);
-      border-color: var(--border-subtle);
-    }
-
-    .tree-inline-form {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      background-color: #f8faff;
-      border: 1px dashed var(--accent);
-      border-radius: var(--radius-sm);
-      flex-wrap: wrap;
-    }
-
-    .tree-inline-form input[type="text"] {
-      flex: 1;
-      min-width: 180px;
-    }
-
     .tree-empty-state {
       text-align: center;
       padding: 36px 16px;
@@ -5673,6 +5966,7 @@
       background-color: var(--bg-surface);
       border: 1px dashed var(--border-subtle);
       border-radius: var(--radius-md);
+      margin: 12px;
     }
 
 
@@ -6557,29 +6851,12 @@
       }
 
       .tree-view {
-        padding: 10px 10px;
+        padding: 8px;
+        gap: 8px;
       }
 
       .tree-toolbar {
-        padding: 8px 10px;
-      }
-
-      .tree-indent-guide {
-        width: 14px;
-      }
-
-      .tree-indent-guide::before {
-        left: 6px;
-      }
-
-      .tree-row {
-        flex-wrap: wrap;
-        padding: 7px 8px;
-      }
-
-      .tree-row-meta {
-        width: 100%;
-        padding-left: 26px;
+        padding: 6px 8px;
       }
 
       .gantt-view {
@@ -6711,7 +6988,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v30)">v3.0</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v31)">v3.1</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -7318,10 +7595,10 @@
       <div class="tree-toolbar">
         <div class="tree-toolbar-left">
           <div id="treeGroupSwitcher" class="view-switcher" role="group" aria-label="Agrupar árbol">
-            <button type="button" class="view-switch-btn active" data-tree-group="hierarchy" aria-pressed="true">Jerarquía</button>
-            <button type="button" class="view-switch-btn" data-tree-group="onenote" aria-pressed="false">OneNote</button>
-            <button type="button" class="view-switch-btn" data-tree-group="column" aria-pressed="false">Columnas</button>
-            <button type="button" class="view-switch-btn" data-tree-group="tag" aria-pressed="false">Etiquetas</button>
+            <button type="button" class="view-switch-btn active" data-tree-group="hierarchy" aria-pressed="true" title="Libretas, secciones, tareas y subtareas en árbol">Jerarquía</button>
+            <button type="button" class="view-switch-btn" data-tree-group="tasks" aria-pressed="false" title="Solo jerarquía de tareas y subtareas">Solo tareas</button>
+            <button type="button" class="view-switch-btn" data-tree-group="column" aria-pressed="false" title="Agrupado por columna/estado dentro del árbol">Columnas</button>
+            <button type="button" class="view-switch-btn" data-tree-group="tag" aria-pressed="false" title="Agrupado por etiqueta dentro del árbol">Etiquetas</button>
           </div>
 
           <button type="button" id="treeExpandAllBtn" class="btn btn-sm" title="Expandir todo el árbol">Expandir todo</button>
@@ -7342,7 +7619,7 @@
         Suelta aquí para mover la tarjeta al Nivel 1 (tarea raíz)
       </div>
 
-      <div id="treeList" class="tree-list" role="tree" aria-label="Árbol jerárquico de tareas"></div>
+      <div id="treeList" class="tree-table-wrap" aria-label="Árbol jerárquico de tareas"></div>
     </section>
 
     <!-- Vista Diagrama de Gantt (#ganttView) -->
@@ -8705,8 +8982,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.0';
-      const PWA_CACHE_VERSION = 'v30';
+      const APP_VERSION = '3.1';
+      const PWA_CACHE_VERSION = 'v31';
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
       const IDB_NAME = 'onenote_kanban_fs';
@@ -8884,11 +9161,16 @@
       let calWeeklyShowAll = false;
       let calWeeklyHideDone = false;
       let hideSubtasks = false;
-      let treeGroupBy = 'hierarchy'; // 'hierarchy' | 'onenote' | 'column' | 'tag'
+      let treeGroupBy = 'hierarchy'; // 'hierarchy' | 'tasks' | 'column' | 'tag'
       let treeCollapsedIds = new Set();
       let treeHideDone = false;
-      let treeInlineParentId = null;
+      let treeInlineTarget = null; // null | { type: 'card', parentId: string } | { type: 'section', key: string, sectionMeta: object }
       let treeDraggedCardId = null;
+      let treeSelectedKey = null;
+      let treeSortCol = null; // null | 'title' | 'done' | 'progress' | 'start' | 'due' | 'status' | 'priority' | 'tags'
+      let treeSortDir = 'asc'; // 'asc' | 'desc'
+      let treeColWidths = {}; // { [colKey]: px }
+      let lastTreeCollapsibleKeys = [];
       let ganttZoom = 'week'; // 'day' | 'week' | 'month' | 'quarter'
       let ganttGroupBy = 'hierarchy'; // 'hierarchy' | 'onenote' | 'column' | 'tag'
       let ganttCollapsedIds = new Set();
@@ -9963,13 +10245,24 @@
       }
 
       function parseOneNoteDesktopUriHints(desktopUri) {
-        const hints = { pageGuid: '', sectionName: '', pageTitle: '' };
+        const hints = { pageGuid: '', sectionGuid: '', notebookName: '', sectionName: '', pageTitle: '' };
         if (typeof desktopUri !== 'string' || !desktopUri.trim()) return hints;
         const gMatch = desktopUri.match(/page-id=(?:\{|%7B)?([0-9a-fA-F-]+)(?:\}|%7D)?/i);
         if (gMatch) hints.pageGuid = gMatch[1].toLowerCase();
+        const secMatch = desktopUri.match(/section-id=(?:\{|%7B)?([0-9a-fA-F-]+)(?:\}|%7D)?/i);
+        if (secMatch) hints.sectionGuid = secMatch[1].toLowerCase();
         const sMatch = desktopUri.match(/([^/\\?#]+)\.one(?:#([^&]+))?/i);
         if (sMatch) {
           try { hints.sectionName = decodeURIComponent(sMatch[1]).trim(); } catch (_) { hints.sectionName = sMatch[1].trim(); }
+          const rawPrefix = desktopUri.slice(0, sMatch.index)
+            .replace(/^onenote:/i, '')
+            .replace(/^https?:\/\/[^/\\]+/i, '')
+            .replace(/^[\\/]*[A-Za-z]:/, '');
+          const segs = rawPrefix.split(/[\\/]+/).map(s => s.trim()).filter(Boolean);
+          if (segs.length > 0) {
+            const rawNb = segs[segs.length - 1];
+            try { hints.notebookName = decodeURIComponent(rawNb).trim(); } catch (_) { hints.notebookName = rawNb; }
+          }
           if (sMatch[2] && !/^(?:section-id|page-id|object-id|base-path)=/i.test(sMatch[2])) {
             try { hints.pageTitle = decodeURIComponent(sMatch[2].replace(/\+/g, ' ')).trim(); } catch (_) { hints.pageTitle = sMatch[2].replace(/\+/g, ' ').trim(); }
           }
@@ -10705,7 +10998,9 @@
             if (typeof prefs.hideSubtasks === 'boolean') {
               hideSubtasks = prefs.hideSubtasks;
             }
-            if (['hierarchy', 'onenote', 'column', 'tag'].includes(prefs.treeGroupBy)) {
+            if (prefs.treeGroupBy === 'onenote') {
+              treeGroupBy = 'hierarchy';
+            } else if (['hierarchy', 'tasks', 'column', 'tag'].includes(prefs.treeGroupBy)) {
               treeGroupBy = prefs.treeGroupBy;
             }
             if (Array.isArray(prefs.treeCollapsedIds)) {
@@ -10713,6 +11008,16 @@
             }
             if (typeof prefs.treeHideDone === 'boolean') {
               treeHideDone = prefs.treeHideDone;
+            }
+            if (prefs.treeColWidths && typeof prefs.treeColWidths === 'object' && !Array.isArray(prefs.treeColWidths)) {
+              const cleaned = {};
+              Object.keys(prefs.treeColWidths).forEach(k => {
+                const v = Number(prefs.treeColWidths[k]);
+                if (Number.isFinite(v)) {
+                  cleaned[k] = Math.max(28, Math.min(900, Math.round(v)));
+                }
+              });
+              treeColWidths = cleaned;
             }
             if (['day', 'week', 'month', 'quarter'].includes(prefs.ganttZoom)) {
               ganttZoom = prefs.ganttZoom;
@@ -10779,6 +11084,7 @@
             treeGroupBy,
             treeCollapsedIds: [...treeCollapsedIds],
             treeHideDone,
+            treeColWidths,
             ganttZoom,
             ganttGroupBy,
             ganttCollapsedIds: [...ganttCollapsedIds],
@@ -18381,8 +18687,36 @@
 
 
       /* ========================================================================
-         8B. Vista Árbol de tareas (#treeView)
+         8B. Vista Árbol de tareas (#treeView) — Formato tabular TreeGrid
          ======================================================================== */
+      const TREE_COLUMNS = [
+        { key: 'title', label: 'Título', width: 360, minWidth: 160, align: 'left', sortKey: 'title' },
+        { key: 'level', label: 'Niv.', width: 36, minWidth: 30, align: 'center', title: 'Nivel OneNote (1–3)' },
+        { key: 'onenote', label: 'ON', width: 38, minWidth: 28, align: 'center', title: 'Enlace OneNote' },
+        { key: 'done', label: '✓', width: 30, minWidth: 28, align: 'center', sortKey: 'done', title: 'Completada' },
+        { key: 'progress', label: '%', width: 62, minWidth: 52, align: 'center', sortKey: 'progress', title: 'Progreso' },
+        { key: 'start', label: 'Inicio', width: 88, minWidth: 68, align: 'center', sortKey: 'start' },
+        { key: 'due', label: 'Vencimiento', width: 124, minWidth: 74, align: 'center', sortKey: 'due' },
+        { key: 'status', label: 'Estado', width: 118, minWidth: 70, align: 'left', sortKey: 'status' },
+        { key: 'priority', label: 'Prioridad', width: 72, minWidth: 56, align: 'left', sortKey: 'priority' },
+        { key: 'tags', label: 'Etiquetas', width: 148, minWidth: 70, align: 'left', sortKey: 'tags' },
+        { key: 'subtasks', label: 'Subtareas', width: 76, minWidth: 50, align: 'center', title: 'Subtareas completadas / total' },
+        { key: 'actions', label: 'Acc.', width: 54, minWidth: 44, align: 'center', title: 'Acciones' }
+      ];
+
+      let treeSuppressSortClickUntil = 0;
+
+      function getTreeColWidth(col) {
+        const custom = Number(treeColWidths && treeColWidths[col.key]);
+        if (Number.isFinite(custom) && custom >= col.minWidth) {
+          return Math.round(custom);
+        }
+        if (col.key === 'title' && typeof window !== 'undefined' && window.innerWidth <= 768) {
+          return 240;
+        }
+        return col.width;
+      }
+
       function computeTreeFilterSets(cards, idx) {
         const matchSet = new Set();
         const includeSet = new Set();
@@ -18423,7 +18757,7 @@
         }
       }
 
-      function submitInlineSubtask(parentId, rawTitle) {
+      function submitInlineSubtask(parentId, rawTitle, sectionOverride = null) {
         const title = String(rawTitle || '').trim();
         if (!title) return false;
         const idx = buildHierarchyIndex(state.cards);
@@ -18450,6 +18784,7 @@
         const parentPageId = parentCard ? extractOneNotePageId(parentCard) : '';
         const parentLevel = parentCard ? (idx.effectiveLevelById.get(parentCard.id) || 1) : 1;
 
+        const secMeta = !parentCard && sectionOverride ? sectionOverride : null;
         const newCard = {
           id: generateId('crd'),
           columnId: targetColId,
@@ -18473,14 +18808,20 @@
             onenote: {
               enabled: false,
               pageId: '',
-              sectionId: parentSecId,
-              sectionName: (parentOneNoteSync && parentOneNoteSync.sectionName) || '',
-              notebookName: (parentOneNoteSync && parentOneNoteSync.notebookName) || '',
-              sectionGroupPath: (parentOneNoteSync && parentOneNoteSync.sectionGroupPath) || '',
+              sectionId: parentCard ? parentSecId : ((secMeta && secMeta.sectionId) || ''),
+              sectionName: parentCard
+                ? ((parentOneNoteSync && parentOneNoteSync.sectionName) || '')
+                : ((secMeta && secMeta.sectionName) || ''),
+              notebookName: parentCard
+                ? ((parentOneNoteSync && parentOneNoteSync.notebookName) || '')
+                : ((secMeta && secMeta.notebookName) || ''),
+              sectionGroupPath: parentCard
+                ? ((parentOneNoteSync && parentOneNoteSync.sectionGroupPath) || '')
+                : ((secMeta && secMeta.groupPath) || ''),
               insertAfterPageId: parentPageId || '',
               insertAfterPageTitle: parentCard ? parentCard.title : '',
               indentMode: parentCard ? 'child' : 'same',
-              targetPageLevel: Math.min(MAX_ONENOTE_PAGE_LEVEL, parentLevel + 1),
+              targetPageLevel: parentCard ? Math.min(MAX_ONENOTE_PAGE_LEVEL, parentLevel + 1) : 1,
               pendingCreate: false,
               status: 'idle',
               lastSyncedAt: '',
@@ -18493,11 +18834,21 @@
 
         state.cards.push(newCard);
         if (parentId) treeCollapsedIds.delete(parentId);
-        treeInlineParentId = null;
+        if (treeInlineTarget && treeInlineTarget.key) {
+          treeCollapsedIds.delete(treeInlineTarget.key);
+        }
+        treeInlineTarget = null;
+        treeSelectedKey = newCard.id;
         enqueueSyncForCardChange(null, newCard);
         persistState();
         renderActiveView();
-        showToast(parentCard ? `Subtarea creada bajo «${parentCard.title}».` : 'Tarea creada.', 'success');
+        if (parentCard) {
+          showToast(`Subtarea creada bajo «${parentCard.title}».`, 'success');
+        } else if (secMeta && secMeta.sectionName) {
+          showToast(`Tarea creada en «${secMeta.sectionName}».`, 'success');
+        } else {
+          showToast('Tarea creada.', 'success');
+        }
         return true;
       }
 
@@ -18524,7 +18875,6 @@
         }
         rawSiblings.splice(insertIdx, 0, card);
 
-        const prevParentId = card.parentId || '';
         const refCard = refCardId ? idx.byId.get(refCardId) : null;
         const refPageId = refCard ? (extractOneNotePageId(refCard) || (refCard.onenote && refCard.onenote.desktopUri ? extractDesktopPageGuid(refCard.onenote.desktopUri) : '')) : '';
 
@@ -18537,8 +18887,8 @@
 
         return setCardParent(dragId, cleanParent, {
           treeOrder: insertIdx,
-          position: (pos === 'before' || pos === 'after') && refPageId ? pos : (cleanParent ? 'last-child' : 'last-child'),
-          insertAfterPageId: refPageId || (prevParentId !== cleanParent ? '' : ''),
+          position: (pos === 'before' || pos === 'after') && refPageId ? pos : 'last-child',
+          insertAfterPageId: refPageId || '',
           skipRender: false
         });
       }
@@ -18565,6 +18915,7 @@
         };
         input.addEventListener('blur', commit);
         input.addEventListener('click', (e) => e.stopPropagation());
+        input.addEventListener('dblclick', (e) => e.stopPropagation());
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -18583,272 +18934,1190 @@
         input.select();
       }
 
-      function createTreeRowElement(card, depth, opts = {}) {
-        const {
-          idx,
-          childrenToRender = [],
-          isFilterContext = false,
-          allowDnd = false,
-          showParentBreadcrumb = false,
-          allowInlineSubtask = true
-        } = opts;
-        const done = isCardDone(card);
-        const effLevel = idx.effectiveLevelById.get(card.id) || (depth + 1);
-        const hasVisibleChildren = childrenToRender.length > 0;
-        const isCollapsed = !opts.forceExpanded && treeCollapsedIds.has(card.id);
-        const subStats = getCardSubtaskStats(card.id, idx);
+      function extractOneNoteGuidToken(str) {
+        if (typeof str !== 'string' || !str.trim()) return '';
+        const fullGuid = str.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
+        if (fullGuid) return fullGuid[1].toLowerCase();
+        const braced = str.match(/\{([0-9a-fA-F-]{3,})\}/);
+        if (braced) return braced[1].toLowerCase();
+        return '';
+      }
 
-        const row = document.createElement('div');
-        row.className = `tree-row${done ? ' is-done' : ''}${isFilterContext ? ' is-filter-context' : ''}`;
-        row.dataset.cardId = card.id;
-        row.dataset.parentId = card.parentId || '';
-        row.dataset.depth = String(depth);
-        row.dataset.level = String(effLevel);
-        row.setAttribute('role', 'treeitem');
-        row.setAttribute('aria-level', String(effLevel));
-        if (hasVisibleChildren) {
-          row.setAttribute('aria-expanded', String(!isCollapsed));
-        }
-        row.tabIndex = 0;
+      function buildOneNoteTreeLookup(oneNoteTree) {
+        const secById = new Map();
+        const secByGuid = new Map();
+        const secByNbAndName = new Map();
+        const secByName = new Map();
+        const secKeyMap = new Map();
+        let secSeq = 0;
 
-        if (depth > 0) {
-          const guides = document.createElement('div');
-          guides.className = 'tree-indent-guides';
-          for (let g = 0; g < depth; g++) {
-            const sp = document.createElement('span');
-            sp.className = 'tree-indent-guide';
-            guides.appendChild(sp);
+        const registerSec = (sec, nbName) => {
+          if (!sec) return;
+          const resolvedNb = sec.notebookName || nbName || '';
+          const canonicalKey = sec.id
+            ? `id:${sec.id}`
+            : `path:${resolvedNb}::${sec.groupPath || ''}::${sec.name || ''}::${secSeq++}`;
+          secKeyMap.set(sec, canonicalKey);
+          if (sec.id) {
+            secById.set(sec.id, sec);
+            secById.set(sec.id.toLowerCase(), sec);
+            const g = extractOneNoteGuidToken(sec.id);
+            if (g && !secByGuid.has(g)) secByGuid.set(g, sec);
           }
-          row.appendChild(guides);
-        }
-
-        if (hasVisibleChildren) {
-          const expBtn = document.createElement('button');
-          expBtn.type = 'button';
-          expBtn.className = 'tree-expand-btn';
-          expBtn.title = isCollapsed ? 'Expandir subtareas' : 'Contraer subtareas';
-          expBtn.setAttribute('aria-label', isCollapsed ? 'Expandir' : 'Contraer');
-          expBtn.appendChild(createSvgIcon(
-            isCollapsed ? '<polyline points="9 18 15 12 9 6"></polyline>' : '<polyline points="6 9 12 15 18 9"></polyline>',
-            13
-          ));
-          expBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (treeCollapsedIds.has(card.id)) {
-              treeCollapsedIds.delete(card.id);
-            } else {
-              treeCollapsedIds.add(card.id);
+          const sName = (sec.name || '').trim().toLowerCase();
+          if (sName) {
+            if (!secByName.has(sName)) secByName.set(sName, []);
+            secByName.get(sName).push(sec);
+            if (resolvedNb) {
+              const nbSecKey = `${resolvedNb.trim().toLowerCase()}::${sName}`;
+              if (!secByNbAndName.has(nbSecKey)) secByNbAndName.set(nbSecKey, sec);
             }
-            saveViewPrefs();
-            renderTreeView();
+          }
+        };
+
+        const walkGroup = (grp, nbName) => {
+          (grp.sections || []).forEach(s => registerSec(s, nbName));
+          (grp.sectionGroups || []).forEach(sg => walkGroup(sg, nbName));
+        };
+
+        if (oneNoteTree && Array.isArray(oneNoteTree.notebooks)) {
+          oneNoteTree.notebooks.forEach(nb => {
+            if (!nb) return;
+            const nbName = nb.name || '';
+            (nb.sections || []).forEach(s => registerSec(s, nbName));
+            (nb.sectionGroups || []).forEach(sg => walkGroup(sg, nbName));
           });
-          row.appendChild(expBtn);
-        } else {
-          const placeholder = document.createElement('span');
-          placeholder.className = 'tree-expand-placeholder';
-          row.appendChild(placeholder);
+        }
+        return { secById, secByGuid, secByNbAndName, secByName, secKeyMap };
+      }
+
+      function resolveCardOneNotePlacement(card, idx, lookup) {
+        if (!card) return null;
+        const syncOn = card.sync && card.sync.onenote ? card.sync.onenote : null;
+        const effSecId = getCardEffectiveOneNoteSectionId(card, idx.onIdx);
+        const pInfo = idx.onIdx ? findOneNotePageHierarchyInfo(card, idx.onIdx) : null;
+        const uriHints = card.onenote && card.onenote.desktopUri
+          ? parseOneNoteDesktopUriHints(card.onenote.desktopUri)
+          : null;
+
+        let matchedSec = null;
+        const matchSecId = (candidateId) => {
+          if (!candidateId || !lookup) return null;
+          const exact = lookup.secById.get(candidateId) || lookup.secById.get(candidateId.toLowerCase());
+          if (exact) return exact;
+          const g = extractOneNoteGuidToken(candidateId);
+          return g ? (lookup.secByGuid.get(g) || null) : null;
+        };
+
+        if (effSecId) matchedSec = matchSecId(effSecId);
+        if (!matchedSec && pInfo && pInfo.sectionId) matchedSec = matchSecId(pInfo.sectionId);
+        if (!matchedSec && uriHints && uriHints.sectionGuid) {
+          matchedSec = matchSecId(uriHints.sectionGuid);
+        }
+        if (!matchedSec && pInfo && pInfo.sectionName && lookup) {
+          const nb = (pInfo.notebookName || '').trim().toLowerCase();
+          const sn = pInfo.sectionName.trim().toLowerCase();
+          if (nb) matchedSec = lookup.secByNbAndName.get(`${nb}::${sn}`) || null;
+          if (!matchedSec) {
+            const hits = lookup.secByName.get(sn) || [];
+            if (hits.length === 1) matchedSec = hits[0];
+          }
+        }
+        if (!matchedSec && syncOn && syncOn.sectionName && lookup) {
+          const nb = (syncOn.notebookName || '').trim().toLowerCase();
+          const sn = syncOn.sectionName.trim().toLowerCase();
+          if (nb) matchedSec = lookup.secByNbAndName.get(`${nb}::${sn}`) || null;
+          if (!matchedSec) {
+            const hits = lookup.secByName.get(sn) || [];
+            if (hits.length === 1) matchedSec = hits[0];
+          }
+        }
+        if (!matchedSec && uriHints && uriHints.sectionName && lookup) {
+          const nb = (uriHints.notebookName || '').trim().toLowerCase();
+          const sn = uriHints.sectionName.trim().toLowerCase();
+          if (nb) matchedSec = lookup.secByNbAndName.get(`${nb}::${sn}`) || null;
+          if (!matchedSec) {
+            const hits = lookup.secByName.get(sn) || [];
+            if (hits.length === 1) matchedSec = hits[0];
+          }
         }
 
-        row.appendChild(createDoneButton(card, { compact: true, zeroMargin: true }));
+        if (matchedSec) {
+          return {
+            matchedSec,
+            canonicalSecKey: lookup.secKeyMap.get(matchedSec),
+            notebookName: matchedSec.notebookName || 'Bloc de notas',
+            groupPath: matchedSec.groupPath || '',
+            sectionId: matchedSec.id || '',
+            sectionName: matchedSec.name || matchedSec.id || 'Sin sección'
+          };
+        }
 
-        const lvlBadge = document.createElement('span');
-        lvlBadge.className = `tree-level-badge lvl-${effLevel}`;
-        lvlBadge.textContent = `N${effLevel}`;
-        lvlBadge.title = `Nivel ${effLevel} de ${MAX_ONENOTE_PAGE_LEVEL} (OneNote)`;
-        row.appendChild(lvlBadge);
+        const sectionId = effSecId || (uriHints && uriHints.sectionGuid) || '';
+        const sectionName = (syncOn && syncOn.sectionName)
+          || (card.onenote && typeof card.onenote.sectionName === 'string' ? card.onenote.sectionName.trim() : '')
+          || (pInfo && pInfo.sectionName)
+          || (uriHints && uriHints.sectionName)
+          || '';
+        const notebookName = (syncOn && syncOn.notebookName)
+          || (card.onenote && typeof card.onenote.notebookName === 'string' ? card.onenote.notebookName.trim() : '')
+          || (pInfo && pInfo.notebookName)
+          || (uriHints && uriHints.notebookName)
+          || '';
+        const groupPath = (syncOn && syncOn.sectionGroupPath) || '';
 
-        const prioDot = document.createElement('span');
-        prioDot.className = `tree-prio-dot prio-${card.priority || 'medium'}`;
-        prioDot.title = `Prioridad: ${getPriorityLabel(card.priority)}`;
-        row.appendChild(prioDot);
+        if (!sectionId && !sectionName && !notebookName) return null;
+        return {
+          matchedSec: null,
+          canonicalSecKey: null,
+          notebookName: notebookName || 'Sin libreta',
+          groupPath,
+          sectionId,
+          sectionName: sectionName || sectionId || 'Sin sección'
+        };
+      }
 
-        const mainWrap = document.createElement('div');
-        mainWrap.className = 'tree-row-main';
+      function resolveAncestorOneNotePlacement(card, idx, lookup) {
+        let cur = card;
+        const seen = new Set();
+        while (cur && !seen.has(cur.id)) {
+          seen.add(cur.id);
+          const p = resolveCardOneNotePlacement(cur, idx, lookup);
+          if (p) return p;
+          cur = cur.parentId ? idx.byId.get(cur.parentId) : null;
+        }
+        return null;
+      }
 
-        if (showParentBreadcrumb && card.parentId && idx.byId.get(card.parentId)) {
+      function buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive) {
+        const makeCardNode = (card, scopedIdSet = null, allowDnd = false, showParentBreadcrumb = false, keyPrefix = '') => {
+          const allCh = idx.childrenByParent.get(card.id) || [];
+          const visibleChildren = allCh.filter(ch => includeSet.has(ch.id) && (!scopedIdSet || scopedIdSet.has(ch.id)));
+          const effLevel = idx.effectiveLevelById.get(card.id) || 1;
+          return {
+            key: keyPrefix ? `${keyPrefix}::${card.id}` : card.id,
+            collapseKey: card.id,
+            kind: 'card',
+            label: card.title,
+            card,
+            effLevel,
+            isFilterContext: filtersActive && !matchSet.has(card.id),
+            allowDnd,
+            showParentBreadcrumb,
+            isUnlinked: false,
+            children: visibleChildren.map(ch => makeCardNode(ch, scopedIdSet, allowDnd, false, keyPrefix))
+          };
+        };
+
+        if (treeGroupBy === 'tasks') {
+          const seen = new Set();
+          const rootNodes = [];
+          const pushTreeCard = (c, showParentBreadcrumb) => {
+            if (seen.has(c.id)) return;
+            const node = makeCardNode(c, null, true, showParentBreadcrumb, '');
+            const markSeen = (n) => {
+              if (n.card) seen.add(n.card.id);
+              n.children.forEach(markSeen);
+            };
+            markSeen(node);
+            rootNodes.push(node);
+          };
+          const roots = idx.rootIds.map(id => idx.byId.get(id)).filter(c => c && includeSet.has(c.id));
+          roots.forEach(r => pushTreeCard(r, false));
+          cards.forEach(c => {
+            if (includeSet.has(c.id) && !seen.has(c.id)) {
+              pushTreeCard(c, Boolean(c.parentId));
+            }
+          });
+          return rootNodes;
+        }
+
+        if (treeGroupBy === 'hierarchy') {
+          const oneNoteTree = getEffectiveOneNoteTree();
+          const lookup = buildOneNoteTreeLookup(oneNoteTree);
+
+          // Ordenar raíces visibles según idx.rootIds + remanentes por treeHideDone
+          const visibleRoots = [];
+          const seenRootIds = new Set();
+          idx.rootIds.forEach(id => {
+            const c = idx.byId.get(id);
+            if (c && includeSet.has(c.id)) {
+              seenRootIds.add(c.id);
+              visibleRoots.push({ card: c, showParentBreadcrumb: false });
+            }
+          });
+          cards.forEach(c => {
+            if (!includeSet.has(c.id) || seenRootIds.has(c.id)) return;
+            if (!c.parentId || !includeSet.has(c.parentId)) {
+              seenRootIds.add(c.id);
+              visibleRoots.push({ card: c, showParentBreadcrumb: Boolean(c.parentId) });
+            }
+          });
+
+          const canonicalBuckets = new Map();
+          const fallbackBuckets = new Map();
+          const unlinkedRoots = [];
+
+          visibleRoots.forEach(item => {
+            const placement = resolveAncestorOneNotePlacement(item.card, idx, lookup);
+            if (!placement) {
+              unlinkedRoots.push(item);
+            } else if (placement.canonicalSecKey) {
+              if (!canonicalBuckets.has(placement.canonicalSecKey)) {
+                canonicalBuckets.set(placement.canonicalSecKey, []);
+              }
+              canonicalBuckets.get(placement.canonicalSecKey).push(item);
+            } else {
+              const secToken = placement.sectionId
+                ? `id:${placement.sectionId.toLowerCase()}`
+                : `name:${placement.sectionName.toLowerCase()}`;
+              const fbKey = `${placement.notebookName.toLowerCase()}::${placement.groupPath.toLowerCase()}::${secToken}`;
+              if (!fallbackBuckets.has(fbKey)) {
+                fallbackBuckets.set(fbKey, {
+                  notebookName: placement.notebookName,
+                  groupPath: placement.groupPath,
+                  sectionId: placement.sectionId,
+                  sectionName: placement.sectionName,
+                  items: []
+                });
+              }
+              fallbackBuckets.get(fbKey).items.push(item);
+            }
+          });
+
+          const makeSectionNode = (secKey, secMeta, items) => ({
+            key: `sec::${secKey}`,
+            collapseKey: `sec::${secKey}`,
+            kind: 'section',
+            label: secMeta.sectionName || secMeta.sectionId || 'Sección',
+            sectionMeta: secMeta,
+            allowDnd: true,
+            isUnlinked: false,
+            children: items.map(it => makeCardNode(it.card, null, true, it.showParentBreadcrumb, ''))
+          });
+
+          const walkTreeGroup = (nbKey, grp) => {
+            const grpPath = grp.path || grp.name;
+            const grpKey = `sg::${nbKey}::${grpPath}`;
+            const childNodes = [];
+            (grp.sections || []).forEach((sec, sIdx) => {
+              const cKey = lookup.secKeyMap.get(sec);
+              const items = cKey ? (canonicalBuckets.get(cKey) || []) : [];
+              if (items.length > 0) {
+                const secKey = sec.id || `${nbKey}::${grpPath}::${sec.name || sIdx}`;
+                childNodes.push(makeSectionNode(secKey, {
+                  sectionId: sec.id || '',
+                  sectionName: sec.name || sec.id || '',
+                  notebookName: sec.notebookName || '',
+                  groupPath: sec.groupPath || grpPath
+                }, items));
+              }
+            });
+            (grp.sectionGroups || []).forEach(sub => {
+              const subNode = walkTreeGroup(nbKey, sub);
+              if (subNode) childNodes.push(subNode);
+            });
+            if (childNodes.length === 0) return null;
+            return {
+              key: grpKey,
+              collapseKey: grpKey,
+              kind: 'sectionGroup',
+              label: grp.name,
+              allowDnd: false,
+              isUnlinked: false,
+              children: childNodes
+            };
+          };
+
+          const notebookNodes = [];
+          const usedNbKeys = new Set();
+          if (oneNoteTree && Array.isArray(oneNoteTree.notebooks)) {
+            oneNoteTree.notebooks.forEach((nb, nbIdx) => {
+              if (!nb) return;
+              let nbKey = nb.id || nb.name || String(nbIdx);
+              if (usedNbKeys.has(nbKey)) nbKey = `${nbKey}_${nbIdx}`;
+              usedNbKeys.add(nbKey);
+              const childNodes = [];
+              (nb.sections || []).forEach((sec, sIdx) => {
+                const cKey = lookup.secKeyMap.get(sec);
+                const items = cKey ? (canonicalBuckets.get(cKey) || []) : [];
+                if (items.length > 0) {
+                  const secKey = sec.id || `${nbKey}::${sec.name || sIdx}`;
+                  childNodes.push(makeSectionNode(secKey, {
+                    sectionId: sec.id || '',
+                    sectionName: sec.name || sec.id || '',
+                    notebookName: sec.notebookName || nb.name || '',
+                    groupPath: sec.groupPath || ''
+                  }, items));
+                }
+              });
+              (nb.sectionGroups || []).forEach(grp => {
+                const grpNode = walkTreeGroup(nbKey, grp);
+                if (grpNode) childNodes.push(grpNode);
+              });
+              if (childNodes.length > 0) {
+                const nodeKey = `nb::${nbKey}`;
+                notebookNodes.push({
+                  key: nodeKey,
+                  collapseKey: nodeKey,
+                  kind: 'notebook',
+                  label: nb.name,
+                  allowDnd: false,
+                  isUnlinked: false,
+                  children: childNodes
+                });
+              }
+            });
+          }
+
+          // Integrar buckets de tarjetas con metadatos/URI OneNote fuera del árbol exportado
+          let fbCounter = 0;
+          fallbackBuckets.forEach(fb => {
+            const nbLower = fb.notebookName.toLowerCase();
+            let nbNode = notebookNodes.find(n => !n.isUnlinked && n.label.toLowerCase() === nbLower);
+            if (!nbNode) {
+              const nbKey = `fb_${nbLower}_${fbCounter++}`;
+              nbNode = {
+                key: `nb::${nbKey}`,
+                collapseKey: `nb::${nbKey}`,
+                kind: 'notebook',
+                label: fb.notebookName,
+                allowDnd: false,
+                isUnlinked: false,
+                children: []
+              };
+              notebookNodes.push(nbNode);
+            }
+            let parentNode = nbNode;
+            const parts = fb.groupPath ? fb.groupPath.split(/\s*[\/›>]\s*/).filter(Boolean) : [];
+            let accPath = '';
+            parts.forEach(part => {
+              accPath = accPath ? `${accPath} / ${part}` : part;
+              const partLower = part.toLowerCase();
+              let sgNode = parentNode.children.find(ch => ch.kind === 'sectionGroup' && ch.label.toLowerCase() === partLower);
+              if (!sgNode) {
+                const sgKey = `sg::${parentNode.key}::${accPath}`;
+                sgNode = {
+                  key: sgKey,
+                  collapseKey: sgKey,
+                  kind: 'sectionGroup',
+                  label: part,
+                  allowDnd: false,
+                  isUnlinked: false,
+                  children: []
+                };
+                parentNode.children.push(sgNode);
+              }
+              parentNode = sgNode;
+            });
+            const secKey = fb.sectionId
+              ? `fb::${fb.sectionId}`
+              : `fb::${nbLower}::${fb.groupPath.toLowerCase()}::${fb.sectionName.toLowerCase()}::${fbCounter++}`;
+            parentNode.children.push(makeSectionNode(secKey, {
+              sectionId: fb.sectionId,
+              sectionName: fb.sectionName,
+              notebookName: fb.notebookName,
+              groupPath: fb.groupPath
+            }, fb.items));
+          });
+
+          if (notebookNodes.length === 0) {
+            return unlinkedRoots.map(it => makeCardNode(it.card, null, true, it.showParentBreadcrumb, ''));
+          }
+          if (unlinkedRoots.length > 0) {
+            notebookNodes.push({
+              key: 'nb::__none__',
+              collapseKey: 'nb::__none__',
+              kind: 'notebook',
+              label: 'Sin libreta / Sin sección',
+              allowDnd: false,
+              isUnlinked: true,
+              children: unlinkedRoots.map(it => makeCardNode(it.card, null, true, it.showParentBreadcrumb, ''))
+            });
+          }
+          return notebookNodes;
+        }
+
+        // Agrupado por Columnas o Etiquetas
+        const groups = [];
+        if (treeGroupBy === 'column') {
+          const byCol = new Map();
+          cards.filter(c => includeSet.has(c.id)).forEach(c => {
+            if (!byCol.has(c.columnId)) byCol.set(c.columnId, []);
+            byCol.get(c.columnId).push(c);
+          });
+          getSortedColumns().forEach(col => {
+            const items = byCol.get(col.id) || [];
+            if (items.length > 0) {
+              groups.push({ key: `col::${col.id}`, label: col.title, cards: items, groupKind: 'column', isUnlinked: false });
+            }
+          });
+        } else if (treeGroupBy === 'tag') {
+          const byTag = new Map();
+          const untagged = [];
+          cards.filter(c => includeSet.has(c.id)).forEach(c => {
+            const tgs = Array.isArray(c.tags) ? c.tags : [];
+            if (tgs.length === 0) {
+              untagged.push(c);
+            } else {
+              tgs.forEach(t => {
+                const norm = t.toLowerCase();
+                if (!byTag.has(norm)) byTag.set(norm, { label: t, cards: [] });
+                byTag.get(norm).cards.push(c);
+              });
+            }
+          });
+          [...byTag.entries()]
+            .sort((a, b) => a[1].label.localeCompare(b[1].label, 'es', { sensitivity: 'base' }))
+            .forEach(([norm, obj]) => {
+              groups.push({ key: `tag::${norm}`, label: obj.label, cards: obj.cards, groupKind: 'tag', isUnlinked: false });
+            });
+          if (untagged.length > 0) {
+            groups.push({ key: 'tag::__none__', label: 'Sin categoría', cards: untagged, groupKind: 'tag', isUnlinked: true });
+          }
+        }
+
+        return groups.map(grp => {
+          const scopeSet = new Set(grp.cards.map(c => c.id));
+          const localSeen = new Set();
+          const childNodes = [];
+          const grpRoots = grp.cards.filter(c => !c.parentId || !scopeSet.has(c.parentId));
+          grpRoots.sort((a, b) => (a.treeOrder ?? a.order ?? 0) - (b.treeOrder ?? b.order ?? 0));
+          const pushScoped = (card) => {
+            if (localSeen.has(card.id)) return;
+            const node = makeCardNode(card, scopeSet, false, Boolean(card.parentId && !scopeSet.has(card.parentId)), grp.key);
+            const mark = (n) => {
+              if (n.card) localSeen.add(n.card.id);
+              n.children.forEach(mark);
+            };
+            mark(node);
+            childNodes.push(node);
+          };
+          grpRoots.forEach(pushScoped);
+          grp.cards.forEach(pushScoped);
+          return {
+            key: grp.key,
+            collapseKey: grp.key,
+            kind: 'group',
+            groupKind: grp.groupKind,
+            label: grp.label,
+            allowDnd: false,
+            isUnlinked: grp.isUnlinked,
+            children: childNodes
+          };
+        });
+      }
+
+      function computeTreeNodeStats(nodes, idx) {
+        const collectDescendantCards = (node, outMap) => {
+          if (node.kind === 'card' && node.card) {
+            outMap.set(node.card.id, node.card);
+          }
+          node.children.forEach(ch => collectDescendantCards(ch, outMap));
+        };
+
+        const collectAllHierarchyDescendants = (rootCardId, out = [], seen = new Set()) => {
+          const ch = idx.childrenByParent.get(rootCardId) || [];
+          ch.forEach(c => {
+            if (!c || seen.has(c.id)) return;
+            seen.add(c.id);
+            out.push(c);
+            collectAllHierarchyDescendants(c.id, out, seen);
+          });
+          return out;
+        };
+
+        const getExplicitStartISO = (c) => {
+          return c && c.startDate && isValidISODate(c.startDate) ? c.startDate : '';
+        };
+
+        const getExplicitEndISO = (c) => {
+          if (!c) return '';
+          if (c.dueDate && isValidISODate(c.dueDate)) return c.dueDate;
+          if (c.dueWeek) {
+            const wInfo = parseISOWeekCode(c.dueWeek);
+            if (wInfo && wInfo.sundayISO) return wInfo.sundayISO;
+          }
+          return '';
+        };
+
+        const visit = (node) => {
+          node.children.forEach(visit);
+          if (node.kind === 'card' && node.card) {
+            const subStats = getCardSubtaskStats(node.card.id, idx);
+            const pct = getCardEffectiveProgress(node.card, idx);
+            const ownStart = getExplicitStartISO(node.card);
+            const ownEnd = getExplicitEndISO(node.card);
+            const descendants = collectAllHierarchyDescendants(node.card.id);
+            let derivedStart = '';
+            let derivedEnd = '';
+            descendants.forEach(d => {
+              const ds = getExplicitStartISO(d);
+              const de = getExplicitEndISO(d);
+              if (ds && (!derivedStart || ds < derivedStart)) derivedStart = ds;
+              if (de && (!derivedEnd || de > derivedEnd)) derivedEnd = de;
+            });
+            const startDate = ownStart || derivedStart;
+            const endDate = ownEnd || derivedEnd;
+            node.stats = {
+              total: subStats.total,
+              done: subStats.done,
+              hasChildrenCount: subStats.hasChildren,
+              pct,
+              startDate,
+              endDate,
+              isDerivedStart: !ownStart && Boolean(derivedStart),
+              isDerivedEnd: !ownEnd && Boolean(derivedEnd),
+              isDerivedSpan: Boolean((!ownStart && derivedStart) || (!ownEnd && derivedEnd)),
+              isWeekOnly: Boolean(!node.card.dueDate && node.card.dueWeek && !derivedEnd),
+              weekCode: node.card.dueWeek || '',
+              allDone: isCardDone(node.card)
+            };
+            return;
+          }
+          const cardMap = new Map();
+          node.children.forEach(ch => collectDescendantCards(ch, cardMap));
+          const uniq = [...cardMap.values()];
+          const total = uniq.length;
+          let done = 0;
+          let sumPct = 0;
+          let hasManualPct = false;
+          let minStart = '';
+          let maxEnd = '';
+          uniq.forEach(c => {
+            const cDone = isCardDone(c);
+            if (cDone) done++;
+            if (!cDone && typeof c.progress === 'number') hasManualPct = true;
+            sumPct += cDone ? 100 : (typeof c.progress === 'number' ? c.progress : 0);
+            const cs = getExplicitStartISO(c);
+            const ce = getExplicitEndISO(c);
+            if (cs && (!minStart || cs < minStart)) minStart = cs;
+            if (ce && (!maxEnd || ce > maxEnd)) maxEnd = ce;
+          });
+          const pct = total > 0
+            ? Math.round(hasManualPct ? (sumPct / total) : ((done / total) * 100))
+            : 0;
+          node.stats = {
+            total,
+            done,
+            hasChildrenCount: total > 0,
+            pct,
+            startDate: minStart,
+            endDate: maxEnd,
+            isDerivedStart: Boolean(minStart),
+            isDerivedEnd: Boolean(maxEnd),
+            isDerivedSpan: Boolean(minStart || maxEnd),
+            isWeekOnly: false,
+            weekCode: '',
+            allDone: total > 0 && done === total
+          };
+        };
+
+        nodes.forEach(visit);
+      }
+
+      function sortTreeNodes(nodes, colOrderMap) {
+        if (!treeSortCol || !Array.isArray(nodes)) return;
+        const prioRank = { high: 3, medium: 2, low: 1 };
+        const dir = treeSortDir === 'desc' ? -1 : 1;
+
+        const compareNodes = (a, b) => {
+          if (Boolean(a.isUnlinked) !== Boolean(b.isUnlinked)) {
+            return a.isUnlinked ? 1 : -1;
+          }
+          if (treeSortCol === 'title') {
+            return dir * String(a.label || '').localeCompare(String(b.label || ''), 'es', { sensitivity: 'base', numeric: true });
+          }
+          if (treeSortCol === 'done') {
+            const da = a.stats && a.stats.allDone ? 1 : 0;
+            const db = b.stats && b.stats.allDone ? 1 : 0;
+            return dir * (da - db);
+          }
+          if (treeSortCol === 'progress') {
+            return dir * ((a.stats ? a.stats.pct : 0) - (b.stats ? b.stats.pct : 0));
+          }
+          if (treeSortCol === 'start') {
+            const sa = (a.stats && a.stats.startDate) || '';
+            const sb = (b.stats && b.stats.startDate) || '';
+            if (!sa && !sb) return 0;
+            if (!sa) return 1;
+            if (!sb) return -1;
+            return dir * sa.localeCompare(sb);
+          }
+          if (treeSortCol === 'due') {
+            const ea = (a.stats && a.stats.endDate) || '';
+            const eb = (b.stats && b.stats.endDate) || '';
+            if (!ea && !eb) return 0;
+            if (!ea) return 1;
+            if (!eb) return -1;
+            return dir * ea.localeCompare(eb);
+          }
+          if (treeSortCol === 'status') {
+            const ca = a.card ? (colOrderMap.get(a.card.columnId) ?? 9999) : -1;
+            const cb = b.card ? (colOrderMap.get(b.card.columnId) ?? 9999) : -1;
+            return dir * (ca - cb);
+          }
+          if (treeSortCol === 'priority') {
+            const pa = a.card ? (prioRank[a.card.priority] || 2) : 0;
+            const pb = b.card ? (prioRank[b.card.priority] || 2) : 0;
+            return dir * (pa - pb);
+          }
+          if (treeSortCol === 'tags') {
+            const ta = a.card && Array.isArray(a.card.tags) && a.card.tags.length > 0 ? a.card.tags[0] : '';
+            const tb = b.card && Array.isArray(b.card.tags) && b.card.tags.length > 0 ? b.card.tags[0] : '';
+            if (!ta && !tb) return 0;
+            if (!ta) return 1;
+            if (!tb) return -1;
+            return dir * ta.localeCompare(tb, 'es', { sensitivity: 'base' });
+          }
+          return 0;
+        };
+
+        nodes.sort(compareNodes);
+        nodes.forEach(n => {
+          if (n.children && n.children.length > 0) {
+            sortTreeNodes(n.children, colOrderMap);
+          }
+        });
+      }
+
+      function createTreeNodeIcon(node, isExpanded) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '14');
+        svg.setAttribute('height', '14');
+        svg.setAttribute('viewBox', '0 0 16 16');
+        svg.setAttribute('aria-hidden', 'true');
+
+        if (node.kind === 'notebook') {
+          const fillMain = node.isUnlinked ? '#94a3b8' : '#7719aa';
+          const fillSpine = node.isUnlinked ? '#64748b' : '#581180';
+          svg.innerHTML = `<rect x="2" y="1.5" width="11.5" height="13" rx="1.6" fill="${fillMain}" stroke="${fillSpine}" stroke-width="0.9"></rect><rect x="2" y="1.5" width="3" height="13" rx="1" fill="${fillSpine}"></rect><rect x="6.5" y="4" width="5" height="2" rx="0.5" fill="#ffffff" opacity="0.9"></rect><rect x="6.5" y="7.5" width="5" height="1.2" rx="0.4" fill="#ffffff" opacity="0.55"></rect>`;
+          return svg;
+        }
+        if (node.kind === 'sectionGroup') {
+          svg.innerHTML = '<path d="M1.5 4.2A1.2 1.2 0 0 1 2.7 3h3.2l1.2 1.2h5.2a1.2 1.2 0 0 1 1.2 1.2v6.6a1.2 1.2 0 0 1-1.2 1.2H2.7a1.2 1.2 0 0 1-1.2-1.2z" fill="#fde68a" stroke="#b45309" stroke-width="0.9"></path><path d="M3 6.2h10.5v6.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" fill="#fbbf24" stroke="#92400e" stroke-width="0.9"></path>';
+          return svg;
+        }
+        if (node.kind === 'group') {
+          if (node.groupKind === 'tag') {
+            const fill = node.isUnlinked ? '#cbd5e1' : '#93c5fd';
+            const stroke = node.isUnlinked ? '#64748b' : '#1d4ed8';
+            svg.innerHTML = `<path d="M2 2.5h5.8l5.7 5.7a1.2 1.2 0 0 1 0 1.7l-3.6 3.6a1.2 1.2 0 0 1-1.7 0L2.5 7.8V3a.5.5 0 0 1 .5-.5z" fill="${fill}" stroke="${stroke}" stroke-width="1"></path><circle cx="5.2" cy="5.5" r="1" fill="${stroke}"></circle>`;
+          } else {
+            svg.innerHTML = '<path d="M1.5 4a1.2 1.2 0 0 1 1.2-1.2h3.4l1.3 1.4h5.9a1.2 1.2 0 0 1 1.2 1.2v6.8a1.2 1.2 0 0 1-1.2 1.2H2.7a1.2 1.2 0 0 1-1.2-1.2z" fill="#c7d2fe" stroke="#4338ca" stroke-width="1"></path>';
+          }
+          return svg;
+        }
+        // 'section' y 'card' con subtareas: carpeta amarilla estilo escritorio / ToDoList
+        if (isExpanded) {
+          svg.innerHTML = '<path d="M1.5 4.2A1.2 1.2 0 0 1 2.7 3h3.2l1.2 1.2h6.2a1.2 1.2 0 0 1 1.2 1.2v1.6H2.7L1.5 12z" fill="#f59e0b" stroke="#92400e" stroke-width="0.9"></path><path d="M2.6 6.4h12l-1.4 6.2a1 1 0 0 1-1 .8H1.8a.6.6 0 0 1-.6-.7z" fill="#fde047" stroke="#a16207" stroke-width="0.9"></path>';
+        } else {
+          svg.innerHTML = '<path d="M1.5 4.2A1.2 1.2 0 0 1 2.7 3h3.2l1.2 1.2h6.2a1.2 1.2 0 0 1 1.2 1.2v6.8a1.2 1.2 0 0 1-1.2 1.2H2.7a1.2 1.2 0 0 1-1.2-1.2z" fill="#fde047" stroke="#a16207" stroke-width="0.9"></path><path d="M1.5 5.8h13" stroke="#ca8a04" stroke-width="0.8"></path>';
+        }
+        return svg;
+      }
+
+      function getTreeStatusDotColor(card) {
+        if (!card) return '#64748b';
+        if (isCardDone(card)) return '#16a34a';
+        const title = getColumnTitleById(card.columnId).toLowerCase();
+        if (card.columnId === 'col_doing' || /curso|progreso|doing|activ/.test(title)) return '#2563eb';
+        if (card.columnId === 'col_waiting' || /bloque|esper|hold|pausa/.test(title)) return '#d97706';
+        return '#64748b';
+      }
+
+      function selectTreeRowElement(tr, nodeKey) {
+        treeSelectedKey = nodeKey;
+        if (!dom.treeList) return;
+        dom.treeList.querySelectorAll('tr.tree-row.is-selected').forEach(el => el.classList.remove('is-selected'));
+        if (tr) tr.classList.add('is-selected');
+      }
+
+      function toggleTreeNodeCollapse(collapseKey) {
+        if (!collapseKey) return;
+        if (treeCollapsedIds.has(collapseKey)) {
+          treeCollapsedIds.delete(collapseKey);
+        } else {
+          treeCollapsedIds.add(collapseKey);
+        }
+        saveViewPrefs();
+        renderTreeView();
+      }
+
+      function canDropCardIntoSection(dragCard, sectionMeta, idx) {
+        if (!dragCard || !sectionMeta) return { valid: false, reason: 'Destino no válido.' };
+        if (!hasCardOneNoteIdentity(dragCard)) {
+          return { valid: true, assignSection: true };
+        }
+        const curSecId = getCardEffectiveOneNoteSectionId(dragCard, idx.onIdx);
+        const targetSecId = sectionMeta.sectionId || '';
+        if (curSecId && targetSecId) {
+          if (curSecId.toLowerCase() === targetSecId.toLowerCase()) {
+            return { valid: true, assignSection: false };
+          }
+          const g1 = extractOneNoteGuidToken(curSecId);
+          const g2 = extractOneNoteGuidToken(targetSecId);
+          if (g1 && g2 && g1 === g2) return { valid: true, assignSection: false };
+          return { valid: false, reason: 'En OneNote no se pueden mover páginas ya vinculadas entre secciones distintas.' };
+        }
+        const curName = (dragCard.sync && dragCard.sync.onenote && dragCard.sync.onenote.sectionName) || '';
+        if (curName && sectionMeta.sectionName && curName.trim().toLowerCase() === sectionMeta.sectionName.trim().toLowerCase()) {
+          return { valid: true, assignSection: false };
+        }
+        if (!curSecId && !curName) {
+          return { valid: true, assignSection: true };
+        }
+        return { valid: false, reason: 'En OneNote no se pueden mover páginas ya vinculadas entre secciones distintas.' };
+      }
+
+      function createTreeRowElement(node, depth, ctx) {
+        const { idx, ancestorMask = [], isTop = false, isBottom = false, isExpanded = false } = ctx;
+        const isCard = node.kind === 'card';
+        const card = isCard ? node.card : null;
+        const hasChildren = node.children.length > 0;
+        const done = isCard ? isCardDone(card) : Boolean(node.stats && node.stats.allDone);
+        const isSelected = treeSelectedKey === node.key;
+
+        const tr = document.createElement('tr');
+        tr.className = [
+          'tree-row',
+          `kind-${node.kind}`,
+          isCard ? 'is-card' : 'is-container',
+          isCard && hasChildren ? 'is-parent-card' : '',
+          done ? 'is-done' : '',
+          node.isFilterContext ? 'is-filter-context' : '',
+          isSelected ? 'is-selected' : ''
+        ].filter(Boolean).join(' ');
+        tr.dataset.nodeKey = node.key;
+        tr.dataset.collapseKey = node.collapseKey || node.key;
+        tr.dataset.nodeKind = node.kind;
+        tr.dataset.parentKey = node.parentKey || '';
+        tr.dataset.depth = String(depth);
+        if (isCard) {
+          tr.dataset.cardId = card.id;
+          tr.dataset.parentId = card.parentId || '';
+          tr.dataset.level = String(node.effLevel || 1);
+        }
+        tr.setAttribute('role', 'row');
+        tr.setAttribute('aria-level', String(depth + 1));
+        if (hasChildren) {
+          tr.setAttribute('aria-expanded', String(isExpanded));
+        }
+        tr.tabIndex = 0;
+
+        // 1. Celda Título con conectores punteados, botón [+]/[-], icono y texto
+        const tdTitle = document.createElement('td');
+        tdTitle.className = 'tree-cell-title';
+        const inner = document.createElement('div');
+        inner.className = 'tree-title-cell-inner';
+
+        for (let g = 0; g < depth; g++) {
+          const guide = document.createElement('span');
+          guide.className = `tree-guide${ancestorMask[g] ? ' is-vert' : ''}`;
+          inner.appendChild(guide);
+        }
+
+        const nodeGuide = document.createElement('span');
+        nodeGuide.className = `tree-guide is-node${isTop ? ' is-top' : ''}${isBottom ? ' is-bottom' : ''}`;
+        const hLine = document.createElement('span');
+        hLine.className = 'tree-guide-h';
+        nodeGuide.appendChild(hLine);
+
+        if (hasChildren) {
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = 'tree-toggle-btn';
+          toggleBtn.title = isExpanded ? 'Contraer rama' : 'Expandir rama';
+          toggleBtn.setAttribute('aria-label', isExpanded ? 'Contraer' : 'Expandir');
+          const box = document.createElement('span');
+          box.className = 'tree-toggle-box';
+          box.appendChild(createSvgIcon(
+            isExpanded
+              ? '<line x1="5" y1="12" x2="19" y2="12"></line>'
+              : '<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>',
+            8
+          ));
+          toggleBtn.appendChild(box);
+          toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleTreeNodeCollapse(node.collapseKey || node.key);
+          });
+          nodeGuide.appendChild(toggleBtn);
+        }
+        inner.appendChild(nodeGuide);
+
+        const showFolderIcon = !isCard || hasChildren;
+        if (showFolderIcon) {
+          const iconWrap = document.createElement('span');
+          iconWrap.className = `tree-node-icon${hasChildren && isExpanded ? ' has-child-stem' : ''}`;
+          iconWrap.appendChild(createTreeNodeIcon(node, isExpanded));
+          inner.appendChild(iconWrap);
+        } else {
+          const leafBranch = document.createElement('span');
+          leafBranch.className = 'tree-leaf-branch';
+          inner.appendChild(leafBranch);
+        }
+
+        if (isCard && node.showParentBreadcrumb && card.parentId && idx.byId.get(card.parentId)) {
           const pHint = document.createElement('span');
           pHint.className = 'tree-parent-hint';
           pHint.textContent = `↳ ${idx.byId.get(card.parentId).title}`;
           pHint.title = `Subtarea de: ${idx.byId.get(card.parentId).title}`;
-          mainWrap.appendChild(pHint);
+          inner.appendChild(pHint);
         }
 
-        if (card.isMilestone) {
+        if (isCard && card.isMilestone) {
           const ms = document.createElement('span');
-          ms.className = 'badge badge-milestone';
+          ms.className = 'tree-milestone-mark';
           ms.textContent = '◆';
           ms.title = 'Hito';
-          mainWrap.appendChild(ms);
+          inner.appendChild(ms);
         }
 
         const titleEl = document.createElement('span');
         titleEl.className = 'tree-row-title';
-        titleEl.textContent = card.title;
-        titleEl.title = 'Clic para editar tarjeta · Doble clic para renombrar aquí';
-        titleEl.addEventListener('dblclick', (e) => {
-          e.stopPropagation();
-          startInlineTreeTitleEdit(titleEl, card);
-        });
-        mainWrap.appendChild(titleEl);
+        titleEl.textContent = node.label;
+        titleEl.title = isCard
+          ? `${card.title} (clic para editar · F2 para renombrar aquí)`
+          : node.label;
+        if (isCard) {
+          titleEl.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectTreeRowElement(tr, node.key);
+            openCardModal(card);
+          });
+        }
+        inner.appendChild(titleEl);
+        tdTitle.appendChild(inner);
+        tr.appendChild(tdTitle);
 
-        if (Array.isArray(card.tags) && card.tags.length > 0) {
+        // 2. Niv.
+        const tdLvl = document.createElement('td');
+        tdLvl.className = 'tree-cell-center tree-cell-compact';
+        if (isCard) {
+          const lvlSpan = document.createElement('span');
+          lvlSpan.className = `tree-lvl-text lvl-${node.effLevel}`;
+          lvlSpan.textContent = `N${node.effLevel}`;
+          lvlSpan.title = `Nivel ${node.effLevel} de ${MAX_ONENOTE_PAGE_LEVEL} (OneNote)`;
+          tdLvl.appendChild(lvlSpan);
+        }
+        tr.appendChild(tdLvl);
+
+        // 3. ON
+        const tdOn = document.createElement('td');
+        tdOn.className = 'tree-cell-center tree-cell-compact';
+        if (isCard && card.onenote) {
+          if (isSafeOneNoteUri(card.onenote.desktopUri)) {
+            const onA = document.createElement('a');
+            onA.className = 'tree-on-link';
+            onA.href = card.onenote.desktopUri;
+            onA.textContent = 'ON';
+            onA.title = 'Abrir en OneNote Desktop';
+            onA.addEventListener('click', (e) => e.stopPropagation());
+            tdOn.appendChild(onA);
+          } else if (isSafeWebUrl(card.onenote.webUrl)) {
+            const webA = document.createElement('a');
+            webA.className = 'tree-on-link';
+            webA.href = card.onenote.webUrl;
+            webA.target = '_blank';
+            webA.rel = 'noopener noreferrer';
+            webA.textContent = 'Web';
+            webA.title = 'Abrir en OneNote Web';
+            webA.addEventListener('click', (e) => e.stopPropagation());
+            tdOn.appendChild(webA);
+          }
+        }
+        tr.appendChild(tdOn);
+
+        // 4. ✓
+        const tdDone = document.createElement('td');
+        tdDone.className = 'tree-cell-center tree-cell-compact';
+        if (isCard) {
+          const chk = document.createElement('button');
+          chk.type = 'button';
+          chk.className = `tree-done-check${done ? ' checked' : ''}`;
+          chk.setAttribute('aria-pressed', String(done));
+          chk.setAttribute('aria-label', done ? 'Desmarcar como hecha' : 'Marcar como hecha');
+          chk.title = done
+            ? 'Desmarcar y devolver a su columna anterior'
+            : `Marcar como hecha (mover a ${getColumnTitleById(getDoneColumnId())})`;
+          chk.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"></polyline>', 10));
+          chk.addEventListener('click', (e) => {
+            e.stopPropagation();
+            treeSelectedKey = node.key;
+            toggleCardDone(card.id);
+          });
+          tdDone.appendChild(chk);
+        } else if (done) {
+          const mark = document.createElement('span');
+          mark.className = 'tree-done-container-mark';
+          mark.title = 'Todas las tareas de esta rama están completadas';
+          mark.appendChild(createSvgIcon('<polyline points="20 6 9 17 4 12"></polyline>', 12));
+          tdDone.appendChild(mark);
+        }
+        tr.appendChild(tdDone);
+
+        // 5. %
+        const tdPct = document.createElement('td');
+        tdPct.className = 'tree-cell-center';
+        const pctVal = node.stats ? node.stats.pct : 0;
+        const pctBox = document.createElement('div');
+        pctBox.className = 'tree-pct-box';
+        pctBox.title = `${pctVal}% completado`;
+        const pctFill = document.createElement('span');
+        pctFill.className = `tree-pct-fill${pctVal >= 100 ? ' is-complete' : ''}`;
+        pctFill.style.width = `${pctVal}%`;
+        const pctLbl = document.createElement('span');
+        pctLbl.className = 'tree-pct-label';
+        pctLbl.textContent = `${pctVal}%`;
+        pctBox.appendChild(pctFill);
+        pctBox.appendChild(pctLbl);
+        tdPct.appendChild(pctBox);
+        tr.appendChild(tdPct);
+
+        // 6. Inicio
+        const tdStart = document.createElement('td');
+        tdStart.className = 'tree-cell-center';
+        const startText = isCard
+          ? (card.startDate || (node.stats && node.stats.isDerivedStart ? node.stats.startDate : ''))
+          : (node.stats ? node.stats.startDate : '');
+        if (startText) {
+          const sp = document.createElement('span');
+          const isDerived = isCard ? Boolean(node.stats && node.stats.isDerivedStart) : Boolean(node.stats && node.stats.isDerivedStart);
+          sp.className = `tree-date-text${isDerived ? ' tree-date-derived' : ''}`;
+          sp.textContent = startText;
+          if (isDerived) sp.title = `Inicio derivado de subtareas/hijos: ${startText}`;
+          tdStart.appendChild(sp);
+        }
+        tr.appendChild(tdStart);
+
+        // 7. Vencimiento
+        const tdDue = document.createElement('td');
+        tdDue.className = 'tree-cell-center';
+        if (isCard) {
+          let dueTxt = '';
+          let isDerivedDue = false;
+          if (card.dueDate) {
+            dueTxt = card.dueTime ? `${card.dueDate} ${card.dueTime}` : card.dueDate;
+          } else if (card.dueWeek) {
+            dueTxt = formatISOWeekShort(card.dueWeek, { withRange: false });
+          } else if (node.stats && node.stats.isDerivedEnd && node.stats.endDate) {
+            dueTxt = node.stats.endDate;
+            isDerivedDue = true;
+          }
+          if (dueTxt) {
+            const sp = document.createElement('span');
+            const overdue = isCardOverdue(card);
+            sp.className = `tree-date-text${overdue ? ' tree-date-overdue' : ''}${isDerivedDue ? ' tree-date-derived' : ''}`;
+            sp.textContent = dueTxt;
+            if (isDerivedDue) sp.title = `Vencimiento derivado de subtareas: ${dueTxt}`;
+            tdDue.appendChild(sp);
+          }
+        } else if (node.stats && node.stats.endDate) {
+          const sp = document.createElement('span');
+          sp.className = 'tree-date-text tree-date-derived';
+          sp.textContent = node.stats.endDate;
+          sp.title = `Último vencimiento en esta rama: ${node.stats.endDate}`;
+          tdDue.appendChild(sp);
+        }
+        tr.appendChild(tdDue);
+
+        // 8. Estado
+        const tdStatus = document.createElement('td');
+        if (isCard) {
+          const stWrap = document.createElement('div');
+          stWrap.className = 'tree-status-cell';
+          const dot = document.createElement('span');
+          dot.className = 'tree-dot';
+          dot.style.backgroundColor = getTreeStatusDotColor(card);
+          const colTitle = getColumnTitleById(card.columnId);
+          const lbl = document.createElement('span');
+          lbl.className = 'tree-status-label';
+          lbl.textContent = colTitle;
+          lbl.title = colTitle;
+          stWrap.appendChild(dot);
+          stWrap.appendChild(lbl);
+          tdStatus.appendChild(stWrap);
+        }
+        tr.appendChild(tdStatus);
+
+        // 9. Prioridad
+        const tdPrio = document.createElement('td');
+        if (isCard) {
+          const prio = card.priority || 'medium';
+          const pWrap = document.createElement('div');
+          pWrap.className = `tree-prio-cell prio-${prio}`;
+          const dot = document.createElement('span');
+          dot.className = 'tree-dot';
+          const lbl = document.createElement('span');
+          lbl.className = 'tree-prio-label';
+          lbl.textContent = getPriorityLabel(prio);
+          pWrap.appendChild(dot);
+          pWrap.appendChild(lbl);
+          tdPrio.appendChild(pWrap);
+        }
+        tr.appendChild(tdPrio);
+
+        // 10. Etiquetas
+        const tdTags = document.createElement('td');
+        if (isCard && Array.isArray(card.tags) && card.tags.length > 0) {
+          const tWrap = document.createElement('div');
+          tWrap.className = 'tree-tags-cell';
+          tWrap.title = card.tags.join(', ');
           card.tags.slice(0, 3).forEach(tag => {
             const pill = document.createElement('span');
             const cls = getTagColorClass(tag);
             pill.className = `tag-pill${cls ? ' ' + cls : ''}`;
             pill.textContent = tag;
-            mainWrap.appendChild(pill);
+            tWrap.appendChild(pill);
           });
           if (card.tags.length > 3) {
             const more = document.createElement('span');
             more.className = 'tag-pill';
             more.textContent = `+${card.tags.length - 3}`;
-            mainWrap.appendChild(more);
+            tWrap.appendChild(more);
           }
+          tdTags.appendChild(tWrap);
         }
-        row.appendChild(mainWrap);
+        tr.appendChild(tdTags);
 
-        const metaWrap = document.createElement('div');
-        metaWrap.className = 'tree-row-meta';
-
-        if (subStats.hasChildren) {
-          const progWrap = document.createElement('span');
-          progWrap.className = 'tree-progress-mini';
-          progWrap.title = `${subStats.done} de ${subStats.total} subtareas completadas (${subStats.pct}%)`;
-          const track = document.createElement('span');
-          track.className = 'tree-progress-track';
-          const fill = document.createElement('span');
-          fill.className = 'tree-progress-fill';
-          fill.style.width = `${subStats.pct}%`;
-          track.appendChild(fill);
-          progWrap.appendChild(track);
-          progWrap.appendChild(document.createTextNode(`${subStats.done}/${subStats.total} · ${subStats.pct}%`));
-          metaWrap.appendChild(progWrap);
+        // 11. Subtareas
+        const tdSub = document.createElement('td');
+        tdSub.className = 'tree-cell-center';
+        if (node.stats && node.stats.hasChildrenCount) {
+          const sp = document.createElement('span');
+          sp.className = 'tree-sub-count';
+          sp.textContent = `${node.stats.done}/${node.stats.total}`;
+          sp.title = `${node.stats.done} de ${node.stats.total} completadas`;
+          tdSub.appendChild(sp);
         }
+        tr.appendChild(tdSub);
 
-        if (treeGroupBy !== 'column') {
-          const colPill = document.createElement('span');
-          colPill.className = 'tree-col-pill';
-          colPill.textContent = getColumnTitleById(card.columnId);
-          metaWrap.appendChild(colPill);
-        }
-
-        if (card.dueDate) {
-          const dueEl = document.createElement('span');
-          dueEl.className = `due-date${isCardOverdue(card) ? ' overdue' : ''}`;
-          dueEl.textContent = card.startDate && card.startDate !== card.dueDate
-            ? `${card.startDate} → ${card.dueDate}`
-            : (card.dueTime ? `${card.dueDate} ${card.dueTime}` : card.dueDate);
-          metaWrap.appendChild(dueEl);
-        } else if (card.dueWeek) {
-          const wEl = document.createElement('span');
-          wEl.className = `due-date is-week${isCardOverdue(card) ? ' overdue' : ''}`;
-          wEl.textContent = formatISOWeekShort(card.dueWeek, { withRange: false });
-          metaWrap.appendChild(wEl);
-        }
-
-        if (card.onenote && isSafeOneNoteUri(card.onenote.desktopUri)) {
-          const onA = document.createElement('a');
-          onA.className = 'cal-event-onenote';
-          onA.href = card.onenote.desktopUri;
-          onA.textContent = 'ON';
-          onA.title = 'Abrir en OneNote Desktop';
-          onA.addEventListener('click', (e) => e.stopPropagation());
-          metaWrap.appendChild(onA);
-        }
-
-        const actionsWrap = document.createElement('div');
-        actionsWrap.className = 'tree-row-actions';
-
-        if (allowInlineSubtask) {
+        // 12. Acciones
+        const tdAct = document.createElement('td');
+        tdAct.className = 'tree-cell-center tree-cell-compact';
+        const actWrap = document.createElement('div');
+        actWrap.className = 'tree-actions-cell';
+        if (node.kind === 'section' && node.sectionMeta) {
+          const addSecBtn = document.createElement('button');
+          addSecBtn.type = 'button';
+          addSecBtn.className = 'tree-act-btn';
+          addSecBtn.title = `Nueva tarea en sección «${node.label}»`;
+          addSecBtn.setAttribute('aria-label', `Nueva tarea en ${node.label}`);
+          addSecBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
+          addSecBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isSame = treeInlineTarget && treeInlineTarget.type === 'section' && treeInlineTarget.key === node.key;
+            treeInlineTarget = isSame ? null : { type: 'section', key: node.key, sectionMeta: node.sectionMeta };
+            if (!isSame) treeCollapsedIds.delete(node.collapseKey || node.key);
+            renderTreeView();
+          });
+          actWrap.appendChild(addSecBtn);
+        } else if (isCard) {
+          const effLevel = node.effLevel || 1;
           const atMaxLevel = effLevel >= MAX_ONENOTE_PAGE_LEVEL;
           const addSubBtn = document.createElement('button');
           addSubBtn.type = 'button';
-          addSubBtn.className = 'tree-add-sub-btn';
-          addSubBtn.textContent = '+ Subtarea';
+          addSubBtn.className = 'tree-act-btn';
           addSubBtn.disabled = atMaxLevel;
           addSubBtn.title = atMaxLevel
             ? 'Máximo 3 niveles (compatible con OneNote)'
             : `Añadir subtarea bajo «${card.title}»`;
+          addSubBtn.setAttribute('aria-label', `Añadir subtarea bajo ${card.title}`);
+          addSubBtn.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 12));
           addSubBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             if (atMaxLevel) return;
-            treeInlineParentId = treeInlineParentId === card.id ? null : card.id;
+            const isSame = treeInlineTarget && treeInlineTarget.type === 'card' && treeInlineTarget.parentId === card.id;
+            treeInlineTarget = isSame ? null : { type: 'card', parentId: card.id, key: node.key };
+            if (!isSame) treeCollapsedIds.delete(card.id);
             renderTreeView();
           });
-          actionsWrap.appendChild(addSubBtn);
+          actWrap.appendChild(addSubBtn);
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'tree-act-btn';
+          editBtn.title = 'Editar tarjeta';
+          editBtn.setAttribute('aria-label', `Editar ${card.title}`);
+          editBtn.appendChild(createSvgIcon('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>', 11));
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectTreeRowElement(tr, node.key);
+            openCardModal(card);
+          });
+          actWrap.appendChild(editBtn);
         }
+        tdAct.appendChild(actWrap);
+        tr.appendChild(tdAct);
 
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'icon-btn';
-        editBtn.title = 'Editar tarjeta';
-        editBtn.setAttribute('aria-label', `Editar ${card.title}`);
-        editBtn.appendChild(createSvgIcon('<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>', 13));
-        editBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          openCardModal(card);
+        // Selección de fila y doble clic
+        tr.addEventListener('click', (e) => {
+          if (e.target.closest('button, a, input, .tree-row-title')) return;
+          selectTreeRowElement(tr, node.key);
         });
-        actionsWrap.appendChild(editBtn);
-
-        metaWrap.appendChild(actionsWrap);
-        row.appendChild(metaWrap);
-
-        row.addEventListener('click', (e) => {
+        tr.addEventListener('dblclick', (e) => {
           if (e.target.closest('button, a, input')) return;
-          openCardModal(card);
+          if (!isCard) {
+            if (hasChildren) toggleTreeNodeCollapse(node.collapseKey || node.key);
+            return;
+          }
+          if (!e.target.closest('.tree-row-title')) {
+            openCardModal(card);
+          }
         });
 
-        if (allowDnd) {
-          row.draggable = true;
-          row.addEventListener('dragstart', (e) => {
+        // Drag and Drop para tareas y secciones
+        if (isCard && node.allowDnd) {
+          tr.draggable = true;
+          tr.addEventListener('dragstart', (e) => {
             treeDraggedCardId = card.id;
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', card.id);
             requestAnimationFrame(() => {
               if (treeDraggedCardId !== card.id) return;
-              row.classList.add('dragging');
+              tr.classList.add('dragging');
               if (card.parentId && dom.treeRootDropZone) {
                 dom.treeRootDropZone.hidden = false;
               }
             });
           });
-          row.addEventListener('dragend', () => {
+          tr.addEventListener('dragend', () => {
             clearTreeDragState();
           });
-          row.addEventListener('dragover', (e) => {
+          tr.addEventListener('dragover', (e) => {
             if (!treeDraggedCardId || treeDraggedCardId === card.id) return;
-            const rect = row.getBoundingClientRect();
+            const rect = tr.getBoundingClientRect();
             const ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
             const zone = ratio < 0.25 ? 'before' : (ratio > 0.75 ? 'after' : 'inside');
             const targetParent = zone === 'inside' ? card.id : (card.parentId || '');
             const check = validateParentAssignment(treeDraggedCardId, targetParent, idx);
 
-            row.classList.remove('drop-before', 'drop-inside', 'drop-inside-invalid', 'drop-after');
+            tr.classList.remove('drop-before', 'drop-inside', 'drop-inside-invalid', 'drop-after');
             if (!check.valid) {
-              row.classList.add('drop-inside-invalid');
-              row.title = check.reason;
+              tr.classList.add('drop-inside-invalid');
+              tr.title = check.reason;
               e.dataTransfer.dropEffect = 'none';
               return;
             }
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
-            row.title = '';
-            row.classList.add(`drop-${zone}`);
+            tr.title = '';
+            tr.classList.add(`drop-${zone}`);
           });
-          row.addEventListener('dragleave', (e) => {
-            if (!e.relatedTarget || !row.contains(e.relatedTarget)) {
-              row.classList.remove('drop-before', 'drop-inside', 'drop-inside-invalid', 'drop-after');
-              row.title = '';
+          tr.addEventListener('dragleave', (e) => {
+            if (!e.relatedTarget || !tr.contains(e.relatedTarget)) {
+              tr.classList.remove('drop-before', 'drop-inside', 'drop-inside-invalid', 'drop-after');
+              tr.title = '';
             }
           });
-          row.addEventListener('drop', (e) => {
+          tr.addEventListener('drop', (e) => {
             const dragId = treeDraggedCardId || e.dataTransfer.getData('text/plain');
             if (!dragId || dragId === card.id) {
               clearTreeDragState();
               return;
             }
-            const rect = row.getBoundingClientRect();
+            const rect = tr.getBoundingClientRect();
             const ratio = rect.height > 0 ? (e.clientY - rect.top) / rect.height : 0.5;
             const zone = ratio < 0.25 ? 'before' : (ratio > 0.75 ? 'after' : 'inside');
             e.preventDefault();
@@ -18860,22 +20129,79 @@
               reorderTreeSibling(dragId, card.parentId || '', card.id, zone);
             }
           });
+        } else if (node.kind === 'section' && treeGroupBy === 'hierarchy' && node.sectionMeta) {
+          tr.addEventListener('dragover', (e) => {
+            if (!treeDraggedCardId) return;
+            const dragCard = idx.byId.get(treeDraggedCardId);
+            const check = canDropCardIntoSection(dragCard, node.sectionMeta, idx);
+            tr.classList.remove('drop-inside', 'drop-inside-invalid');
+            if (!check.valid) {
+              tr.classList.add('drop-inside-invalid');
+              tr.title = check.reason;
+              e.dataTransfer.dropEffect = 'none';
+              return;
+            }
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            tr.title = `Mover «${dragCard.title}» a sección «${node.label}»`;
+            tr.classList.add('drop-inside');
+          });
+          tr.addEventListener('dragleave', (e) => {
+            if (!e.relatedTarget || !tr.contains(e.relatedTarget)) {
+              tr.classList.remove('drop-inside', 'drop-inside-invalid');
+              tr.title = '';
+            }
+          });
+          tr.addEventListener('drop', (e) => {
+            const dragId = treeDraggedCardId || e.dataTransfer.getData('text/plain');
+            clearTreeDragState();
+            if (!dragId) return;
+            const dragCard = state.cards.find(c => c.id === dragId);
+            const check = canDropCardIntoSection(dragCard, node.sectionMeta, idx);
+            if (!check.valid) {
+              showToast(check.reason, 'warning');
+              return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+            if (check.assignSection) {
+              const prev = cloneCardForSyncDiff(dragCard);
+              const s = ensureCardSyncStruct(dragCard);
+              s.onenote.sectionId = node.sectionMeta.sectionId || '';
+              s.onenote.sectionName = node.sectionMeta.sectionName || '';
+              s.onenote.notebookName = node.sectionMeta.notebookName || '';
+              s.onenote.sectionGroupPath = node.sectionMeta.groupPath || '';
+              dragCard.updatedAt = new Date().toISOString();
+              enqueueSyncForCardChange(prev, dragCard);
+            }
+            if (dragCard.parentId) {
+              setCardParent(dragId, '');
+            } else if (check.assignSection) {
+              persistState();
+              renderActiveView();
+            }
+          });
         }
 
-        return row;
+        return tr;
       }
 
-      function createInlineSubtaskRow(parentCard, depth) {
+      function createInlineTreeFormRow(targetNode, depth) {
+        const tr = document.createElement('tr');
+        tr.className = 'tree-inline-tr';
+        const td = document.createElement('td');
+        td.colSpan = TREE_COLUMNS.length;
+
         const wrap = document.createElement('form');
         wrap.className = 'tree-inline-form';
-        wrap.style.marginLeft = `${depth * 22}px`;
+        wrap.style.paddingLeft = `${Math.max(0, depth) * 18 + 20}px`;
 
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 'input-control';
-        input.placeholder = parentCard
-          ? `Nueva subtarea en «${parentCard.title}»...`
-          : 'Nueva tarea raíz...';
+        input.placeholder = targetNode.kind === 'card'
+          ? `Nueva subtarea en «${targetNode.label}»...`
+          : `Nueva tarea en sección «${targetNode.label}»...`;
         input.required = true;
 
         const saveBtn = document.createElement('button');
@@ -18888,19 +20214,23 @@
         cancelBtn.className = 'btn btn-sm';
         cancelBtn.textContent = 'Cancelar';
         cancelBtn.addEventListener('click', () => {
-          treeInlineParentId = null;
+          treeInlineTarget = null;
           renderTreeView();
         });
 
         wrap.addEventListener('submit', (e) => {
           e.preventDefault();
-          submitInlineSubtask(parentCard ? parentCard.id : '', input.value);
+          if (targetNode.kind === 'card') {
+            submitInlineSubtask(targetNode.card.id, input.value);
+          } else {
+            submitInlineSubtask('', input.value, targetNode.sectionMeta);
+          }
         });
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
-            treeInlineParentId = null;
+            treeInlineTarget = null;
             renderTreeView();
           }
         });
@@ -18908,8 +20238,45 @@
         wrap.appendChild(input);
         wrap.appendChild(saveBtn);
         wrap.appendChild(cancelBtn);
+        td.appendChild(wrap);
+        tr.appendChild(td);
         requestAnimationFrame(() => input.focus());
-        return wrap;
+        return tr;
+      }
+
+      function startTreeColResize(e, col, colEl, tableEl, resizerEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        const startX = e.clientX;
+        const startWidth = getTreeColWidth(col);
+        resizerEl.classList.add('is-resizing');
+
+        const computeTotalWidth = (overrideKey, overrideVal) => {
+          return TREE_COLUMNS.reduce((sum, c) => {
+            return sum + (c.key === overrideKey ? overrideVal : getTreeColWidth(c));
+          }, 0);
+        };
+
+        const onMove = (moveEv) => {
+          const delta = moveEv.clientX - startX;
+          const nextW = Math.max(col.minWidth, Math.min(900, Math.round(startWidth + delta)));
+          treeColWidths[col.key] = nextW;
+          colEl.style.width = `${nextW}px`;
+          tableEl.style.width = `${computeTotalWidth(col.key, nextW)}px`;
+        };
+
+        const onUp = () => {
+          resizerEl.classList.remove('is-resizing');
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          treeSuppressSortClickUntil = Date.now() + 200;
+          saveViewPrefs();
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
       }
 
       function renderTreeView() {
@@ -18918,7 +20285,6 @@
         const idx = buildHierarchyIndex(cards);
         const { matchSet, includeSet, filtersActive } = computeTreeFilterSets(cards, idx);
 
-        // Actualizar selector de agrupación y resumen
         if (dom.treeGroupSwitcher) {
           dom.treeGroupSwitcher.querySelectorAll('[data-tree-group]').forEach(btn => {
             const active = btn.dataset.treeGroup === treeGroupBy;
@@ -18936,193 +20302,154 @@
           dom.treeSummaryPill.textContent = `${totalAll} tarea${totalAll === 1 ? '' : 's'} · ${doneAll}/${totalAll} (${pctAll}%)`;
         }
 
-        dom.treeList.innerHTML = '';
+        const prevScrollTop = dom.treeList.scrollTop;
+        const prevScrollLeft = dom.treeList.scrollLeft;
 
-        const renderSubtree = (container, card, depth, scopedIdSet = null, opts = {}) => {
-          const allCh = idx.childrenByParent.get(card.id) || [];
-          const visibleChildren = allCh.filter(ch => includeSet.has(ch.id) && (!scopedIdSet || scopedIdSet.has(ch.id)));
-          const isFilterContext = filtersActive && !matchSet.has(card.id);
-          const forceExpanded = filtersActive;
-          const rowEl = createTreeRowElement(card, depth, {
-            idx,
-            childrenToRender: visibleChildren,
-            isFilterContext,
-            forceExpanded,
-            allowDnd: Boolean(opts.allowDnd),
-            showParentBreadcrumb: Boolean(opts.showParentBreadcrumb),
-            allowInlineSubtask: opts.allowInlineSubtask !== false
-          });
-          container.appendChild(rowEl);
-          renderedCardIds.add(card.id);
+        const rootNodes = buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive);
+        computeTreeNodeStats(rootNodes, idx);
 
-          const isExpanded = forceExpanded || !treeCollapsedIds.has(card.id);
-          if (isExpanded) {
-            visibleChildren.forEach(ch => renderSubtree(container, ch, depth + 1, scopedIdSet, opts));
-            if (treeInlineParentId === card.id) {
-              container.appendChild(createInlineSubtaskRow(card, depth + 1));
+        // Registrar todas las claves colapsables antes de podar ramas contraídas
+        const collapsibleKeys = [];
+        const collectCollapsible = (list, parentKey) => {
+          list.forEach(n => {
+            n.parentKey = parentKey || '';
+            if (n.children.length > 0) {
+              collapsibleKeys.push(n.collapseKey || n.key);
+              collectCollapsible(n.children, n.key);
             }
-          }
+          });
         };
+        collectCollapsible(rootNodes, '');
+        lastTreeCollapsibleKeys = collapsibleKeys;
 
-        const renderedCardIds = new Set();
-
-        if (treeGroupBy === 'hierarchy') {
-          const roots = idx.rootIds.map(id => idx.byId.get(id)).filter(c => c && includeSet.has(c.id));
-          roots.forEach(root => renderSubtree(dom.treeList, root, 0, null, { allowDnd: true }));
-          // Si treeHideDone ocultó al padre pero un hijo sigue activo, mostrarlo arriba
-          cards.forEach(c => {
-            if (includeSet.has(c.id) && !renderedCardIds.has(c.id)) {
-              renderSubtree(dom.treeList, c, 0, null, { allowDnd: true, showParentBreadcrumb: true });
-            }
-          });
-        } else {
-          // Agrupado por OneNote, Columnas o Etiquetas
-          const groups = [];
-          if (treeGroupBy === 'onenote') {
-            const treeSecs = flattenSectionsFromOneNoteTree(getEffectiveOneNoteTree());
-            const secBuckets = new Map();
-            const unlinkedBucket = [];
-            cards.filter(c => includeSet.has(c.id)).forEach(c => {
-              const secId = getCardEffectiveOneNoteSectionId(c, idx.onIdx);
-              if (secId) {
-                if (!secBuckets.has(secId)) secBuckets.set(secId, []);
-                secBuckets.get(secId).push(c);
-              } else {
-                unlinkedBucket.push(c);
-              }
-            });
-            treeSecs.forEach(sec => {
-              const secKey = sec.id || sec.name;
-              const items = secBuckets.get(secKey) || [];
-              if (items.length > 0) {
-                groups.push({ key: `on::${secKey}`, label: `📓 ${formatOneNoteSectionBreadcrumb(sec) || sec.name}`, cards: items, allowDnd: true });
-                secBuckets.delete(secKey);
-              }
-            });
-            secBuckets.forEach((items, secKey) => {
-              groups.push({ key: `on::${secKey}`, label: `§ ${secKey}`, cards: items, allowDnd: true });
-            });
-            if (unlinkedBucket.length > 0) {
-              groups.push({ key: 'on::__none__', label: 'Sin sección de OneNote', cards: unlinkedBucket, allowDnd: false });
-            }
-          } else if (treeGroupBy === 'column') {
-            const byCol = new Map();
-            cards.filter(c => includeSet.has(c.id)).forEach(c => {
-              if (!byCol.has(c.columnId)) byCol.set(c.columnId, []);
-              byCol.get(c.columnId).push(c);
-            });
-            getSortedColumns().forEach(col => {
-              const items = byCol.get(col.id) || [];
-              if (items.length > 0) {
-                groups.push({ key: `col::${col.id}`, label: col.title, cards: items, allowDnd: false });
-              }
-            });
-          } else if (treeGroupBy === 'tag') {
-            const byTag = new Map();
-            const untagged = [];
-            cards.filter(c => includeSet.has(c.id)).forEach(c => {
-              const tgs = Array.isArray(c.tags) ? c.tags : [];
-              if (tgs.length === 0) {
-                untagged.push(c);
-              } else {
-                tgs.forEach(t => {
-                  const norm = t.toLowerCase();
-                  if (!byTag.has(norm)) byTag.set(norm, { label: t, cards: [] });
-                  byTag.get(norm).cards.push(c);
-                });
-              }
-            });
-            [...byTag.entries()]
-              .sort((a, b) => a[1].label.localeCompare(b[1].label, 'es', { sensitivity: 'base' }))
-              .forEach(([norm, obj]) => {
-                groups.push({ key: `tag::${norm}`, label: `# ${obj.label}`, cards: obj.cards, allowDnd: false });
-              });
-            if (untagged.length > 0) {
-              groups.push({ key: 'tag::__none__', label: 'Sin categoría', cards: untagged, allowDnd: false });
-            }
-          }
-
-          groups.forEach(grp => {
-            const grpSec = document.createElement('div');
-            grpSec.className = 'tree-group-section';
-            const grpCollapsed = !filtersActive && treeCollapsedIds.has(grp.key);
-
-            const grpHeader = document.createElement('button');
-            grpHeader.type = 'button';
-            grpHeader.className = 'tree-group-header';
-            grpHeader.setAttribute('aria-expanded', String(!grpCollapsed));
-
-            const wrap = document.createElement('span');
-            wrap.className = 'tree-group-title-wrap';
-            wrap.appendChild(createSvgIcon(
-              grpCollapsed ? '<polyline points="9 18 15 12 9 6"></polyline>' : '<polyline points="6 9 12 15 18 9"></polyline>',
-              13
-            ));
-            const lbl = document.createElement('span');
-            lbl.className = 'tree-group-title';
-            lbl.textContent = grp.label;
-            wrap.appendChild(lbl);
-            grpHeader.appendChild(wrap);
-
-            const meta = document.createElement('span');
-            meta.className = 'tree-group-meta';
-            const grpDone = grp.cards.filter(isCardDone).length;
-            meta.textContent = `${grpDone}/${grp.cards.length}`;
-            grpHeader.appendChild(meta);
-
-            grpHeader.addEventListener('click', () => {
-              if (treeCollapsedIds.has(grp.key)) {
-                treeCollapsedIds.delete(grp.key);
-              } else {
-                treeCollapsedIds.add(grp.key);
-              }
-              saveViewPrefs();
-              renderTreeView();
-            });
-            grpSec.appendChild(grpHeader);
-
-            if (!grpCollapsed) {
-              const scopeSet = new Set(grp.cards.map(c => c.id));
-              const localSeen = new Set();
-              const renderGroupSubtree = (card, depth) => {
-                if (localSeen.has(card.id)) return;
-                localSeen.add(card.id);
-                const chList = (idx.childrenByParent.get(card.id) || []).filter(ch => scopeSet.has(ch.id));
-                const rowEl = createTreeRowElement(card, depth, {
-                  idx,
-                  childrenToRender: chList,
-                  isFilterContext: filtersActive && !matchSet.has(card.id),
-                  forceExpanded: filtersActive,
-                  allowDnd: grp.allowDnd,
-                  showParentBreadcrumb: Boolean(card.parentId && !scopeSet.has(card.parentId)),
-                  allowInlineSubtask: true
-                });
-                grpSec.appendChild(rowEl);
-                if (filtersActive || !treeCollapsedIds.has(card.id)) {
-                  chList.forEach(ch => renderGroupSubtree(ch, depth + 1));
-                  if (treeInlineParentId === card.id) {
-                    grpSec.appendChild(createInlineSubtaskRow(card, depth + 1));
-                  }
-                }
-              };
-              const grpRoots = grp.cards.filter(c => !c.parentId || !scopeSet.has(c.parentId));
-              grpRoots.sort((a, b) => (a.treeOrder ?? a.order ?? 0) - (b.treeOrder ?? b.order ?? 0));
-              grpRoots.forEach(r => renderGroupSubtree(r, 0));
-              grp.cards.forEach(c => { if (!localSeen.has(c.id)) renderGroupSubtree(c, 0); });
-            }
-
-            dom.treeList.appendChild(grpSec);
-          });
+        if (treeSortCol) {
+          const colOrderMap = new Map(getSortedColumns().map((c, i) => [c.id, i]));
+          sortTreeNodes(rootNodes, colOrderMap);
         }
 
-        if (dom.treeList.children.length === 0) {
+        dom.treeList.innerHTML = '';
+
+        if (rootNodes.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'tree-empty-state';
           empty.textContent = hasActiveFilters() || treeHideDone
             ? 'No hay tareas que coincidan con los filtros activos.'
             : 'Aún no hay tareas. Pulsa «+ Nueva tarea raíz» para empezar.';
           dom.treeList.appendChild(empty);
+          return;
         }
+
+        const table = document.createElement('table');
+        table.className = 'tree-table';
+        table.setAttribute('role', 'treegrid');
+        table.setAttribute('aria-label', 'Árbol jerárquico de tareas');
+
+        const colgroup = document.createElement('colgroup');
+        const colEls = new Map();
+        let totalTableWidth = 0;
+        TREE_COLUMNS.forEach(col => {
+          const w = getTreeColWidth(col);
+          totalTableWidth += w;
+          const colEl = document.createElement('col');
+          colEl.style.width = `${w}px`;
+          colgroup.appendChild(colEl);
+          colEls.set(col.key, colEl);
+        });
+        table.style.width = `${totalTableWidth}px`;
+        table.appendChild(colgroup);
+
+        const thead = document.createElement('thead');
+        const headTr = document.createElement('tr');
+        TREE_COLUMNS.forEach(col => {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          if (col.title) th.title = col.title;
+          if (col.sortKey) th.classList.add('is-sortable');
+
+          const thInner = document.createElement('div');
+          thInner.className = `tree-th-inner ${col.align === 'center' ? 'align-center' : 'align-left'}`;
+          const lbl = document.createElement('span');
+          lbl.className = 'tree-th-label';
+          lbl.textContent = col.label;
+          thInner.appendChild(lbl);
+
+          if (col.sortKey && treeSortCol === col.sortKey) {
+            const ind = document.createElement('span');
+            ind.className = 'tree-sort-ind';
+            ind.textContent = treeSortDir === 'asc' ? '▲' : '▼';
+            thInner.appendChild(ind);
+          }
+          th.appendChild(thInner);
+
+          if (col.sortKey) {
+            th.addEventListener('click', () => {
+              if (Date.now() < treeSuppressSortClickUntil) return;
+              if (treeSortCol !== col.sortKey) {
+                treeSortCol = col.sortKey;
+                treeSortDir = 'asc';
+              } else if (treeSortDir === 'asc') {
+                treeSortDir = 'desc';
+              } else {
+                treeSortCol = null;
+                treeSortDir = 'asc';
+              }
+              renderTreeView();
+            });
+          }
+
+          const resizer = document.createElement('span');
+          resizer.className = 'tree-col-resizer';
+          resizer.title = 'Arrastra para ajustar ancho de columna';
+          resizer.addEventListener('click', (e) => e.stopPropagation());
+          resizer.addEventListener('pointerdown', (e) => {
+            startTreeColResize(e, col, colEls.get(col.key), table, resizer);
+          });
+          th.appendChild(resizer);
+          headTr.appendChild(th);
+        });
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        const appendNodeRows = (nodes, depth, ancestorMask) => {
+          nodes.forEach((node, index) => {
+            const hasPrev = index > 0;
+            const hasNext = index < nodes.length - 1;
+            const isTop = depth > 0 || hasPrev;
+            const isBottom = hasNext;
+            const hasChildren = node.children.length > 0;
+            const cKey = node.collapseKey || node.key;
+            const isExpanded = hasChildren && (filtersActive || !treeCollapsedIds.has(cKey));
+
+            const tr = createTreeRowElement(node, depth, {
+              idx,
+              ancestorMask,
+              isTop,
+              isBottom,
+              isExpanded
+            });
+            tbody.appendChild(tr);
+
+            if (isExpanded) {
+              appendNodeRows(node.children, depth + 1, [...ancestorMask, hasNext]);
+            }
+
+            const matchesInlineCard = treeInlineTarget && treeInlineTarget.type === 'card'
+              && node.kind === 'card' && node.card.id === treeInlineTarget.parentId;
+            const matchesInlineSec = treeInlineTarget && treeInlineTarget.type === 'section'
+              && node.kind === 'section' && node.key === treeInlineTarget.key;
+            if ((matchesInlineCard && (isExpanded || !hasChildren)) || (matchesInlineSec && isExpanded)) {
+              tbody.appendChild(createInlineTreeFormRow(treeInlineTarget.type === 'card' ? { kind: 'card', card: node.card, label: node.label } : { kind: 'section', sectionMeta: node.sectionMeta, label: node.label }, depth + 1));
+            }
+          });
+        };
+
+        appendNodeRows(rootNodes, 0, []);
+        table.appendChild(tbody);
+        dom.treeList.appendChild(table);
+
+        dom.treeList.scrollTop = prevScrollTop;
+        dom.treeList.scrollLeft = prevScrollLeft;
       }
 
 
@@ -22884,6 +24211,7 @@ self.addEventListener('fetch', (event) => {
             const btn = e.target.closest('[data-tree-group]');
             if (!btn) return;
             treeGroupBy = btn.dataset.treeGroup;
+            treeInlineTarget = null;
             saveViewPrefs();
             renderTreeView();
           });
@@ -22897,10 +24225,14 @@ self.addEventListener('fetch', (event) => {
         }
         if (dom.treeCollapseAllBtn) {
           dom.treeCollapseAllBtn.addEventListener('click', () => {
-            const idx = buildHierarchyIndex(state.cards);
-            idx.childrenByParent.forEach((ch, pid) => {
-              if (ch.length > 0) treeCollapsedIds.add(pid);
-            });
+            if (Array.isArray(lastTreeCollapsibleKeys) && lastTreeCollapsibleKeys.length > 0) {
+              lastTreeCollapsibleKeys.forEach(k => treeCollapsedIds.add(k));
+            } else {
+              const idx = buildHierarchyIndex(state.cards);
+              idx.childrenByParent.forEach((ch, pid) => {
+                if (ch.length > 0) treeCollapsedIds.add(pid);
+              });
+            }
             saveViewPrefs();
             renderTreeView();
           });
@@ -22940,83 +24272,116 @@ self.addEventListener('fetch', (event) => {
         }
         if (dom.treeList) {
           dom.treeList.addEventListener('keydown', (e) => {
-            const row = e.target && e.target.closest ? e.target.closest('.tree-row[data-card-id]') : null;
+            const row = e.target && e.target.closest ? e.target.closest('.tree-row[data-node-key]') : null;
             if (!row) return;
             const tag = e.target.tagName ? e.target.tagName.toLowerCase() : '';
             if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-            const cardId = row.dataset.cardId;
-            const card = state.cards.find(c => c.id === cardId);
-            if (!card) return;
-            const rows = [...dom.treeList.querySelectorAll('.tree-row[data-card-id]')];
+
+            const nodeKey = row.dataset.nodeKey;
+            const collapseKey = row.dataset.collapseKey || nodeKey;
+            const nodeKind = row.dataset.nodeKind || '';
+            const isCard = nodeKind === 'card';
+            const cardId = row.dataset.cardId || '';
+            const card = isCard ? state.cards.find(c => c.id === cardId) : null;
+            if (isCard && !card) return;
+
+            const rows = [...dom.treeList.querySelectorAll('.tree-row[data-node-key]')];
             const rowIdx = rows.indexOf(row);
+            const focusNodeKey = (targetKey) => {
+              if (!targetKey || !dom.treeList) return;
+              const nextFocus = dom.treeList.querySelector(`.tree-row[data-node-key="${CSS.escape(targetKey)}"]`);
+              if (nextFocus) {
+                selectTreeRowElement(nextFocus, targetKey);
+                nextFocus.focus();
+              }
+            };
 
             if (e.key === 'ArrowDown') {
               e.preventDefault();
-              if (rowIdx !== -1 && rowIdx + 1 < rows.length) rows[rowIdx + 1].focus();
+              if (rowIdx !== -1 && rowIdx + 1 < rows.length) {
+                const nextRow = rows[rowIdx + 1];
+                selectTreeRowElement(nextRow, nextRow.dataset.nodeKey);
+                nextRow.focus();
+              }
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
-              if (rowIdx > 0) rows[rowIdx - 1].focus();
+              if (rowIdx > 0) {
+                const prevRow = rows[rowIdx - 1];
+                selectTreeRowElement(prevRow, prevRow.dataset.nodeKey);
+                prevRow.focus();
+              }
             } else if (e.key === 'ArrowRight') {
               const isExpanded = row.getAttribute('aria-expanded');
               if (isExpanded === 'false') {
                 e.preventDefault();
-                treeCollapsedIds.delete(cardId);
+                treeCollapsedIds.delete(collapseKey);
                 saveViewPrefs();
                 renderTreeView();
-                const nextFocus = dom.treeList.querySelector(`.tree-row[data-card-id="${CSS.escape(cardId)}"]`);
-                if (nextFocus) nextFocus.focus();
+                focusNodeKey(nodeKey);
               } else if (isExpanded === 'true' && rowIdx + 1 < rows.length) {
                 e.preventDefault();
-                rows[rowIdx + 1].focus();
+                const nextRow = rows[rowIdx + 1];
+                selectTreeRowElement(nextRow, nextRow.dataset.nodeKey);
+                nextRow.focus();
               }
             } else if (e.key === 'ArrowLeft') {
               const isExpanded = row.getAttribute('aria-expanded');
               if (isExpanded === 'true') {
                 e.preventDefault();
-                treeCollapsedIds.add(cardId);
+                treeCollapsedIds.add(collapseKey);
                 saveViewPrefs();
                 renderTreeView();
-                const nextFocus = dom.treeList.querySelector(`.tree-row[data-card-id="${CSS.escape(cardId)}"]`);
-                if (nextFocus) nextFocus.focus();
-              } else if (card.parentId) {
+                focusNodeKey(nodeKey);
+              } else if (row.dataset.parentKey) {
                 e.preventDefault();
-                const pEl = dom.treeList.querySelector(`.tree-row[data-card-id="${CSS.escape(card.parentId)}"]`);
-                if (pEl) pEl.focus();
+                focusNodeKey(row.dataset.parentKey);
               }
             } else if (e.key === 'Tab') {
-              if (treeGroupBy !== 'hierarchy' && treeGroupBy !== 'onenote') return;
+              if (!isCard || (treeGroupBy !== 'hierarchy' && treeGroupBy !== 'tasks')) return;
               if (e.shiftKey) {
                 if (card.parentId) {
                   e.preventDefault();
                   const curParent = state.cards.find(c => c.id === card.parentId);
                   const grandParentId = (curParent && curParent.parentId) || '';
                   if (setCardParent(cardId, grandParentId)) {
-                    const nextFocus = dom.treeList.querySelector(`.tree-row[data-card-id="${CSS.escape(cardId)}"]`);
-                    if (nextFocus) nextFocus.focus();
+                    focusNodeKey(nodeKey);
                   }
                 }
               } else {
-                // Indentar bajo el hermano visible inmediatamente anterior
-                const prevRow = rows.slice(0, rowIdx).reverse().find(r => (r.dataset.parentId || '') === (card.parentId || ''));
-                if (prevRow) {
+                const curParentKey = row.dataset.parentKey || '';
+                const prevRow = rows.slice(0, rowIdx).reverse().find(r =>
+                  r.dataset.nodeKind === 'card' && (r.dataset.parentKey || '') === curParentKey
+                );
+                if (prevRow && prevRow.dataset.cardId) {
                   e.preventDefault();
                   const targetParentId = prevRow.dataset.cardId;
                   if (setCardParent(cardId, targetParentId)) {
                     treeCollapsedIds.delete(targetParentId);
                     saveViewPrefs();
                     renderTreeView();
-                    const nextFocus = dom.treeList.querySelector(`.tree-row[data-card-id="${CSS.escape(cardId)}"]`);
-                    if (nextFocus) nextFocus.focus();
+                    focusNodeKey(nodeKey);
                   }
                 }
               }
             } else if (e.key === 'Enter' && !e.target.closest('button, a')) {
               e.preventDefault();
-              openCardModal(card);
+              if (isCard) {
+                openCardModal(card);
+              } else if (row.hasAttribute('aria-expanded')) {
+                toggleTreeNodeCollapse(collapseKey);
+                focusNodeKey(nodeKey);
+              }
             } else if (e.key === ' ' && !e.target.closest('button, a')) {
               e.preventDefault();
-              toggleCardDone(cardId);
-            } else if (e.key === 'F2') {
+              if (isCard) {
+                treeSelectedKey = nodeKey;
+                toggleCardDone(cardId);
+                focusNodeKey(nodeKey);
+              } else if (row.hasAttribute('aria-expanded')) {
+                toggleTreeNodeCollapse(collapseKey);
+                focusNodeKey(nodeKey);
+              }
+            } else if (e.key === 'F2' && isCard) {
               e.preventDefault();
               const titleEl = row.querySelector('.tree-row-title');
               if (titleEl) startInlineTreeTitleEdit(titleEl, card);
