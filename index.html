@@ -5555,18 +5555,21 @@
       border-color: #1d4ed8;
     }
 
-    .tree-zoom-bar {
+    .global-focus-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 10px;
+      padding: 6px 16px;
       background: linear-gradient(90deg, #eff6ff 0%, #f5f3ff 100%);
-      border: 1px solid #93c5fd;
-      border-radius: var(--radius-sm);
+      border-bottom: 1px solid #93c5fd;
       flex-shrink: 0;
       font-size: 12px;
+    }
+
+    .global-focus-bar[hidden] {
+      display: none !important;
     }
 
     .tree-zoom-crumbs {
@@ -5590,6 +5593,35 @@
       border-radius: 999px;
       padding: 1px 7px;
       margin-right: 2px;
+      flex-shrink: 0;
+    }
+
+    .focus-type-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #4338ca;
+      background-color: #e0e7ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 4px;
+      padding: 0 5px;
+      line-height: 17px;
+      flex-shrink: 0;
+    }
+
+    .focus-scope-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background-color: rgba(255, 255, 255, 0.85);
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 1px 7px;
+      margin-left: 4px;
       flex-shrink: 0;
     }
 
@@ -5633,6 +5665,108 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    .icon-btn.is-focused {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .icon-btn.is-focused:hover {
+      background-color: #bfdbfe;
+      color: #1e40af;
+    }
+
+    #focusFilterMenu {
+      min-width: 245px;
+      max-width: 310px;
+    }
+
+    #focusFilterOptions {
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .focus-menu-section-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      padding: 6px 8px 3px 8px;
+    }
+
+    .focus-menu-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 5px 8px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .focus-menu-item:hover {
+      background-color: var(--bg-muted);
+    }
+
+    .focus-menu-item.is-active {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .focus-menu-item.indent-1 {
+      padding-left: 18px;
+    }
+
+    .focus-menu-item.indent-2 {
+      padding-left: 30px;
+    }
+
+    .focus-menu-item-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .focus-menu-item-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .gantt-zoom-btn {
+      margin-left: auto;
+      flex-shrink: 0;
+      opacity: 0.65;
+    }
+
+    .gantt-row-label:hover .gantt-zoom-btn,
+    .gantt-group-label:hover .gantt-zoom-btn,
+    .gantt-zoom-btn.is-zoomed {
+      opacity: 1;
+    }
+
+    .cal-zoom-btn {
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .cal-unscheduled-card:hover .cal-zoom-btn,
+    .card-group-header-row:hover .cal-zoom-btn,
+    .cal-day-event-card:hover .cal-zoom-btn,
+    .cal-zoom-btn.is-focused,
+    .cal-zoom-btn.is-zoomed {
+      opacity: 1;
     }
 
     .tree-table-wrap {
@@ -7359,7 +7493,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v32)">v3.2</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v33)">v3.3</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -7470,6 +7604,27 @@
                 </div>
               </div>
               <div id="tagFilterOptions" class="multi-filter-options"></div>
+            </div>
+          </div>
+
+          <!-- Foco / Zoom global por jerarquía -->
+          <div id="focusFilterWrap" class="multi-filter">
+            <button type="button" id="focusFilterBtn" class="multi-filter-btn" aria-haspopup="true" aria-expanded="false" title="Focalizar / hacer Zoom en un nivel jerárquico en todas las vistas">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <span id="focusFilterLabel" class="multi-filter-btn-label">Foco</span>
+              <svg class="multi-filter-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="focusFilterMenu" class="multi-filter-menu" role="menu" aria-label="Focalizar vista por jerarquía">
+              <div class="multi-filter-menu-header">
+                <span>Foco / Zoom</span>
+                <button type="button" id="focusFilterClearBtn" class="multi-filter-clear">Todo</button>
+              </div>
+              <div id="focusFilterOptions" class="multi-filter-options"></div>
             </div>
           </div>
 
@@ -7850,6 +8005,9 @@
       </div>
     </div>
 
+    <!-- Barra global de Foco / Zoom (compartida por Tablero, Calendario, Árbol y Gantt) -->
+    <div id="globalFocusBar" class="global-focus-bar" hidden aria-label="Foco activo en todas las vistas"></div>
+
     <!-- Tablero Kanban -->
     <main id="board" class="board" aria-label="Tablero Kanban"></main>
 
@@ -7997,8 +8155,6 @@
       <div id="treeRootDropZone" class="tree-root-dropzone" hidden>
         Suelta aquí para mover la tarjeta al Nivel 1 (tarea raíz)
       </div>
-
-      <div id="treeZoomBar" class="tree-zoom-bar" hidden aria-label="Foco activo en el árbol"></div>
 
       <div id="treeList" class="tree-table-wrap" aria-label="Árbol jerárquico de tareas"></div>
     </section>
@@ -8337,6 +8493,7 @@
 
         <div class="modal-footer">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="focusFromModalBtn" class="btn btn-sm" hidden title="Focalizar todas las vistas en esta tarjeta y sus subtareas">Focalizar</button>
             <button type="button" id="archiveFromModalBtn" class="btn btn-sm" hidden>Archivar tarjeta</button>
             <button type="button" id="deleteFromModalBtn" class="btn btn-sm btn-danger" hidden>Eliminar tarjeta</button>
           </div>
@@ -8751,7 +8908,7 @@
 
       <div class="modal-body">
         <p class="help-intro">
-          Cómo pensar y aprovechar el sistema (relación entre tus notas de OneNote, el tablero Kanban y el calendario), junto con la referencia rápida de todas las funciones activas.
+          Cómo pensar y aprovechar el sistema (relación entre tus notas de OneNote, Outlook y las cuatro vistas sincronizadas: <em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em> y <em>Diagrama de Gantt</em>), junto con el <em>Foco / Zoom global</em> y la referencia rápida de todas las funciones activas.
         </p>
 
         <div class="help-sections">
@@ -8762,7 +8919,7 @@
             <div class="help-section-body">
               <p class="help-callout">
                 <strong>Principio base — OneNote es tu memoria; esta app es tu panel de control.</strong><br>
-                Las tarjetas no tienen campo de descripción a propósito: el contexto, los apuntes, los acuerdos y la documentación viven en OneNote. El tablero y el calendario actúan como una capa ligera de ejecución para decidir <em>qué hacer</em>, <em>en qué estado está</em> y <em>cuándo toca</em>.
+                Las tarjetas no tienen campo de descripción a propósito: el contexto, los apuntes, los acuerdos y la documentación viven en OneNote. Las cuatro vistas (<em>Tablero</em>, <em>Calendario</em>, <em>Árbol</em> y <em>Gantt</em>) actúan como una capa ligera de ejecución para decidir <em>qué hacer</em>, <em>cómo se descompone</em>, <em>en qué estado está</em> y <em>cuándo toca</em>.
               </p>
 
               <div class="help-subsection">
@@ -8770,6 +8927,7 @@
                 <ul class="help-list">
                   <li><strong>Una única fuente de verdad:</strong> No dupliques información larga en el tablero. Usa títulos breves y accionables en las tarjetas (ej. <em>«Validar alcance con cliente X»</em>) y deja todo el detalle, seguimiento y archivos en la nota enlazada.</li>
                   <li><strong>Página vs. Párrafo según el nivel de detalle:</strong> Enlaza una <em>Página</em> cuando la nota entera representa un entregable, tema o proyecto. Enlaza un <em>Párrafo</em> cuando de una misma nota extensa (por ejemplo, un acta de reunión o un diario semanal) nazcan varias tareas con estados o fechas distintas; así no necesitas trocear la nota ni pierdes el contexto original.</li>
+                  <li><strong>Jerarquía N1–N3 alineada con OneNote:</strong> Puedes descomponer iniciativas hasta en <strong>3 niveles</strong> (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>), encajando directamente con el indentado de páginas y subpáginas de OneNote.</li>
                   <li><strong>Títulos claros desde el origen:</strong> La app sugiere el título a partir del vínculo de OneNote. Dar nombres claros y concretos a tus páginas o encabezados elimina fricción al capturar tareas.</li>
                   <li><strong>Cuida la permanencia de las notas enlazadas:</strong> Tanto las tarjetas activas como las del <em>Archivo histórico</em> son punteros a OneNote. Evita borrar páginas o párrafos que estén vinculados; mantenerlos en OneNote convierte el archivo del tablero en un índice ligero y consultable de todo lo completado.</li>
                   <li><strong>Fecha de la nota ≠ fecha límite:</strong> La fecha que OneNote coloca en la cabecera indica cuándo se creó la nota, no necesariamente cuándo vence la acción. Captúrala solo si coincide con tu fecha objetivo o ajústala para reflejar cuándo quieres actuar.</li>
@@ -8777,11 +8935,12 @@
               </div>
 
               <div class="help-subsection">
-                <h3 class="help-subtitle">2. Cómo gestionar las tareas en el tablero y el calendario</h3>
+                <h3 class="help-subtitle">2. Cómo organizar tus tareas en las cuatro vistas</h3>
                 <ul class="help-list">
+                  <li><strong>Roles, bloques y columnas:</strong> Agrupa grandes ámbitos (p. ej. <em>Personal</em>, <em>Trabajo</em>) en <strong>Roles</strong>, divide cada ámbito en <strong>Bloques de columnas</strong> (p. ej. <em>Afers</em>, <em>Tasques</em>) y usa el <strong>Foco / Zoom global</strong> para trabajar aislado en un ámbito, libreta, proyecto o tarea concreta en todas las vistas a la vez.</li>
+                  <li><strong>Elige la vista adecuada para cada decisión:</strong> Usa el <em>Tablero</em> para priorizar y controlar el WIP, el <em>Calendario</em> para comprometer bloques de tiempo (<em>time-blocking</em> junto a tus reuniones), el <em>Árbol</em> para descomponer iniciativas en subtareas (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>) y revisar tus libretas/secciones en tabla, y el <em>Gantt</em> para visualizar duraciones, hitos y dependencias Fin → Inicio. No hace falta poner fecha ni hora a todo: las tareas sin fecha esperan sin ruido en el tablero y en el panel lateral hasta que decidas agendarlas.</li>
                   <li><strong>Terminar antes de empezar (límite WIP):</strong> La columna <em>En curso</em> está pensada para mantener pocas tareas activas a la vez (por defecto, 3). Superar el límite es una señal visual de dispersión: antes de abrir otro frente, cierra o desbloquea lo que ya está en marcha.</li>
                   <li><strong>Usa <em>Bloqueado / Esperando</em> para proteger tu foco:</strong> Si una tarea depende de un tercero (una respuesta, aprobación o entrega), sácala de <em>En curso</em> y pásala a <em>Bloqueado / Esperando</em>. Libera tu límite WIP sin perder visibilidad para hacer seguimiento.</li>
-                  <li><strong>Tablero para priorizar, Calendario para comprometer tiempo:</strong> Usa el <em>Tablero</em> (con agrupación por fecha, categoría o prioridad) para decidir qué importa ahora, y el <em>Calendario</em> para reservar bloques realistas (<em>time-blocking</em>) junto a tus reuniones. No hace falta poner fecha ni hora a todo: las tareas sin fecha esperan sin ruido en el tablero hasta que decidas agendarlas.</li>
                   <li><strong>Prioridad como criterio de desempate:</strong> Si casi todo es <em>Alta</em>, nada es prioritario. Reserva <em>Alta</em> para lo crítico o de impacto inmediato, deja <em>Media</em> como estándar y usa <em>Baja</em> para mejoras o tareas sin urgencia.</li>
                   <li><strong>Etiquetas breves y consistentes:</strong> Empieza con pocas etiquetas estables (cliente, proyecto, área o tipo de esfuerzo) y evita variantes del mismo nombre. Con un vocabulario corto, los filtros multiselección y la agrupación por categoría multiplican su utilidad.</li>
                   <li><strong>Archiva con regularidad:</strong> La columna <em>Hecho</em> sirve para ver el avance reciente, no como almacén eterno. Archivar lo cerrado mantiene el tablero despejado y ligero sin perder el acceso a las notas de OneNote.</li>
@@ -8791,9 +8950,9 @@
               <div class="help-subsection">
                 <h3 class="help-subtitle">3. Ritmo de trabajo, automatizaciones y propiedad de tus datos</h3>
                 <ul class="help-list">
-                  <li><strong>Captura automática, curación manual:</strong> Si conectas flujos de Power Automate (reuniones de Outlook o una sección de entrada en OneNote), deja que automaticen la captura mecánica, pero reserva la revisión manual para priorizar, etiquetar y decidir qué entra realmente en flujo.</li>
-                  <li><strong>Dos hábitos breves que sostienen el sistema:</strong> Una <em>revisión diaria</em> (2–5 min al iniciar la jornada para mirar el calendario, detectar vencimientos y confirmar tus 1–3 focos en <em>En curso</em>) y una <em>revisión semanal</em> (archivar <em>Hecho</em>, destrabar <em>Bloqueado / Esperando</em> y planificar los bloques clave de la semana siguiente).</li>
-                  <li><strong>Control total sobre tus datos:</strong> Todo el estado vive en un archivo JSON plano bajo tu propio OneDrive, sin servidores intermedios ni formatos cerrados, pensado para adaptarse a tus columnas y evolucionar a tu ritmo.</li>
+                  <li><strong>Captura automática, curación manual:</strong> Tanto si usas el <strong>Puente local Windows COM</strong> (<span class="pwa-code-inline">nexus-onenote-bridge.ps1</span> para OneNote Desktop y Outlook Desktop) como los flujos opcionales de <strong>Power Automate</strong>, deja que automaticen la captura mecánica, pero reserva la revisión manual para priorizar, etiquetar y decidir qué entra realmente en flujo.</li>
+                  <li><strong>Dos hábitos breves que sostienen el sistema:</strong> Una <em>revisión diaria</em> (2–5 min al iniciar la jornada para mirar el calendario, detectar vencimientos y confirmar tus 1–3 focos en <em>En curso</em>) y una <em>revisión semanal</em> (archivar <em>Hecho</em>, destrabar <em>Bloqueado / Esperando</em>, revisar el árbol/Gantt y planificar los bloques clave de la semana siguiente).</li>
+                  <li><strong>Control total sobre tus datos:</strong> Todo el estado vive en un archivo JSON plano (<span class="pwa-code-inline">onenote-kanban.json</span>) bajo tu propio OneDrive y con respaldo local en el navegador, sin servidores intermedios ni formatos cerrados, sincronizado manualmente bajo demanda mediante <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>).</li>
                 </ul>
               </div>
             </div>
@@ -8806,7 +8965,7 @@
                 <div class="help-diagram-legend" aria-label="Leyenda de colores">
                   <span class="help-legend-pill"><span class="help-legend-dot" style="background:#2563eb;"></span>Outlook / Eventos</span>
                   <span class="help-legend-pill"><span class="help-legend-dot" style="background:#7719aa;"></span>OneNote / Notas</span>
-                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#0f766e;"></span>OneDrive + Power Automate</span>
+                  <span class="help-legend-pill"><span class="help-legend-dot" style="background:#0f766e;"></span>OneDrive + Puente COM / PA</span>
                   <span class="help-legend-pill"><span class="help-legend-dot" style="background:#059669;"></span>Conciliación / Hecho</span>
                   <span class="help-legend-pill"><span class="help-legend-dot" style="background:#dc2626;"></span>Borrado / Anti-resurrección</span>
                 </div>
@@ -8822,7 +8981,7 @@
               </div>
 
               <div id="helpDiagramPreview" class="help-diagram-preview" role="button" tabindex="0" aria-label="Ampliar diagrama de flujo en pantalla completa">
-                <svg id="nexusFlowDiagramSvg" viewBox="0 0 1320 1050" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de flujo del funcionamiento de NEXUS con Outlook, OneNote, OneDrive y Power Automate">
+                <svg id="nexusFlowDiagramSvg" viewBox="0 0 1320 1050" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de flujo del funcionamiento de NEXUS con Outlook, OneNote, OneDrive, Puente Windows COM y Power Automate">
                   <defs>
                     <marker id="nf-arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                       <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
@@ -8863,13 +9022,13 @@
 
                   <rect x="50" y="88" width="364" height="76" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" filter="url(#nf-shadow)" />
                   <text x="64" y="108" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">A1 · Creado en Outlook (Calendario)</text>
-                  <text x="64" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Flujo entrante PA → prefijo out_ + outlookEventId</text>
-                  <text x="64" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">Trae fecha/hora, categorías como etiquetas y tag «outlook»</text>
+                  <text x="64" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.3" fill="#334155">Puente COM Outlook o PA → prefijo out_ + outlookEventId</text>
+                  <text x="64" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.3" fill="#475569">Trae fecha/hora, categorías como etiquetas y tag «outlook»</text>
 
                   <rect x="50" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.6" filter="url(#nf-shadow)" />
                   <text x="64" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">A2 · Creado en NEXUS como Evento</text>
-                  <text x="64" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Marcar «Sincronizar con Outlook» (o tag outlook) + día</text>
-                  <text x="64" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#1d4ed8" font-weight="600">Encola outlook:create → PA crea y devuelve eventId</text>
+                  <text x="64" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.3" fill="#334155">Marcar «Sincronizar con Outlook» (o tag outlook) + día</text>
+                  <text x="64" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.1" fill="#1d4ed8" font-weight="600">Encola outlook:create → Puente COM o PA devuelve eventId</text>
 
                   <!-- Carril Central: TAREA LOCAL O PEGADO MANUAL -->
                   <rect x="464" y="60" width="392" height="210" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
@@ -8877,13 +9036,13 @@
 
                   <rect x="478" y="88" width="364" height="76" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.4" filter="url(#nf-shadow)" />
                   <text x="492" y="108" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">B1 · Creada solo en NEXUS</text>
-                  <text x="492" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Sin enlace OneNote ni sincronización con Outlook</text>
-                  <text x="492" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">Vive solo en onenote-kanban.json (Tablero + Calendario)</text>
+                  <text x="492" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.4" fill="#334155">Sin enlace OneNote ni sincronización con Outlook</text>
+                  <text x="492" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.1" fill="#475569">Vive solo en onenote-kanban.json (Tablero · Cal. · Árbol · Gantt)</text>
 
                   <rect x="478" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="5 3" filter="url(#nf-shadow)" />
                   <text x="492" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">B2 · Pegado manual de vínculo OneNote</text>
-                  <text x="492" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Pegar enlace de Página o Párrafo en la caja morada</text>
-                  <text x="492" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#6d28d9" font-weight="600">Acceso Desktop/Web · Sin pageId API (solo lectura)</text>
+                  <text x="492" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.6" fill="#334155">Pegar enlace de Página o Párrafo en la caja morada</text>
+                  <text x="492" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.4" fill="#6d28d9" font-weight="600">Acceso Desktop/Web · Sin pageId API (solo lectura)</text>
 
                   <!-- Carril Derecho: TAREAS / NOTAS (OneNote) -->
                   <rect x="892" y="60" width="392" height="210" rx="10" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.2" />
@@ -8891,13 +9050,13 @@
 
                   <rect x="906" y="88" width="364" height="76" rx="8" fill="#ffffff" stroke="#9333ea" stroke-width="1.4" filter="url(#nf-shadow)" />
                   <text x="920" y="108" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">C1 · Creada en OneNote</text>
-                  <text x="920" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Flujo entrante PA por sección → prefijo on_ + pageId</text>
-                  <text x="920" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#475569">Importa título y enlaces Desktop / Web al tablero</text>
+                  <text x="920" y="126" font-family="system-ui, -apple-system, sans-serif" font-size="10.6" fill="#334155">Flujo entrante PA por sección → prefijo on_ + pageId</text>
+                  <text x="920" y="143" font-family="system-ui, -apple-system, sans-serif" font-size="10.6" fill="#475569">Importa título y enlaces Desktop / Web al tablero</text>
 
                   <rect x="906" y="176" width="364" height="82" rx="8" fill="#ffffff" stroke="#7719aa" stroke-width="1.6" filter="url(#nf-shadow)" />
                   <text x="920" y="196" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">C2 · Creada en NEXUS con página OneNote</text>
-                  <text x="920" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">Elegir sección en árbol, nota padre e indentado (N1–N3)</text>
-                  <text x="920" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#7719aa" font-weight="600">Encola onenote:create → Puente COM crea al instante</text>
+                  <text x="920" y="214" font-family="system-ui, -apple-system, sans-serif" font-size="10.6" fill="#334155">Elegir sección en árbol, nota padre e indentado (N1–N3)</text>
+                  <text x="920" y="232" font-family="system-ui, -apple-system, sans-serif" font-size="10.4" fill="#7719aa" font-weight="600">Encola onenote:create → Puente COM crea al instante</text>
 
                   <!-- Flechas Fase 1 -> Fase 2 -->
                   <line x1="232" y1="270" x2="232" y2="338" stroke="#2563eb" stroke-width="2.2" marker-end="url(#nf-arrow-blue)" />
@@ -8911,8 +9070,8 @@
 
                   <!-- ==================== FASE 2: GESTIÓN EN NEXUS ==================== -->
                   <rect x="18" y="314" width="1284" height="230" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" />
-                  <rect x="34" y="324" width="555" height="22" rx="11" fill="#312e81" />
-                  <text x="48" y="339" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">2 · GESTIÓN EN NEXUS — Tablero Kanban, Calendario y encolado</text>
+                  <rect x="34" y="324" width="600" height="22" rx="11" fill="#312e81" />
+                  <text x="48" y="339" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">2 · GESTIÓN EN NEXUS — 4 Vistas, Jerarquía, Foco global y encolado</text>
 
                   <!-- Caja Izquierda: Bloque Eventos > Agenda -->
                   <rect x="36" y="354" width="392" height="102" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" filter="url(#nf-shadow)" />
@@ -8922,12 +9081,12 @@
                   <text x="52" y="427" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#1e40af">• Se pinta en el Calendario según color de categoría.</text>
                   <text x="52" y="443" font-family="system-ui, -apple-system, sans-serif" font-size="11" fill="#3b82f6">• Si desmarcas Hecho, regresa a Eventos › Agenda.</text>
 
-                  <!-- Caja Derecha: Tablero + Calendario -->
+                  <!-- Caja Derecha: 4 Vistas sincronizadas -->
                   <rect x="464" y="354" width="820" height="102" rx="10" fill="#f8fafc" stroke="#4f46e5" stroke-width="1.5" filter="url(#nf-shadow)" />
-                  <text x="482" y="375" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#312e81">Tablero Kanban + Calendario (Panel de ejecución)</text>
-                  <text x="482" y="396" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#334155">• Flujo Kanban: Pendiente → En curso (límite WIP) → Bloqueado / Esperando → Hecho · Bloques y columnas colapsables</text>
-                  <text x="482" y="415" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#334155">• 3 niveles de fecha: Sin fecha (panel lateral) · Semana ISO (panel Semana) · Día/hora (drag-and-drop en Calendario)</text>
-                  <text x="482" y="434" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#334155">• Organización: prioridad, etiquetas multiselección con color, agrupación colapsable, edición masiva y búsqueda</text>
+                  <text x="482" y="375" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#312e81">4 Vistas sincronizadas: Tablero · Calendario · Árbol · Gantt</text>
+                  <text x="482" y="396" font-family="system-ui, -apple-system, sans-serif" font-size="10.9" fill="#334155">• Jerarquía y flujo: Rol › Bloque › Columna (WIP) + Subtareas N1–N3 (compatible OneNote) y progreso</text>
+                  <text x="482" y="415" font-family="system-ui, -apple-system, sans-serif" font-size="10.9" fill="#334155">• Tiempo y dependencias: Calendario (Sin fecha / Semana ISO / Día-hora) + Gantt (barras, hitos ◆, Fin→Inicio)</text>
+                  <text x="482" y="434" font-family="system-ui, -apple-system, sans-serif" font-size="10.9" fill="#334155">• Foco global (Zoom) en todas las vistas, filtros multiselección, árbol tabular personalizable y edición masiva</text>
 
                   <!-- Flechas internas hacia el disparador de cambios -->
                   <line x1="232" y1="456" x2="232" y2="474" stroke="#d97706" stroke-width="2" />
@@ -8937,12 +9096,12 @@
                   <!-- Barra Disparador de guardado y outbox -->
                   <rect x="200" y="472" width="920" height="60" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6" filter="url(#nf-shadow)" />
                   <text x="660" y="494" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#92400e">Al crear, editar, mover columna, cambiar fecha/hora, etiquetar o completar en NEXUS</text>
-                  <text x="660" y="515" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#78350f">Autoguarda en localStorage + onenote-kanban.json (OneDrive) · Separa pendingOutlookCount y pendingOneNoteCount</text>
+                  <text x="660" y="515" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#78350f">Guarda en localStorage · Pulsa «Sincronizar» (Ctrl+S) para subir a OneDrive · Separa Outlook y OneNote</text>
 
                   <!-- Flecha Fase 2 -> Fase 3 -->
                   <line x1="335" y1="532" x2="335" y2="594" stroke="#0f766e" stroke-width="2.4" marker-end="url(#nf-arrow-teal)" />
-                  <rect x="175" y="547" width="320" height="19" rx="9" fill="#f0fdfa" stroke="#5eead4" stroke-width="1" />
-                  <text x="335" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#0f766e">Outlook → Power Automate · OneNote → Puente COM</text>
+                  <rect x="130" y="547" width="410" height="19" rx="9" fill="#f0fdfa" stroke="#5eead4" stroke-width="1" />
+                  <text x="335" y="560" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.1" font-weight="700" fill="#0f766e">Puente Windows COM (OneNote + Outlook) o Power Automate</text>
 
                   <!-- Flecha retorno Fase 3 -> Fase 2 -->
                   <line x1="985" y1="596" x2="985" y2="536" stroke="#059669" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#nf-arrow-emerald)" />
@@ -8951,19 +9110,19 @@
 
                   <!-- ==================== FASE 3: MOTOR BIDIRECCIONAL ==================== -->
                   <rect x="18" y="568" width="1284" height="206" rx="14" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2" />
-                  <rect x="34" y="578" width="760" height="22" rx="11" fill="#0f766e" />
-                  <text x="48" y="593" font-family="system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">3 · SINCRONIZACIÓN BIDIRECCIONAL DUAL ANTI-BUCLE (Power Automate Cloud + Puente Windows COM)</text>
+                  <rect x="34" y="578" width="820" height="22" rx="11" fill="#0f766e" />
+                  <text x="48" y="593" font-family="system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="700" fill="#ffffff" letter-spacing="0.4">3 · SINCRONIZACIÓN BIDIRECCIONAL DUAL ANTI-BUCLE (Puente Windows COM + Power Automate opcional)</text>
 
-                  <!-- Motores Salientes (PA Outlook + Puente COM OneNote) -->
-                  <rect x="36" y="608" width="588" height="72" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" filter="url(#nf-shadow)" />
-                  <text x="50" y="627" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#1e3a8a">Power Automate Cloud (solo Outlook · pendingOutlookCount &gt; 0)</text>
-                  <text x="50" y="645" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#334155">• Filtra target=="outlook" &amp; status=="pending" → Switch: outlook:create / update / delete</text>
-                  <text x="50" y="663" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#1d4ed8" font-weight="600">• Deja intactas las ops de OneNote en syncOutbox y fija lastWriter="power_automate"</text>
+                  <!-- Motores Salientes (Puente COM OneNote+Outlook + PA opcional) -->
+                  <rect x="36" y="608" width="588" height="72" rx="10" fill="#ffffff" stroke="#7719aa" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="50" y="627" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" font-weight="700" fill="#581c87">Puente Windows COM · nexus-onenote-bridge.ps1 (OneNote + Outlook Desktop)</text>
+                  <text x="50" y="645" font-family="system-ui, -apple-system, sans-serif" font-size="10" fill="#334155">• OneNote: exporta árbol real (blocs/grupos/secciones) y ejecuta create (N1–N3), update y delete</text>
+                  <text x="50" y="663" font-family="system-ui, -apple-system, sans-serif" font-size="9.9" fill="#7719aa" font-weight="600">• Outlook: importa y sincroniza eventos (-OutlookAccount) sin conflictos en OneDrive</text>
 
-                  <rect x="36" y="688" width="588" height="72" rx="10" fill="#ffffff" stroke="#7719aa" stroke-width="1.5" filter="url(#nf-shadow)" />
-                  <text x="50" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#581c87">Puente Windows COM · nexus-onenote-bridge.ps1 (solo OneNote Desktop)</text>
-                  <text x="50" y="725" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#334155">• Exporta árbol real (blocs/grupos/secciones/páginas) y ejecuta create (posición+indent), update y delete</text>
-                  <text x="50" y="743" font-family="system-ui, -apple-system, sans-serif" font-size="10.7" fill="#7719aa" font-weight="600">• Sincronización directa en OneNote Desktop al instante · deja intactas las ops de Outlook</text>
+                  <rect x="36" y="688" width="588" height="72" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" filter="url(#nf-shadow)" />
+                  <text x="50" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="11.8" font-weight="700" fill="#1e3a8a">Alternativa Cloud · Power Automate (solo Outlook · pendingOutlookCount &gt; 0)</text>
+                  <text x="50" y="725" font-family="system-ui, -apple-system, sans-serif" font-size="10.4" fill="#334155">• Filtra target=="outlook" &amp; status=="pending" → Switch: outlook:create / update / delete</text>
+                  <text x="50" y="743" font-family="system-ui, -apple-system, sans-serif" font-size="10.4" fill="#1d4ed8" font-weight="600">• Conserva intactas las ops de OneNote en syncOutbox y fija lastWriter="power_automate"</text>
 
                   <!-- Flecha horizontal Motores -> Conciliación NEXUS -->
                   <line x1="624" y1="684" x2="692" y2="684" stroke="#059669" stroke-width="2.4" marker-end="url(#nf-arrow-emerald)" />
@@ -8972,12 +9131,12 @@
 
                   <!-- Conciliación NEXUS -->
                   <rect x="696" y="608" width="588" height="152" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.5" filter="url(#nf-shadow)" />
-                  <text x="712" y="629" font-family="system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">Conciliación en NEXUS (recarga cada 25 s o al volver a la pestaña)</text>
-                  <text x="712" y="650" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">1. Detecta cambios en OneDrive (si editas a la vez → muestra banner de conflicto)</text>
-                  <text x="712" y="669" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">2. Aplica syncAcks: vincula nuevos eventId, pageId, desktopUri y webUrl a la tarjeta</text>
-                  <text x="712" y="688" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">3. Registra cada confirmación en Historial reciente (syncHistory) o en Errores</text>
-                  <text x="712" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#334155">4. Guardia anti-resurrección (syncDeleted): si un flujo entrante reimporta una tarjeta</text>
-                  <text x="712" y="724" font-family="system-ui, -apple-system, sans-serif" font-size="11.1" fill="#059669" font-weight="600">   que borraste en NEXUS, se descarta sola para no resucitarla</text>
+                  <text x="712" y="629" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#065f46">Conciliación en NEXUS (al abrir la app o al pulsar «Sincronizar» / Ctrl+S)</text>
+                  <text x="712" y="650" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">1. Al abrir carga el último JSON de OneDrive; al sincronizar absorbe cambios sin perder tu sesión</text>
+                  <text x="712" y="669" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">2. Aplica syncAcks: vincula nuevos eventId, pageId, desktopUri y webUrl a la tarjeta</text>
+                  <text x="712" y="688" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">3. Registra cada confirmación en Historial reciente (syncHistory) o en Errores</text>
+                  <text x="712" y="707" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#334155">4. Guardia anti-resurrección (syncDeleted): si un flujo entrante reimporta una tarjeta</text>
+                  <text x="712" y="724" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#059669" font-weight="600">   que borraste en NEXUS, se descarta sola para no resucitarla</text>
                   <text x="712" y="746" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#64748b">Recuperación automática de JSON (BOM y bytes sobrantes al final en OneDrive).</text>
 
                   <!-- Flechas hacia Fase 4 -->
@@ -9016,7 +9175,7 @@
                   <text x="908" y="886" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">• Registra tombstone en syncDeleted /</text>
                   <text x="908" y="902" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1e293b">  syncDeletedIds (impide resurrecciones).</text>
                   <text x="908" y="924" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#1d4ed8" font-weight="600">• Outlook (con eventId): encola outlook:delete</text>
-                  <text x="908" y="940" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#1e40af">  Power Automate borra el evento (configurable)</text>
+                  <text x="908" y="940" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#1e40af">  Puente COM o PA borra el evento (configurable)</text>
                   <text x="908" y="962" font-family="system-ui, -apple-system, sans-serif" font-size="11.2" fill="#b91c1c" font-weight="600">• OneNote (con pageId): encola onenote:delete</text>
                   <text x="908" y="978" font-family="system-ui, -apple-system, sans-serif" font-size="10.8" fill="#7f1d1d">  Puente COM la mueve a la Papelera del bloc</text>
                   <text x="908" y="998" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" fill="#475569">• Sin ID externo: solo se elimina en NEXUS</text>
@@ -9037,93 +9196,125 @@
           <div class="help-group-label">Referencia rápida de funciones</div>
 
           <details class="help-section">
-            <summary>1. Tablero Kanban y gestión de columnas</summary>
+            <summary>1. Tablero Kanban: Roles, Bloques y Columnas</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Crear tarjetas:</strong> Pulsa <strong>+ Nueva tarjeta</strong>, el icono <strong>+</strong> de cualquier columna o la tecla <span class="help-kbd">N</span>.</li>
-                <li><strong>Marcar como hecha (tick):</strong> Pulsa el círculo junto al título de cualquier tarjeta (tanto en el tablero como en cualquier vista del calendario) para moverla directamente a la columna <strong>Hecho</strong>. Si vuelves a pulsarlo, regresa a su columna anterior.</li>
-                <li><strong>Mover y reordenar:</strong> Arrastra tarjetas entre columnas. Si el orden está en <em>Manual</em>, también puedes fijar su posición exacta dentro de la columna.</li>
-                <li><strong>Desplazarse por el tablero (pinchar y arrastrar):</strong> Pincha y arrastra sobre el fondo del tablero o espacios libres de columnas/bloques (o usa el botón central del ratón en cualquier punto) para desplazarte horizontalmente por el tablero y verticalmente dentro de columnas largas sin interferir con el arrastre de tarjetas.</li>
-                <li><strong>Columnas personalizables:</strong> Haz clic sobre el título de una columna para renombrarla al instante, o pulsa el icono de lápiz para ajustar su <strong>límite WIP</strong>, asignarla a un <strong>bloque superior</strong>, moverla de posición o eliminarla (sus tarjetas pasan a la primera columna disponible).</li>
-                <li><strong>Bloques superiores de columnas:</strong> Pulsa <strong>+ Bloque</strong> para agrupar varias columnas bajo un mismo contenedor jerárquico superior (por ejemplo, <em>Ejecución</em> o <em>Descubrimiento</em>). Desde su cabecera puedes renombrarlo al instante, <strong>contraerlo o expandirlo</strong> como una franja vertical compacta (indicando número de columnas y total de tarjetas), añadir columnas dentro, reordenarlo en el tablero o eliminarlo (sin borrar sus columnas). Arrastrar una tarjeta sobre un bloque contraído la mueve automáticamente a su primera columna.</li>
-                <li><strong>Contraer columnas verticalmente:</strong> Pulsa el icono <strong>«</strong> en la cabecera de cualquier columna para colapsarla en una franja vertical compacta (manteniendo visible su título en vertical y el contador de tarjetas/WIP). Haz clic en la franja o en <strong>»</strong> para expandirla de nuevo, o usa el botón de expansión en la barra superior. El estado se guarda automáticamente y puedes seguir arrastrando tarjetas sobre una columna contraída para moverlas a ella.</li>
-                <li><strong>Eliminar tarjetas:</strong> Desde el icono de papelera de la tarjeta o dentro de <em>Editar tarjeta</em> (requiere 2 clics para confirmar).</li>
-                <li><strong>Selección y edición masiva:</strong> Marca la casilla cuadrada de cualquier tarjeta o pulsa el icono de selección en la cabecera de una columna para <strong>seleccionar todas las tarjetas de esa columna</strong> (púlsalo de nuevo para deseleccionarlas). Al activar la barra de acciones en lote puedes <strong>editar en lote</strong> (mover de columna, cambiar prioridad, fijar/quitar fecha límite y añadir, quitar o reemplazar etiquetas), <strong>archivar</strong>, <strong>eliminar</strong> (2 clics), <strong>seleccionar todas</strong> las tarjetas del tablero o <strong>seleccionar visibles</strong> (cuando hay filtros activos, grupos, columnas o bloques colapsados; excluye las tarjetas ocultas por filtro o dentro de elementos contraídos).</li>
+                <li><strong>Crear tarjetas:</strong> Pulsa <strong>+ Tarjeta</strong> en la barra superior, el icono <strong>+</strong> de cualquier columna o la tecla <span class="help-kbd">N</span>.</li>
+                <li><strong>Jerarquía del tablero en 3 niveles (<em>Estructura del tablero</em> junto a + Tarjeta):</strong>
+                  <ul class="help-list" style="margin-top:4px;">
+                    <li><strong>Roles (<em>Nuevo rol</em>):</strong> Nivel superior (p. ej. <em>Personal</em>, <em>Trabajo</em>) que agrupa bloques de columnas y/o columnas sueltas. Se renombra en línea, puede reordenarse, colapsarse como franja vertical compacta (aceptando soltar tarjetas) y eliminarse sin borrar sus bloques ni columnas.</li>
+                    <li><strong>Bloques de columnas (<em>Nuevo bloque de columnas</em>):</strong> Nivel intermedio (p. ej. <em>Afers</em>, <em>Tasques</em>) dentro de un Rol o independiente. Permite renombrarlo al instante, colapsarlo verticalmente (soltar tarjetas encima las envía a su primera columna), añadir columnas dentro, reordenarlo o eliminarlo sin borrar sus columnas.</li>
+                    <li><strong>Columnas (<em>Nueva columna</em>):</strong> Haz clic en su título para renombrarla al instante, o pulsa el lápiz para ajustar su <strong>límite WIP</strong>, asignarla a un Rol o Bloque, moverla de posición o eliminarla (sus tarjetas pasan a otra columna). Pulsa <strong>«</strong> / <strong>»</strong> para contraerla en franja vertical compacta o usa el botón de expansión del menú <strong>Vista</strong>.</li>
+                  </ul>
+                </li>
+                <li><strong>Marcar como hecha (tick):</strong> Pulsa el círculo junto al título de cualquier tarjeta (en Tablero, Calendario o Árbol) para moverla a <strong>Hecho</strong>; volver a pulsarlo la devuelve a su columna anterior.</li>
+                <li><strong>Mover, reordenar y desplazarse:</strong> Arrastra tarjetas entre columnas (con orden <em>Manual</em> fija su posición exacta). Pincha y arrastra sobre el fondo o espacios libres (o usa el botón central del ratón) para desplazarte horizontal y verticalmente por el tablero sin interferir con el arrastre de tarjetas.</li>
+                <li><strong>Eliminar y edición masiva:</strong> Usa la papelera de la tarjeta o dentro del modal (2 clics para confirmar). Marca casillas en tarjetas o el icono de selección en columnas para activar la barra de acciones en lote: <strong>editar en lote</strong> (columna, prioridad, fecha límite, etiquetas), <strong>archivar</strong>, <strong>eliminar</strong>, <strong>seleccionar todas</strong> o <strong>seleccionar visibles</strong> (excluyendo elementos ocultos por filtro o roles/bloques/columnas contraídos).</li>
               </ul>
             </div>
           </details>
 
           <details class="help-section">
-            <summary>2. Filtros multiselección, ordenación y agrupación colapsable</summary>
+            <summary>2. Foco / Zoom global transversal (todas las vistas)</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Búsqueda y filtros multiselección:</strong> Filtra en tiempo real por texto y selecciona una o varias <strong>prioridades</strong> y/o <strong>etiquetas</strong> (incluyendo <em>Sin etiqueta</em>) desde los desplegables con casillas, aplicables tanto al Tablero como al Calendario.</li>
-                <li><strong>Gestión de etiquetas y colores (multiselección):</strong> Tanto al editar tarjetas (individual o en lote) como desde <em>Etiqueta → Gestionar</em>, puedes marcar varias etiquetas, crear nuevas y asignar un <strong>color</strong> a cada una (que colorea tanto la insignia como los eventos del Calendario). La etiqueta <span class="pwa-code-inline">outlook</span> es una <strong>etiqueta del sistema</strong>: siempre está disponible, no se puede eliminar y se mantiene <strong>transparente</strong> (no le afecta la selección de colores).</li>
-                <li><strong>Ordenar columnas:</strong> Ordena por <em>Manual</em>, <em>Fecha (próximas/lejanas)</em>, <em>Nombre (A–Z / Z–A)</em>, <em>Prioridad</em> o <em>Categoría</em>.</li>
-                <li><strong>Agrupar dentro de columnas:</strong> Agrupa por <em>Fecha</em> (Vencidas, Hoy, Próximos 7 días, Más adelante, Sin fecha), <em>Categoría</em> o <em>Prioridad</em>. Haz clic en la cabecera de cualquier grupo para <strong>colapsarlo o expandirlo</strong>, o usa los botones <strong>Contraer todo</strong> y <strong>Expandir todo</strong> que aparecen junto al selector de agrupación (el estado se guarda automáticamente).</li>
-                <li><strong>Tarjetas con varias categorías:</strong> Al agrupar por <em>Categoría</em>, las tarjetas con múltiples etiquetas aparecen en cada uno de sus grupos marcadas con un borde discontinuo y la insignia <span class="pwa-code-inline">×2</span>, <span class="pwa-code-inline">×3</span>, etc.</li>
+                <li><strong>Aislamiento multivista:</strong> Focaliza cualquier nivel jerárquico y trabaja solo sobre su alcance simultáneamente en <strong>Tablero</strong>, <strong>Calendario</strong>, <strong>Árbol</strong> y <strong>Gantt</strong>: <strong>Rol</strong>, <strong>Bloque</strong>, <strong>Columna</strong>, <strong>Libreta</strong>, <strong>Grupo de secciones</strong>, <strong>Sección</strong>, <strong>Etiqueta</strong> o <strong>Tarjeta</strong> (mostrando únicamente esa tarjeta y toda su descendencia).</li>
+                <li><strong>Cómo activarlo:</strong> Pulsa el icono de lupa (<strong>🔍</strong>) en cabeceras de Rol/Bloque/Columna y pie de tarjeta en <em>Tablero</em>; en cabeceras de columna del panel lateral y tarjetas del <em>Calendario</em>; en cualquier fila del <em>Árbol</em> (o con <span class="help-kbd">Z</span> / <span class="help-kbd">Alt+Enter</span>); en grupos y filas del <em>Gantt</em>; mediante el botón <strong>Focalizar</strong> dentro del modal de tarjeta; o desde el desplegable <strong>Foco</strong> en la barra superior.</li>
+                <li><strong>Barra de foco y navegación:</strong> Muestra el tipo de foco, migas de pan clicables (<span class="pwa-code-inline">Todo › Rol › Bloque › Columna / Libreta / Sección / Tarea</span>), contador de tareas en foco, <strong>↑ Subir nivel</strong> (también con <span class="help-kbd">Esc</span>) y <strong>✕ Salir del foco</strong>.</li>
+                <li><strong>Comportamiento inteligente:</strong> El foco activo persiste al cambiar de vista, cambiar la agrupación del Árbol/Gantt o recargar la página. Al pulsar <strong>+ Tarjeta</strong> con foco activo se preselecciona automáticamente una columna de su alcance, y al focalizar una tarjeta concreta sus subtareas siguen visibles aunque esté activo <em>Vista → Ocultar subtareas</em>.</li>
               </ul>
             </div>
           </details>
 
           <details class="help-section">
-            <summary>3. Vista de Calendario (Semanal por defecto, Diario y Mensual)</summary>
+            <summary>3. Filtros multiselección, búsqueda y menú Vista</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Cambiar vista y modo:</strong> Alterna entre <em>Tablero</em> y <em>Calendario</em> arriba a la izquierda. El calendario abre en modo <strong>Semanal</strong> por defecto y permite cambiar a <strong>Diario</strong> o <strong>Mensual</strong>.</li>
-                <li><strong>Duración proporcional, «Todo el día» y tick:</strong> Las tarjetas admiten <em>Hora inicio</em> y <em>Hora fin</em>, o bien marcar la casilla <strong>Todo el día</strong> al editar una tarjeta con fecha para quitar las horas y situarla en la franja superior. En las vistas <strong>Semanal</strong> y <strong>Diaria</strong> los bloques con hora se extienden proporcionalmente a su duración (repartiéndose en columnas si solapan), y todas las vistas incluyen el tick de completado.</li>
-                <li><strong>Número de semana y colores por categoría:</strong> Todas las vistas del calendario muestran el <strong>número de semana ISO</strong> (<span class="pwa-code-inline">S01</span>–<span class="pwa-code-inline">S53</span>; en vista mensual puedes hacer clic en el número de semana para saltar a la vista semanal). Además, los eventos y etiquetas se colorean automáticamente según su categoría: <strong>10-DAR</strong> (verde), <strong>20-EDL</strong> (violeta), <strong>30-ERG</strong> (amarillo), <strong>40-LAE</strong> (azul), <strong>50-RGM</strong> (naranja) y <strong>60-FTS</strong> (rojo).</li>
-                <li><strong>Orden en vista mensual:</strong> Los eventos <em>sin hora</em> aparecen siempre arriba de cada día, encima de los que tienen hora asignada.</li>
-                <li><strong>Navegación rápida:</strong> Usa <em>Hoy</em>, <span class="help-kbd">←</span> / <span class="help-kbd">→</span>, o haz clic en el número de un día para abrir directamente su agenda diaria.</li>
-                <li><strong>Crear con fecha/hora:</strong> Pulsa el botón <strong>+</strong> de un día (mensual) o haz clic en cualquier franja horaria (semanal/diaria).</li>
-                <li><strong>Fecha límite por semana y columna «Semana»:</strong> Al crear o editar una tarjeta (o en edición masiva) puedes elegir <strong>Semana</strong> en lugar de <em>Día concreto</em>. Estas tarjetas se muestran en la nueva columna colapsable <strong>Semana</strong> junto a <strong>Sin fecha</strong> en la vista Calendario, adaptada automáticamente a la semana o mes que estés visualizando (con opción de activar <em>Todas</em> para ver todas las semanas y <em>Ocultar comp.</em>).</li>
-                <li><strong>Columna colapsable «Sin fecha»:</strong> Muestra las tarjetas sin día ni semana asignados junto a la columna <strong>Semana</strong>, <strong>agrupadas de forma colapsable por la columna del tablero</strong> en la que se encuentran. Puedes <strong>contraer o expandir</strong> cada columna de forma independiente, <strong>cambiar las columnas laterales a la izquierda o a la derecha</strong> del calendario con el icono de posición lateral, activar <strong>Ocultar completadas</strong> y crear tarjetas directamente desde su cabecera.</li>
-                <li><strong>Drag-and-drop:</strong> Arrastra cualquier tarjeta a otro día (en mensual conserva su horario), a otra franja horaria (recalcula automáticamente la hora de fin conservando la duración), a la zona <em>Sin hora</em>, a la columna <strong>Semana</strong> (para asignarla a la semana visible sin día concreto), o a <strong>Sin fecha</strong> para quitarle tanto el día como la semana al instante.</li>
+                <li><strong>Búsqueda y filtros multiselección:</strong> Filtra en tiempo real por texto y selecciona una o varias <strong>Prioridades</strong> y/o <strong>Etiquetas</strong> (incluida <em>Sin etiqueta</em>), combinables con el desplegable <strong>Foco</strong> y aplicables a las <strong>4 vistas</strong>.</li>
+                <li><strong>Menú Vista (Tablero y Calendario):</strong> Permite <strong>Ordenar tarjetas</strong> (<em>Manual</em>, <em>Fecha próximas/lejanas</em>, <em>Nombre A–Z/Z–A</em>, <em>Prioridad</em>, <em>Categoría</em>), <strong>Agrupar dentro de columnas</strong> (<em>Fecha</em>, <em>Categoría</em> —las multi-etiqueta se marcan con borde discontinuo e insignia <span class="pwa-code-inline">×2</span>/<span class="pwa-code-inline">×3</span>—, o <em>Prioridad</em>) con botones <strong>Contraer grupos / Expandir grupos</strong>, expandir todas las columnas/bloques/roles contraídos, y activar <strong>Ocultar subtareas</strong> para ver solo tareas principales.</li>
+                <li><strong>Gestión de etiquetas y colores:</strong> Configúralas al editar tarjetas o desde <em>Más opciones (⋮) → Gestionar etiquetas</em>. Cada color tiñe la insignia y los bloques en Calendario/Gantt. La etiqueta de sistema <span class="pwa-code-inline">outlook</span> siempre existe, no se puede eliminar y se mantiene transparente.</li>
               </ul>
             </div>
           </details>
 
           <details class="help-section">
-            <summary>4. Vínculos con OneNote (Página y Párrafo)</summary>
+            <summary>4. Vista de Calendario (Semanal, Diario y Mensual)</summary>
+            <div class="help-section-body">
+              <ul class="help-list">
+                <li><strong>Cambiar vista y modo:</strong> Alterna entre <em>Tablero</em>, <em>Calendario</em>, <em>Árbol</em> y <em>Gantt</em> arriba a la izquierda. El calendario abre en modo <strong>Semanal</strong> por defecto y permite pasar a <strong>Diario</strong> o <strong>Mensual</strong>.</li>
+                <li><strong>Duración proporcional, «Todo el día» y tick:</strong> Las tarjetas admiten <em>Hora inicio</em> y <em>Hora fin</em>, o marcar <strong>Todo el día</strong> para mostrarlas en la franja superior. En <strong>Semanal</strong> y <strong>Diaria</strong> los bloques con hora escalan proporcionalmente a su duración (repartiéndose si solapan), y todas las vistas incluyen el tick de completado.</li>
+                <li><strong>Número de semana y colores por categoría:</strong> Muestra siempre la <strong>semana ISO</strong> (<span class="pwa-code-inline">S01</span>–<span class="pwa-code-inline">S53</span>; en mensual haz clic en el número de semana para ir a la vista semanal). Colores automáticos por categoría: <strong>10-DAR</strong> (verde), <strong>20-EDL</strong> (violeta), <strong>30-ERG</strong> (amarillo), <strong>40-LAE</strong> (azul), <strong>50-RGM</strong> (naranja) y <strong>60-FTS</strong> (rojo).</li>
+                <li><strong>Navegación, orden mensual y creación rápida:</strong> En mensual las tarjetas sin hora aparecen arriba. Usa <em>Hoy</em>, botones <span class="help-kbd">←</span> / <span class="help-kbd">→</span>, clic en el número del día para ir a su vista diaria, botón <strong>+</strong> de cada día o clic en cualquier franja horaria.</li>
+                <li><strong>Paneles laterales «Semana» y «Sin fecha» + drag-and-drop:</strong> El panel colapsable <strong>Semana</strong> agrupa tareas con límite semanal (con opciones <em>Todas</em> y <em>Ocultar comp.</em>). El panel <strong>Sin fecha</strong> agrupa de forma colapsable por <strong>columna del tablero</strong> (con lupa de foco en cabecera de columna y tarjeta), permite <strong>Ocultar comp.</strong>, crear tareas y alternar el lado izquierdo/derecho. Arrastra cualquier tarjeta entre días, franjas horarias (conserva duración), <em>Sin hora</em>, <em>Semana</em> o <em>Sin fecha</em>.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="help-section">
+            <summary>5. Vista Árbol tabular (TreeGrid) y subtareas (N1–N3)</summary>
+            <div class="help-section-body">
+              <ul class="help-list">
+                <li><strong>Jerarquía de tareas hasta 3 niveles:</strong> Asigna una <em>Tarea padre</em> desde el modal, crea subtareas en línea con el botón <strong>+</strong> de la fila, arrastra una tarjeta sobre otra en el Árbol (o suéltala en la zona superior para pasar a Nivel 1) o indenta con <span class="help-kbd">Tab</span> / <span class="help-kbd">Shift+Tab</span>. Respeta el máximo de 3 niveles (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>) compatible con OneNote.</li>
+                <li><strong>5 modos de agrupación:</strong> Alterna entre <strong>OneNote</strong> (Libreta › Grupo de secciones › Sección › Tareas), <strong>Roles / Col.</strong> (Rol › Bloque › Columna › Tareas), <strong>Completo</strong> (Rol › Bloque › Columna › Libreta › Sección › Tareas), <strong>Solo tareas</strong> y <strong>Etiquetas</strong>.</li>
+                <li><strong>Tabla personalizable (columnas móviles y redimensionables):</strong> Columnas <em>Título, Niv., ON, ✓, %, Inicio, Vencimiento, Rol, Grupo, Estado, Prioridad, Etiquetas, Subtareas y Acc.</em> Ordena haciendo clic en la cabecera, ajusta anchos arrastrando el separador vertical, <strong>mueve columnas a izquierda o derecha</strong> arrastrando cabeceras (o con <span class="help-kbd">Alt+←</span> / <span class="help-kbd">Alt+→</span>) y usa <strong>Restablecer col.</strong> cuando lo necesites (se guarda automáticamente).</li>
+                <li><strong>Edición rápida y cálculo agregado:</strong> Doble clic o <span class="help-kbd">F2</span> edita el título en línea, <span class="help-kbd">Espacio</span> marca como hecha, <strong>+</strong> crea tareas dentro de secciones, columnas o subtareas, con botones <strong>Expandir todo</strong>, <strong>Contraer todo</strong>, <strong>Ocultar hechas</strong>, resumen de avance (%) y fechas derivadas automáticas.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="help-section">
+            <summary>6. Vista Diagrama de Gantt y dependencias</summary>
+            <div class="help-section-body">
+              <ul class="help-list">
+                <li><strong>Escalas y agrupación:</strong> Cambia la escala entre <strong>Día</strong>, <strong>Semana</strong>, <strong>Mes</strong> y <strong>Trimestre</strong>; agrupa por <strong>Jerarquía</strong>, <strong>OneNote</strong>, <strong>Columnas</strong> (muestra <span class="pwa-code-inline">Rol › Bloque › Columna</span>) o <strong>Etiquetas</strong>; usa <strong>Hoy</strong>, <strong>Ajustar todo</strong>, <strong>Ocultar hechas</strong>, <strong>Mostrar sin fecha</strong> y ajusta el ancho del panel lateral arrastrando su borde.</li>
+                <li><strong>Barras, progreso agregado e hitos:</strong> Arrastra una barra para reprogramarla manteniendo duración, arrastra sus bordes izquierdo/derecho para cambiar <em>Fecha inicio</em> o <em>Vencimiento</em>, visualiza barras resumen automáticas en tareas padre y marca tareas puntuales como <strong>Hito (◆)</strong> desde el modal.</li>
+                <li><strong>Dependencias Fin → Inicio:</strong> Arrastra desde el conector circular de una barra/hito hasta otra tarea (o selecciónalas en el modal). Las dependencias con solapamiento o conflicto de fechas se muestran en <strong>rojo</strong>; haz <strong>clic sobre una flecha</strong> para eliminarla.</li>
+                <li><strong>Tareas sin fecha y foco:</strong> Con <strong>Mostrar sin fecha</strong> activo puedes pulsar <strong>+ Programar hoy</strong> o hacer clic directamente en el día de la fila para fecharla; tanto las cabeceras de grupo como cada tarea incorporan el botón de <strong>Foco global</strong>.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="help-section">
+            <summary>7. Vínculos con OneNote (Página, Párrafo y creación de notas)</summary>
             <div class="help-section-body">
               <ul class="help-list">
                 <li><strong>Pegado inteligente:</strong> En OneNote usa <em>Copiar vínculo a la página</em> o <em>Copiar vínculo al párrafo</em> y pégalo en la caja morada de la tarjeta. Detecta automáticamente el enlace de escritorio (<span class="pwa-code-inline">onenote:...</span>), el enlace web y el título.</li>
-                <li><strong>Página vs. Párrafo:</strong> <em>Página</em> abre la nota completa; <em>Párrafo</em> salta directamente a la línea concreta dentro de la nota y muestra una etiqueta azul.</li>
-                <li><strong>Fecha y hora de la nota:</strong> El vínculo de OneNote no incluye fecha ni hora. Si deseas capturarlas, copia la línea de fecha/hora de la cabecera de la nota y pégala también en la misma caja (o selecciónalas manualmente).</li>
+                <li><strong>Página vs. Párrafo:</strong> <em>Página</em> abre la nota completa; <em>Párrafo</em> salta directamente a la línea concreta dentro de la nota y muestra una insignia azul.</li>
+                <li><strong>Creación de notas en OneNote y fecha de cabecera:</strong> Desde el modal de tarjeta puedes crear una página nueva eligiendo la sección del árbol real de OneNote, la nota previa de referencia y el indentado (<em>Mismo nivel</em> o <em>+1 Indentado</em>) para que el Puente COM la genere al instante. Si deseas capturar la fecha/hora de la nota, pégala también en la misma caja o ajústala manualmente.</li>
               </ul>
             </div>
           </details>
 
           <details class="help-section">
-            <summary>5. Sincronización con OneDrive y Power Automate</summary>
+            <summary>8. Sincronización con OneDrive, Puente COM (Windows) y Power Automate</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Archivo compartido:</strong> Usa <em>Abrir JSON (OneDrive)</em> o <em>Crear JSON (OneDrive)</em> para vincular <span class="pwa-code-inline">onenote-kanban.json</span> (requiere Chrome, Edge o Brave en escritorio).</li>
-                <li><strong>Sincronización manual (manda la sesión actual):</strong> Al abrir la app se carga la última versión del JSON de OneDrive. Mientras trabajas, tus cambios se guardan en local sin observar ni escribir continuamente en disco. Cuando quieras subir cambios, pulsa el botón <strong>Sincronizar</strong> (o <span class="pwa-code-inline">Ctrl+S</span>): NEXUS absorbe silenciosamente los <span class="pwa-code-inline">syncAcks</span> y el árbol de OneNote para evitar duplicados y <strong>sobrescribe el JSON</strong> desde tu sesión.</li>
-                <li><strong>Aviso al salir sin sincronizar:</strong> Si intentas cerrar la pestaña con cambios locales pendientes de subir al JSON, el navegador te avisará para que puedas pulsar <strong>Sincronizar</strong> antes de salir. También puedes usar <em>OneDrive → Recargar desde OneDrive</em> si quieres traer la versión remota manualmente.</li>
-                <li><strong>Flujos de Power Automate y enrutado automático de Outlook:</strong> Compatible con los flujos de <em>Outlook</em> (eventos nuevos, actualizados o próximos 30 días, prefijo <span class="pwa-code-inline">out_</span>; las categorías de Outlook en <span class="pwa-code-inline">categories</span> o <span class="pwa-code-inline">tags</span> se importan automáticamente como etiquetas y colorean el evento) y de <em>OneNote</em> (importación por sección, prefijo <span class="pwa-code-inline">on_</span>) sin crear duplicados. Además, cualquier tarjeta pendiente que tenga la etiqueta <span class="pwa-code-inline">outlook</span> se mueve automáticamente al bloque <strong>Eventos</strong>, columna <strong>Agenda</strong> (creándolos si aún no existen).</li>
-                <li><strong>Sincronización bidireccional (Outbox en JSON):</strong> Cada modificación que haces en NEXUS sobre tarjetas vinculadas (o nuevas marcadas para Outlook/OneNote) se encola automáticamente en <span class="pwa-code-inline">syncOutbox</span> dentro de <span class="pwa-code-inline">onenote-kanban.json</span> con protección anti-bucle (<span class="pwa-code-inline">syncMeta.lastWriter</span>). Abre <em>OneDrive → Bidireccional (Outlook / OneNote)</em> para ver la cola de cambios, configurar secciones de OneNote y copiar los flujos de Power Automate listos para usar.</li>
-                <li><strong>Copia de seguridad:</strong> Puedes usar <em>Exportar JSON</em> e <em>Importar JSON</em> en cualquier momento.</li>
+                <li><strong>Archivo compartido:</strong> Usa <em>Abrir JSON (OneDrive)</em> o <em>Crear JSON (OneDrive)</em> en el menú <em>Local / OneDrive</em> para vincular <span class="pwa-code-inline">onenote-kanban.json</span> (requiere Chrome, Edge o Brave en escritorio; tras reiniciar dispone del botón rápido <strong>Cargar OneDrive</strong>, y en móvil de <em>Cargar JSON</em> / <em>Exportar JSON</em>).</li>
+                <li><strong>Sincronización manual (manda la sesión actual):</strong> Al abrir la app se carga el último JSON de OneDrive. Mientras trabajas los cambios se guardan localmente en <span class="pwa-code-inline">localStorage</span>; cuando quieras subirlos pulsa <strong>Sincronizar</strong> (o <span class="help-kbd">Ctrl+S</span>) para absorber silenciosamente <span class="pwa-code-inline">syncAcks</span> y el árbol de OneNote y sobrescribir el JSON sin perder ediciones. Si hay cambios sin subir al cerrar la pestaña verás un aviso, y siempre puedes usar <em>Recargar desde OneDrive</em>.</li>
+                <li><strong>Puente local Windows COM (<span class="pwa-code-inline">scripts/nexus-onenote-bridge.ps1</span>):</strong> Procesa bidireccionalmente tanto <strong>OneNote Desktop</strong> (árbol real, creación con indentado N1–N3, actualización de bloque de estado sin tocar notas y borrado) como <strong>Outlook Desktop</strong> (importación de calendario y creación/edición/borrado, con parámetro <span class="pwa-code-inline">-OutlookAccount</span>), evitando conflictos de OneDrive.</li>
+                <li><strong>Power Automate (alternativa cloud para Outlook) y enrutado automático:</strong> Compatible con flujos de Outlook/OneNote mediante protección anti-bucle (<span class="pwa-code-inline">syncMeta.lastWriter</span> y conteos separados en <span class="pwa-code-inline">syncOutbox</span>). Toda tarjeta pendiente con etiqueta <span class="pwa-code-inline">outlook</span> se enruta automáticamente a <strong>Eventos › Agenda</strong>. Abre <em>OneDrive → Bidireccional (Outlook / OneNote)</em> (o <em>Más opciones (⋮) → Sincronización bidireccional…</em>) para ver el Outbox, configurar secciones y copiar los flujos.</li>
               </ul>
             </div>
           </details>
 
           <details class="help-section">
-            <summary>6. Archivo histórico</summary>
+            <summary>9. Archivo histórico</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Archivar:</strong> Usa el icono de archivo en cada tarjeta, el botón <em>Archivar tarjeta</em> al editar, o <em>Archivar todo</em> en la columna <strong>Hecho</strong>.</li>
-                <li><strong>Consultar y restaurar:</strong> Abre <strong>Archivo (N)</strong> para buscar tareas completadas, abrir sus notas en OneNote, restaurarlas al tablero o eliminarlas definitivamente.</li>
+                <li><strong>Archivar:</strong> Usa el icono de archivo en cada tarjeta, el botón <em>Archivar tarjeta</em> dentro del modal de edición, la barra de acciones masivas o <em>Archivar todo</em> en la columna <strong>Hecho</strong>.</li>
+                <li><strong>Consultar y restaurar:</strong> Abre el icono compacto de <strong>Archivo</strong> (con contador) en la barra superior para buscar tareas completadas, abrir sus notas en OneNote, restaurarlas al tablero o eliminarlas definitivamente.</li>
               </ul>
             </div>
           </details>
 
           <details class="help-section">
-            <summary>7. Instalar como App (PWA) y atajos de teclado</summary>
+            <summary>10. Instalar como App (PWA) y atajos de teclado</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Instalar App:</strong> Pulsa <strong>Instalar App</strong> para abrir el asistente de instalación en ventana independiente o descargar <span class="pwa-code-inline">manifest.json</span> y <span class="pwa-code-inline">sw.js</span>.</li>
-                <li><strong>Atajos de teclado:</strong> <span class="help-kbd">Ctrl+S</span> Sincronizar ahora (sobrescribir JSON) &middot; <span class="help-kbd">N</span> Nueva tarjeta &middot; <span class="help-kbd">?</span> Abrir ayuda &middot; <span class="help-kbd">Esc</span> Cerrar ventana/desplegable activo o cancelar la selección masiva.</li>
+                <li><strong>Instalar App y copias JSON:</strong> Abre <strong>Más opciones (⋮)</strong> para acceder a <em>Gestionar etiquetas</em>, <em>Sincronización bidireccional…</em>, <em>Exportar JSON</em>, <em>Importar JSON</em>, <strong>Instalar App</strong> (<span class="pwa-code-inline">manifest.json</span> y <span class="pwa-code-inline">sw.js</span>) y esta ventana de <em>Ayuda y atajos</em>.</li>
+                <li><strong>Atajos globales:</strong> <span class="help-kbd">Ctrl+S</span> Sincronizar ahora (o Exportar JSON en modo local) &middot; <span class="help-kbd">N</span> Nueva tarjeta &middot; <span class="help-kbd">?</span> Abrir ayuda &middot; <span class="help-kbd">Esc</span> Cerrar desplegable, modal o visor ampliado activo → limpiar selección masiva → subir un nivel o salir del Foco global.</li>
+                <li><strong>Pestañas de vistas (con foco en el selector):</strong> <span class="help-kbd">←</span> / <span class="help-kbd">→</span> / <span class="help-kbd">Home</span> / <span class="help-kbd">End</span> para alternar entre Tablero, Calendario, Árbol y Gantt.</li>
+                <li><strong>Vista Árbol (sobre una fila o cabecera enfocada):</strong> <span class="help-kbd">↑</span> / <span class="help-kbd">↓</span> moverse entre filas &middot; <span class="help-kbd">→</span> / <span class="help-kbd">←</span> expandir/contraer rama o subir al padre &middot; <span class="help-kbd">Enter</span> abrir tarjeta o alternar rama &middot; <span class="help-kbd">Espacio</span> completar o alternar rama &middot; <span class="help-kbd">F2</span> editar título en línea &middot; <span class="help-kbd">Tab</span> / <span class="help-kbd">Shift+Tab</span> anidar/desanidar subtarea &middot; <span class="help-kbd">Z</span> o <span class="help-kbd">Alt+Enter</span> activar/salir del Foco global &middot; <span class="help-kbd">Alt+←</span> / <span class="help-kbd">Alt+→</span> (en cabecera de columna) mover columna a izquierda o derecha.</li>
               </ul>
             </div>
           </details>
@@ -9433,8 +9624,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.2';
-      const PWA_CACHE_VERSION = 'v32';
+      const APP_VERSION = '3.3';
+      const PWA_CACHE_VERSION = 'v33';
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
       const IDB_NAME = 'onenote_kanban_fs';
@@ -9626,7 +9817,9 @@
       let treeColOrder = null; // null | string[]
       let treeDraggedColKey = null;
       let treeIsResizingCol = false;
-      let treeZoomNodeKey = null;
+      let globalFocus = null;
+      let lastGlobalFocusScope = null;
+      let _activeFocusScope = null;
       let lastTreeCollapsibleKeys = [];
       let ganttZoom = 'week'; // 'day' | 'week' | 'month' | 'quarter'
       let ganttGroupBy = 'hierarchy'; // 'hierarchy' | 'onenote' | 'column' | 'tag'
@@ -9681,7 +9874,7 @@
         treeHideDoneInput: document.getElementById('treeHideDoneInput'),
         treeAddRootBtn: document.getElementById('treeAddRootBtn'),
         treeRootDropZone: document.getElementById('treeRootDropZone'),
-        treeZoomBar: document.getElementById('treeZoomBar'),
+        globalFocusBar: document.getElementById('globalFocusBar'),
         treeList: document.getElementById('treeList'),
         ganttView: document.getElementById('ganttView'),
         ganttZoomSwitcher: document.getElementById('ganttZoomSwitcher'),
@@ -9747,6 +9940,12 @@
         tagFilterLabel: document.getElementById('tagFilterLabel'),
         tagFilterClearBtn: document.getElementById('tagFilterClearBtn'),
         tagFilterOptions: document.getElementById('tagFilterOptions'),
+        focusFilterWrap: document.getElementById('focusFilterWrap'),
+        focusFilterBtn: document.getElementById('focusFilterBtn'),
+        focusFilterLabel: document.getElementById('focusFilterLabel'),
+        focusFilterMenu: document.getElementById('focusFilterMenu'),
+        focusFilterClearBtn: document.getElementById('focusFilterClearBtn'),
+        focusFilterOptions: document.getElementById('focusFilterOptions'),
         viewOptionsMenuWrap: document.getElementById('viewOptionsMenuWrap'),
         viewOptionsMenuHeader: document.getElementById('viewOptionsMenuHeader'),
         viewOptionsHeaderTitle: document.getElementById('viewOptionsHeaderTitle'),
@@ -9875,6 +10074,7 @@
         cardMilestoneInput: document.getElementById('cardMilestoneInput'),
         cardDepsContainer: document.getElementById('cardDepsContainer'),
         cardDepsCountHint: document.getElementById('cardDepsCountHint'),
+        focusFromModalBtn: document.getElementById('focusFromModalBtn'),
         archiveFromModalBtn: document.getElementById('archiveFromModalBtn'),
         deleteFromModalBtn: document.getElementById('deleteFromModalBtn'),
 
@@ -11456,6 +11656,60 @@
         updateSyncUI();
       }
 
+      function sanitizeGlobalFocus(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        const t = raw.type;
+        const cleanColId = (typeof raw.columnId === 'string' && raw.columnId.trim()) ? raw.columnId.trim() : null;
+        if (t === 'role' || t === 'columnGroup' || t === 'column' || t === 'card') {
+          const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+          return id ? { type: t, id } : null;
+        }
+        if (t === 'notebook') {
+          const isUnlinked = Boolean(raw.isUnlinked);
+          const notebookName = typeof raw.notebookName === 'string' ? raw.notebookName.trim() : '';
+          if (!isUnlinked && !notebookName) return null;
+          return { type: 'notebook', notebookName: isUnlinked ? '' : notebookName, isUnlinked, columnId: cleanColId };
+        }
+        if (t === 'sectionGroup') {
+          const groupPath = typeof raw.groupPath === 'string' ? raw.groupPath.trim() : '';
+          const label = typeof raw.label === 'string' ? raw.label.trim() : '';
+          if (!groupPath && !label) return null;
+          return {
+            type: 'sectionGroup',
+            notebookName: typeof raw.notebookName === 'string' ? raw.notebookName.trim() : '',
+            groupPath: groupPath || label,
+            label: label || groupPath,
+            columnId: cleanColId
+          };
+        }
+        if (t === 'section') {
+          const sectionId = typeof raw.sectionId === 'string' ? raw.sectionId.trim() : '';
+          const sectionName = typeof raw.sectionName === 'string' ? raw.sectionName.trim() : '';
+          if (!sectionId && !sectionName) return null;
+          return {
+            type: 'section',
+            sectionId,
+            sectionName,
+            notebookName: typeof raw.notebookName === 'string' ? raw.notebookName.trim() : '',
+            groupPath: typeof raw.groupPath === 'string' ? raw.groupPath.trim() : '',
+            columnId: cleanColId
+          };
+        }
+        if (t === 'tag') {
+          const isUnlinked = Boolean(raw.isUnlinked);
+          const label = typeof raw.label === 'string' ? raw.label.trim() : '';
+          const norm = typeof raw.norm === 'string' ? raw.norm.trim().toLowerCase() : label.toLowerCase();
+          if (!isUnlinked && !norm) return null;
+          return {
+            type: 'tag',
+            norm: isUnlinked ? '' : norm,
+            label: isUnlinked ? 'Sin categoría' : (label || norm),
+            isUnlinked
+          };
+        }
+        return null;
+      }
+
       function loadViewPrefs() {
         try {
           const raw = localStorage.getItem(PREFS_STORAGE_KEY);
@@ -11530,6 +11784,9 @@
               const cleanedOrder = [...new Set(prefs.treeColOrder.filter(k => typeof k === 'string' && k.trim()))];
               treeColOrder = cleanedOrder.length > 0 ? cleanedOrder : null;
             }
+            if (Object.prototype.hasOwnProperty.call(prefs, 'globalFocus')) {
+              globalFocus = sanitizeGlobalFocus(prefs.globalFocus);
+            }
             if (['day', 'week', 'month', 'quarter'].includes(prefs.ganttZoom)) {
               ganttZoom = prefs.ganttZoom;
             }
@@ -11598,6 +11855,7 @@
             treeHideDone,
             treeColWidths,
             treeColOrder,
+            globalFocus,
             ganttZoom,
             ganttGroupBy,
             ganttCollapsedIds: [...ganttCollapsedIds],
@@ -11822,6 +12080,7 @@
         [
           dom.priorityFilterWrap,
           dom.tagFilterWrap,
+          dom.focusFilterWrap,
           dom.viewOptionsMenuWrap,
           dom.syncMenuWrap,
           dom.createMenuWrap,
@@ -12027,8 +12286,685 @@
         return true;
       }
 
-      function matchesFilters(card, { ignoreHideSubtasks = false } = {}) {
-        if (!ignoreHideSubtasks && hideSubtasks && (activeView === 'board' || activeView === 'calendar') && card && card.parentId) {
+      // Foco / Zoom global transversal a Tablero, Calendario, Árbol y Gantt
+      function isSameFocusTarget(a, b) {
+        const sa = sanitizeGlobalFocus(a);
+        const sb = sanitizeGlobalFocus(b);
+        if (!sa || !sb) return !sa && !sb;
+        if (sa.type !== sb.type) return false;
+        if (sa.type === 'role' || sa.type === 'columnGroup' || sa.type === 'column' || sa.type === 'card') {
+          return sa.id === sb.id;
+        }
+        if (sa.type === 'notebook') {
+          return Boolean(sa.isUnlinked) === Boolean(sb.isUnlinked)
+            && (sa.notebookName || '').toLowerCase() === (sb.notebookName || '').toLowerCase()
+            && (sa.columnId || null) === (sb.columnId || null);
+        }
+        if (sa.type === 'sectionGroup') {
+          const normP = (p) => String(p || '').split(/\s*[\/›>]\s*/).filter(Boolean).map(x => x.toLowerCase()).join(' / ');
+          return (sa.notebookName || '').toLowerCase() === (sb.notebookName || '').toLowerCase()
+            && normP(sa.groupPath) === normP(sb.groupPath)
+            && (sa.columnId || null) === (sb.columnId || null);
+        }
+        if (sa.type === 'section') {
+          if ((sa.columnId || null) !== (sb.columnId || null)) return false;
+          if (sa.sectionId && sb.sectionId) {
+            if (sa.sectionId.toLowerCase() === sb.sectionId.toLowerCase()) return true;
+            const ga = extractOneNoteGuidToken(sa.sectionId);
+            const gb = extractOneNoteGuidToken(sb.sectionId);
+            if (ga && gb && ga === gb) return true;
+          }
+          return (sa.sectionName || '').toLowerCase() === (sb.sectionName || '').toLowerCase()
+            && (sa.notebookName || '').toLowerCase() === (sb.notebookName || '').toLowerCase();
+        }
+        if (sa.type === 'tag') {
+          return Boolean(sa.isUnlinked) === Boolean(sb.isUnlinked)
+            && (sa.norm || '') === (sb.norm || '');
+        }
+        return false;
+      }
+
+      function getColumnCrumbChain(colId, boardCtx) {
+        if (!colId || !boardCtx) return [];
+        const col = boardCtx.colMap.get(colId);
+        if (!col) return [];
+        const grp = col.groupId ? (boardCtx.groupMap.get(col.groupId) || null) : null;
+        const effRoleId = getColumnEffectiveRoleId(col, boardCtx.groupMap);
+        const role = effRoleId ? (boardCtx.roleMap.get(effRoleId) || null) : null;
+        const chain = [];
+        if (role) {
+          chain.push({ label: role.title, kindLabel: 'Rol', target: { type: 'role', id: role.id } });
+        }
+        if (grp) {
+          chain.push({ label: grp.title, kindLabel: 'Bloque', target: { type: 'columnGroup', id: grp.id } });
+        }
+        chain.push({ label: col.title, kindLabel: 'Columna', target: { type: 'column', id: col.id } });
+        return chain;
+      }
+
+      function getOneNoteCrumbChain(placement, columnId = null) {
+        if (!placement) return [];
+        const cleanColId = columnId || null;
+        const nbName = placement.notebookName || 'Bloc de notas';
+        const chain = [
+          {
+            label: nbName,
+            kindLabel: 'Libreta',
+            target: { type: 'notebook', notebookName: nbName, isUnlinked: false, columnId: cleanColId }
+          }
+        ];
+        const parts = placement.groupPath ? placement.groupPath.split(/\s*[\/›>]\s*/).filter(Boolean) : [];
+        let accPath = '';
+        parts.forEach(part => {
+          accPath = accPath ? `${accPath} / ${part}` : part;
+          chain.push({
+            label: part,
+            kindLabel: 'Grupo sec.',
+            target: { type: 'sectionGroup', notebookName: nbName, groupPath: accPath, label: part, columnId: cleanColId }
+          });
+        });
+        if (placement.sectionId || placement.sectionName) {
+          const secLbl = placement.sectionName || placement.sectionId;
+          chain.push({
+            label: secLbl,
+            kindLabel: 'Sección',
+            target: {
+              type: 'section',
+              sectionId: placement.sectionId || '',
+              sectionName: secLbl,
+              notebookName: nbName,
+              groupPath: placement.groupPath || '',
+              columnId: cleanColId
+            }
+          });
+        }
+        return chain;
+      }
+
+      function resolveGlobalFocusScope(focus, idx = null) {
+        const emptyResult = {
+          active: false,
+          focus: null,
+          typeLabel: '',
+          label: '',
+          allowedColumnIds: null,
+          allowedCardIds: null,
+          focusCardId: null,
+          crumbs: [],
+          summaryCount: 0
+        };
+        const cleanFocus = sanitizeGlobalFocus(focus);
+        if (!cleanFocus || !state) return emptyResult;
+
+        const hIdx = idx || buildHierarchyIndex(state.cards);
+        const boardCtx = buildTreeBoardContext();
+
+        if (cleanFocus.type === 'role') {
+          const role = boardCtx.roleMap.get(cleanFocus.id);
+          if (!role) return emptyResult;
+          const allowedColumnIds = new Set();
+          (state.columns || []).forEach(c => {
+            if (getColumnEffectiveRoleId(c, boardCtx.groupMap) === role.id) {
+              allowedColumnIds.add(c.id);
+            }
+          });
+          const allowedCardIds = new Set();
+          (state.cards || []).forEach(c => {
+            if (allowedColumnIds.has(c.columnId)) allowedCardIds.add(c.id);
+          });
+          return {
+            active: true,
+            focus: cleanFocus,
+            typeLabel: 'Rol',
+            label: role.title,
+            allowedColumnIds,
+            allowedCardIds,
+            focusCardId: null,
+            crumbs: [{ label: role.title, kindLabel: 'Rol', target: cleanFocus }],
+            summaryCount: allowedCardIds.size
+          };
+        }
+
+        if (cleanFocus.type === 'columnGroup') {
+          const grp = boardCtx.groupMap.get(cleanFocus.id);
+          if (!grp) return emptyResult;
+          const allowedColumnIds = new Set(
+            (state.columns || []).filter(c => c.groupId === grp.id).map(c => c.id)
+          );
+          const allowedCardIds = new Set(
+            (state.cards || []).filter(c => allowedColumnIds.has(c.columnId)).map(c => c.id)
+          );
+          const role = grp.roleId ? (boardCtx.roleMap.get(grp.roleId) || null) : null;
+          const crumbs = [];
+          if (role) crumbs.push({ label: role.title, kindLabel: 'Rol', target: { type: 'role', id: role.id } });
+          crumbs.push({ label: grp.title, kindLabel: 'Bloque', target: cleanFocus });
+          return {
+            active: true,
+            focus: cleanFocus,
+            typeLabel: 'Bloque',
+            label: grp.title,
+            allowedColumnIds,
+            allowedCardIds,
+            focusCardId: null,
+            crumbs,
+            summaryCount: allowedCardIds.size
+          };
+        }
+
+        if (cleanFocus.type === 'column') {
+          const col = boardCtx.colMap.get(cleanFocus.id);
+          if (!col) return emptyResult;
+          const allowedColumnIds = new Set([col.id]);
+          const allowedCardIds = new Set(
+            (state.cards || []).filter(c => c.columnId === col.id).map(c => c.id)
+          );
+          return {
+            active: true,
+            focus: cleanFocus,
+            typeLabel: 'Columna',
+            label: col.title,
+            allowedColumnIds,
+            allowedCardIds,
+            focusCardId: null,
+            crumbs: getColumnCrumbChain(col.id, boardCtx),
+            summaryCount: allowedCardIds.size
+          };
+        }
+
+        if (cleanFocus.type === 'notebook' || cleanFocus.type === 'sectionGroup' || cleanFocus.type === 'section') {
+          const colLimitId = (cleanFocus.columnId && boardCtx.colMap.has(cleanFocus.columnId))
+            ? cleanFocus.columnId
+            : null;
+          const allowedColumnIds = colLimitId ? new Set([colLimitId]) : null;
+          const lookup = buildOneNoteTreeLookup(getEffectiveOneNoteTree());
+          const normPath = (p) => String(p || '').split(/\s*[\/›>]\s*/).filter(Boolean).map(x => x.toLowerCase()).join(' / ');
+
+          const matchesOneNotePlacement = (p) => {
+            if (cleanFocus.type === 'notebook') {
+              if (cleanFocus.isUnlinked) return !p;
+              return Boolean(p && (p.notebookName || '').trim().toLowerCase() === (cleanFocus.notebookName || '').toLowerCase());
+            }
+            if (!p) return false;
+            if (cleanFocus.type === 'sectionGroup') {
+              if (cleanFocus.notebookName && (p.notebookName || '').trim().toLowerCase() !== cleanFocus.notebookName.toLowerCase()) {
+                return false;
+              }
+              const targetP = normPath(cleanFocus.groupPath);
+              const cardP = normPath(p.groupPath);
+              return Boolean(targetP) && (cardP === targetP || cardP.startsWith(`${targetP} / `));
+            }
+            if (cleanFocus.sectionId && p.sectionId) {
+              if (p.sectionId.toLowerCase() === cleanFocus.sectionId.toLowerCase()) return true;
+              const g1 = extractOneNoteGuidToken(p.sectionId);
+              const g2 = extractOneNoteGuidToken(cleanFocus.sectionId);
+              if (g1 && g2) return g1 === g2;
+              return false;
+            }
+            const nameMatch = Boolean(cleanFocus.sectionName) &&
+              (p.sectionName || '').trim().toLowerCase() === cleanFocus.sectionName.toLowerCase();
+            if (!nameMatch) return false;
+            if (cleanFocus.notebookName && p.notebookName) {
+              return p.notebookName.trim().toLowerCase() === cleanFocus.notebookName.toLowerCase();
+            }
+            return true;
+          };
+
+          const allowedCardIds = new Set();
+          (state.cards || []).forEach(c => {
+            if (colLimitId && c.columnId !== colLimitId) return;
+            const placement = resolveAncestorOneNotePlacement(c, hIdx, lookup);
+            if (matchesOneNotePlacement(placement)) {
+              allowedCardIds.add(c.id);
+            }
+          });
+
+          const colCrumbs = colLimitId ? getColumnCrumbChain(colLimitId, boardCtx) : [];
+          let onCrumbs = [];
+          let typeLabel = 'Libreta';
+          let label = '';
+
+          if (cleanFocus.type === 'notebook') {
+            label = cleanFocus.isUnlinked ? 'Sin libreta / Sin sección' : cleanFocus.notebookName;
+            onCrumbs = [{ label, kindLabel: 'Libreta', target: cleanFocus }];
+          } else if (cleanFocus.type === 'sectionGroup') {
+            typeLabel = 'Grupo sec.';
+            label = cleanFocus.label || cleanFocus.groupPath;
+            if (cleanFocus.notebookName) {
+              onCrumbs.push({
+                label: cleanFocus.notebookName,
+                kindLabel: 'Libreta',
+                target: { type: 'notebook', notebookName: cleanFocus.notebookName, isUnlinked: false, columnId: colLimitId }
+              });
+            }
+            const parts = cleanFocus.groupPath.split(/\s*[\/›>]\s*/).filter(Boolean);
+            let accPath = '';
+            parts.forEach(part => {
+              accPath = accPath ? `${accPath} / ${part}` : part;
+              onCrumbs.push({
+                label: part,
+                kindLabel: 'Grupo sec.',
+                target: { type: 'sectionGroup', notebookName: cleanFocus.notebookName || '', groupPath: accPath, label: part, columnId: colLimitId }
+              });
+            });
+          } else {
+            typeLabel = 'Sección';
+            label = cleanFocus.sectionName || cleanFocus.sectionId;
+            if (cleanFocus.notebookName) {
+              onCrumbs = getOneNoteCrumbChain({
+                notebookName: cleanFocus.notebookName,
+                groupPath: cleanFocus.groupPath || '',
+                sectionId: cleanFocus.sectionId,
+                sectionName: label
+              }, colLimitId);
+            } else {
+              onCrumbs = [{ label, kindLabel: 'Sección', target: cleanFocus }];
+            }
+          }
+
+          return {
+            active: true,
+            focus: cleanFocus,
+            typeLabel,
+            label,
+            allowedColumnIds,
+            allowedCardIds,
+            focusCardId: null,
+            crumbs: [...colCrumbs, ...onCrumbs],
+            summaryCount: allowedCardIds.size
+          };
+        }
+
+        if (cleanFocus.type === 'tag') {
+          const allowedCardIds = new Set();
+          (state.cards || []).forEach(c => {
+            const tgs = Array.isArray(c.tags) ? c.tags : [];
+            if (cleanFocus.isUnlinked) {
+              if (tgs.length === 0) allowedCardIds.add(c.id);
+            } else if (tgs.some(t => t.trim().toLowerCase() === cleanFocus.norm)) {
+              allowedCardIds.add(c.id);
+            }
+          });
+          return {
+            active: true,
+            focus: cleanFocus,
+            typeLabel: 'Etiqueta',
+            label: cleanFocus.label,
+            allowedColumnIds: null,
+            allowedCardIds,
+            focusCardId: null,
+            crumbs: [{ label: cleanFocus.label, kindLabel: 'Etiqueta', target: cleanFocus }],
+            summaryCount: allowedCardIds.size
+          };
+        }
+
+        if (cleanFocus.type === 'card') {
+          const focusCard = hIdx.byId.get(cleanFocus.id);
+          if (!focusCard) return emptyResult;
+          const allowedCardIds = new Set();
+          const collectDesc = (cid) => {
+            if (!cid || allowedCardIds.has(cid)) return;
+            allowedCardIds.add(cid);
+            (hIdx.childrenByParent.get(cid) || []).forEach(ch => collectDesc(ch.id));
+          };
+          collectDesc(focusCard.id);
+
+          const cardChain = [];
+          const seenAnc = new Set();
+          let cur = focusCard;
+          while (cur && !seenAnc.has(cur.id)) {
+            seenAnc.add(cur.id);
+            cardChain.unshift(cur);
+            cur = cur.parentId ? hIdx.byId.get(cur.parentId) : null;
+          }
+
+          const rootCard = cardChain[0] || focusCard;
+          let containerCrumbs = [];
+          if ((activeView === 'tree' && (treeGroupBy === 'hierarchy' || treeGroupBy === 'full')) || (activeView === 'gantt' && ganttGroupBy === 'onenote')) {
+            const lookup = buildOneNoteTreeLookup(getEffectiveOneNoteTree());
+            const placement = resolveAncestorOneNotePlacement(rootCard, hIdx, lookup);
+            if (activeView === 'tree' && treeGroupBy === 'full') {
+              containerCrumbs = [
+                ...getColumnCrumbChain(rootCard.columnId, boardCtx),
+                ...(placement ? getOneNoteCrumbChain(placement, rootCard.columnId) : [])
+              ];
+            } else {
+              containerCrumbs = placement ? getOneNoteCrumbChain(placement, null) : [];
+            }
+          } else if ((activeView === 'tree' && treeGroupBy === 'tasks') || (activeView === 'gantt' && ganttGroupBy === 'hierarchy')) {
+            containerCrumbs = [];
+          } else if ((activeView === 'tree' && treeGroupBy === 'tag') || (activeView === 'gantt' && ganttGroupBy === 'tag')) {
+            if (Array.isArray(rootCard.tags) && rootCard.tags.length > 0) {
+              const firstTag = rootCard.tags[0];
+              containerCrumbs = [{
+                label: firstTag,
+                kindLabel: 'Etiqueta',
+                target: { type: 'tag', norm: firstTag.trim().toLowerCase(), label: firstTag, isUnlinked: false }
+              }];
+            }
+          } else {
+            containerCrumbs = getColumnCrumbChain(rootCard.columnId, boardCtx);
+          }
+
+          const crumbs = [
+            ...containerCrumbs,
+            ...cardChain.map(c => ({
+              label: c.title,
+              kindLabel: c.parentId ? 'Subtarea' : 'Tarea',
+              target: { type: 'card', id: c.id }
+            }))
+          ];
+
+          return {
+            active: true,
+            focus: cleanFocus,
+            typeLabel: focusCard.parentId ? 'Subtarea' : 'Tarea',
+            label: focusCard.title,
+            allowedColumnIds: null,
+            allowedCardIds,
+            focusCardId: focusCard.id,
+            crumbs,
+            summaryCount: allowedCardIds.size
+          };
+        }
+
+        return emptyResult;
+      }
+
+      function setGlobalFocus(target) {
+        const next = sanitizeGlobalFocus(target);
+        globalFocus = next;
+        if (next) {
+          if (next.type === 'role') {
+            collapsedRoles.delete(next.id);
+            treeCollapsedIds.delete(`role::${next.id}`);
+          } else if (next.type === 'columnGroup') {
+            collapsedColumnGroups.delete(next.id);
+            treeCollapsedIds.delete(`cgrp::${next.id}`);
+          } else if (next.type === 'column') {
+            collapsedColumns.delete(next.id);
+            treeCollapsedIds.delete(`col::${next.id}`);
+          } else if (next.type === 'card') {
+            treeCollapsedIds.delete(next.id);
+            ganttCollapsedIds.delete(next.id);
+          }
+        }
+        treeInlineTarget = null;
+        saveViewPrefs();
+        renderActiveView();
+      }
+
+      function stepUpGlobalFocus() {
+        const scope = resolveGlobalFocusScope(globalFocus);
+        if (scope.active && scope.crumbs.length >= 2) {
+          setGlobalFocus(scope.crumbs[scope.crumbs.length - 2].target);
+        } else {
+          setGlobalFocus(null);
+        }
+      }
+
+      function renderGlobalFocusBar(scope) {
+        if (!dom.globalFocusBar) return;
+        if (!scope || !scope.active) {
+          dom.globalFocusBar.hidden = true;
+          dom.globalFocusBar.innerHTML = '';
+          return;
+        }
+
+        dom.globalFocusBar.hidden = false;
+        dom.globalFocusBar.innerHTML = '';
+
+        const crumbsWrap = document.createElement('div');
+        crumbsWrap.className = 'tree-zoom-crumbs';
+
+        const badge = document.createElement('span');
+        badge.className = 'tree-zoom-badge';
+        badge.textContent = '🔍 Foco';
+        crumbsWrap.appendChild(badge);
+
+        if (scope.typeLabel) {
+          const typePill = document.createElement('span');
+          typePill.className = 'focus-type-pill';
+          typePill.textContent = scope.typeLabel;
+          crumbsWrap.appendChild(typePill);
+        }
+
+        const rootBtn = document.createElement('button');
+        rootBtn.type = 'button';
+        rootBtn.className = 'tree-zoom-crumb-btn';
+        rootBtn.textContent = 'Todo';
+        rootBtn.title = 'Salir del foco y mostrar todo';
+        rootBtn.addEventListener('click', () => setGlobalFocus(null));
+        crumbsWrap.appendChild(rootBtn);
+
+        scope.crumbs.forEach((crumb, idx) => {
+          const sep = document.createElement('span');
+          sep.className = 'tree-zoom-crumb-sep';
+          sep.textContent = '›';
+          crumbsWrap.appendChild(sep);
+
+          const isLast = idx === scope.crumbs.length - 1;
+          if (isLast) {
+            const cur = document.createElement('span');
+            cur.className = 'tree-zoom-crumb-current';
+            cur.textContent = crumb.label;
+            cur.title = `${crumb.kindLabel}: ${crumb.label}`;
+            crumbsWrap.appendChild(cur);
+          } else {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tree-zoom-crumb-btn';
+            btn.textContent = crumb.label;
+            btn.title = `Focalizar en ${crumb.kindLabel.toLowerCase()} «${crumb.label}»`;
+            btn.addEventListener('click', () => setGlobalFocus(crumb.target));
+            crumbsWrap.appendChild(btn);
+          }
+        });
+
+        const countPill = document.createElement('span');
+        countPill.className = 'focus-scope-count';
+        countPill.textContent = `${scope.summaryCount} ${scope.summaryCount === 1 ? 'tarea' : 'tareas'}`;
+        crumbsWrap.appendChild(countPill);
+
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'tree-zoom-actions';
+
+        if (scope.crumbs.length >= 2) {
+          const prevCrumb = scope.crumbs[scope.crumbs.length - 2];
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'btn btn-sm';
+          upBtn.textContent = '↑ Subir nivel';
+          upBtn.title = `Subir a «${prevCrumb.label}» (Esc)`;
+          upBtn.addEventListener('click', stepUpGlobalFocus);
+          actionsWrap.appendChild(upBtn);
+        }
+
+        const exitBtn = document.createElement('button');
+        exitBtn.type = 'button';
+        exitBtn.className = 'btn btn-sm';
+        exitBtn.textContent = '✕ Salir del foco';
+        exitBtn.title = 'Mostrar todas las tarjetas y columnas (Esc)';
+        exitBtn.addEventListener('click', () => setGlobalFocus(null));
+        actionsWrap.appendChild(exitBtn);
+
+        dom.globalFocusBar.appendChild(crumbsWrap);
+        dom.globalFocusBar.appendChild(actionsWrap);
+      }
+
+      function updateFocusFilterUI(scope) {
+        if (!dom.focusFilterBtn || !dom.focusFilterLabel) return;
+        const active = Boolean(scope && scope.active);
+        dom.focusFilterBtn.classList.toggle('has-selection', active);
+        dom.focusFilterLabel.textContent = active ? `Foco: ${scope.label}` : 'Foco';
+        dom.focusFilterBtn.title = active
+          ? `Foco activo: ${scope.typeLabel} «${scope.label}» (clic para cambiar o quitar)`
+          : 'Focalizar / hacer Zoom en un nivel jerárquico en todas las vistas';
+      }
+
+      function populateFocusFilterMenu(scope = null) {
+        if (!dom.focusFilterOptions) return;
+        dom.focusFilterOptions.innerHTML = '';
+
+        const addSection = (titleText) => {
+          const h = document.createElement('div');
+          h.className = 'focus-menu-section-title';
+          h.textContent = titleText;
+          dom.focusFilterOptions.appendChild(h);
+        };
+
+        const addItem = (label, meta, target, indent = 0) => {
+          const isActive = isSameFocusTarget(globalFocus, target);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `focus-menu-item${indent > 0 ? ` indent-${indent}` : ''}${isActive ? ' is-active' : ''}`;
+          btn.setAttribute('role', 'menuitem');
+
+          const lblSpan = document.createElement('span');
+          lblSpan.className = 'focus-menu-item-label';
+          lblSpan.textContent = label;
+          lblSpan.title = label;
+          btn.appendChild(lblSpan);
+
+          if (meta) {
+            const metaSpan = document.createElement('span');
+            metaSpan.className = 'focus-menu-item-meta';
+            metaSpan.textContent = meta;
+            btn.appendChild(metaSpan);
+          }
+
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const next = isActive ? null : target;
+            closeAllFilterDropdowns();
+            setGlobalFocus(next);
+          });
+          dom.focusFilterOptions.appendChild(btn);
+        };
+
+        const activeScope = scope || resolveGlobalFocusScope(globalFocus);
+        if (activeScope && activeScope.active && (activeScope.focus.type === 'card' || activeScope.focus.type === 'tag')) {
+          addSection('Foco actual');
+          addItem(activeScope.label, activeScope.typeLabel, activeScope.focus, 0);
+        }
+
+        const topSegments = getBoardTopSegments();
+        if (topSegments.length > 0) {
+          addSection('Tablero (Roles · Bloques · Columnas)');
+          topSegments.forEach(seg => {
+            if (seg.type === 'role') {
+              addItem(seg.role.title, 'Rol', { type: 'role', id: seg.role.id }, 0);
+              (seg.items || []).forEach(it => {
+                if (it.type === 'group') {
+                  addItem(it.group.title, 'Bloque', { type: 'columnGroup', id: it.group.id }, 1);
+                  (it.columns || []).forEach(col => {
+                    addItem(col.title, 'Columna', { type: 'column', id: col.id }, 2);
+                  });
+                } else if (it.column) {
+                  addItem(it.column.title, 'Columna', { type: 'column', id: it.column.id }, 1);
+                }
+              });
+            } else if (seg.type === 'group') {
+              addItem(seg.group.title, 'Bloque', { type: 'columnGroup', id: seg.group.id }, 0);
+              (seg.columns || []).forEach(col => {
+                addItem(col.title, 'Columna', { type: 'column', id: col.id }, 1);
+              });
+            } else if (seg.column) {
+              addItem(seg.column.title, 'Columna', { type: 'column', id: seg.column.id }, 0);
+            }
+          });
+        }
+
+        // Recopilar libretas y secciones de OneNote desde árbol exportado y tarjetas
+        const nbEntries = new Map();
+        const ensureNb = (nbName) => {
+          const clean = (nbName || 'Bloc de notas').trim();
+          const key = clean.toLowerCase();
+          if (!nbEntries.has(key)) {
+            nbEntries.set(key, { name: clean, sections: new Map() });
+          }
+          return nbEntries.get(key);
+        };
+        const oneNoteTree = getEffectiveOneNoteTree();
+        const walkTreeSecs = (grp, nbName) => {
+          (grp.sections || []).forEach(sec => {
+            const entry = ensureNb(sec.notebookName || nbName);
+            const sKey = (sec.id || sec.name || '').toLowerCase();
+            if (sKey && !entry.sections.has(sKey)) {
+              entry.sections.set(sKey, {
+                sectionId: sec.id || '',
+                sectionName: sec.name || sec.id,
+                notebookName: entry.name,
+                groupPath: sec.groupPath || grp.path || ''
+              });
+            }
+          });
+          (grp.sectionGroups || []).forEach(sg => walkTreeSecs(sg, nbName));
+        };
+        if (oneNoteTree && Array.isArray(oneNoteTree.notebooks)) {
+          oneNoteTree.notebooks.forEach(nb => {
+            if (!nb) return;
+            const nbName = nb.name || 'Bloc de notas';
+            const entry = ensureNb(nbName);
+            (nb.sections || []).forEach(sec => {
+              const sKey = (sec.id || sec.name || '').toLowerCase();
+              if (sKey && !entry.sections.has(sKey)) {
+                entry.sections.set(sKey, {
+                  sectionId: sec.id || '',
+                  sectionName: sec.name || sec.id,
+                  notebookName: entry.name,
+                  groupPath: sec.groupPath || ''
+                });
+              }
+            });
+            (nb.sectionGroups || []).forEach(sg => walkTreeSecs(sg, nbName));
+          });
+        }
+        const hIdx = buildHierarchyIndex(state.cards);
+        const lookup = buildOneNoteTreeLookup(oneNoteTree);
+        (state.cards || []).forEach(c => {
+          const p = resolveCardOneNotePlacement(c, hIdx, lookup);
+          if (!p) return;
+          const entry = ensureNb(p.notebookName);
+          const sKey = (p.sectionId || p.sectionName || '').toLowerCase();
+          if (sKey && !entry.sections.has(sKey)) {
+            entry.sections.set(sKey, {
+              sectionId: p.sectionId || '',
+              sectionName: p.sectionName || p.sectionId,
+              notebookName: entry.name,
+              groupPath: p.groupPath || ''
+            });
+          }
+        });
+
+        if (nbEntries.size > 0) {
+          addSection('OneNote (Libretas y secciones)');
+          nbEntries.forEach(nbObj => {
+            addItem(nbObj.name, 'Libreta', { type: 'notebook', notebookName: nbObj.name, isUnlinked: false }, 0);
+            nbObj.sections.forEach(sec => {
+              addItem(sec.sectionName, 'Sección', {
+                type: 'section',
+                sectionId: sec.sectionId,
+                sectionName: sec.sectionName,
+                notebookName: sec.notebookName,
+                groupPath: sec.groupPath
+              }, 1);
+            });
+          });
+        }
+      }
+
+      function matchesFilters(card, { ignoreHideSubtasks = false, focusScope = null } = {}) {
+        const scope = focusScope || _activeFocusScope || (globalFocus ? resolveGlobalFocusScope(globalFocus) : null);
+        let bypassHideSubtasks = ignoreHideSubtasks;
+        if (scope && scope.active) {
+          if (scope.allowedCardIds && !scope.allowedCardIds.has(card.id)) {
+            return false;
+          }
+          if (scope.focusCardId) {
+            bypassHideSubtasks = true;
+          }
+        }
+        if (!bypassHideSubtasks && hideSubtasks && (activeView === 'board' || activeView === 'calendar') && card && card.parentId) {
           return false;
         }
         return matchesBaseFilters(card);
@@ -16204,14 +17140,14 @@
       }
 
       function hasCollapsedGroupsInBoard() {
-        return activeView === 'board' && Boolean(dom.board.querySelector('.card-group.collapsed, .column.collapsed, .column-group.collapsed'));
+        return activeView === 'board' && Boolean(dom.board.querySelector('.card-group.collapsed, .column.collapsed, .column-group.collapsed, .role-group.collapsed'));
       }
 
       function getVisibleUncollapsedCardIds() {
         if (activeView === 'board') {
           const ids = new Set();
           dom.board.querySelectorAll('.card[data-card-id]').forEach(cardEl => {
-            if (!cardEl.closest('.card-group.collapsed, .column.collapsed, .column-group.collapsed')) {
+            if (!cardEl.closest('.card-group.collapsed, .column.collapsed, .column-group.collapsed, .role-group.collapsed')) {
               ids.add(cardEl.dataset.cardId);
             }
           });
@@ -16935,6 +17871,16 @@
         const targetView = ['board', 'calendar', 'tree', 'gantt'].includes(activeView) ? activeView : 'board';
         activeView = targetView;
 
+        const focusIdx = buildHierarchyIndex(state.cards);
+        const focusScope = resolveGlobalFocusScope(globalFocus, focusIdx);
+        if (globalFocus && !focusScope.active) {
+          globalFocus = null;
+          saveViewPrefs();
+        }
+        lastGlobalFocusScope = focusScope;
+        renderGlobalFocusBar(focusScope);
+        updateFocusFilterUI(focusScope);
+
         pruneSelectedCards();
         updateBulkActionBar();
         if (!skipTagRebuild) {
@@ -17229,6 +18175,24 @@
         const actionsWrap = document.createElement('div');
         actionsWrap.className = 'card-actions';
 
+        // Focalizar / Zoom en tarjeta y subtareas
+        const cardFocusTarget = { type: 'card', id: card.id };
+        const isCardFocused = isSameFocusTarget(globalFocus, cardFocusTarget);
+        const focusCardBtn = document.createElement('button');
+        focusCardBtn.type = 'button';
+        focusCardBtn.className = `icon-btn${isCardFocused ? ' is-focused' : ''}`;
+        focusCardBtn.title = isCardFocused
+          ? `Salir del foco de «${card.title}»`
+          : `Focalizar en «${card.title}» y sus subtareas`;
+        focusCardBtn.setAttribute('aria-label', isCardFocused ? `Salir del foco en ${card.title}` : `Focalizar en ${card.title}`);
+        focusCardBtn.setAttribute('aria-pressed', String(isCardFocused));
+        focusCardBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 13));
+        focusCardBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setGlobalFocus(isCardFocused ? null : cardFocusTarget);
+        });
+        actionsWrap.appendChild(focusCardBtn);
+
         // Archivar
         const archiveBtn = document.createElement('button');
         archiveBtn.type = 'button';
@@ -17312,7 +18276,7 @@
           draggedCardId = null;
           dom.board.querySelectorAll('.card.dragging').forEach(n => n.classList.remove('dragging'));
           removeDropIndicator();
-          document.querySelectorAll('.column.drag-over, .column-group.drag-over').forEach(c => c.classList.remove('drag-over'));
+          document.querySelectorAll('.column.drag-over, .column-group.drag-over, .role-group.drag-over').forEach(c => c.classList.remove('drag-over'));
         });
 
         return el;
@@ -17408,10 +18372,12 @@
           });
           titleGroup.appendChild(titleEl);
 
+          const isFocusFilteringCards = Boolean(_activeFocusScope && _activeFocusScope.active);
+          const displayedColCount = isFocusFilteringCards ? visibleCards.length : allColCards.length;
           const wipBadge = document.createElement('span');
           const overLimit = col.wipLimit && allColCards.length > col.wipLimit;
           wipBadge.className = `wip-badge${overLimit ? ' over-limit' : ''}`;
-          wipBadge.textContent = col.wipLimit ? `${allColCards.length} / ${col.wipLimit}` : String(allColCards.length);
+          wipBadge.textContent = col.wipLimit ? `${displayedColCount} / ${col.wipLimit}` : String(displayedColCount);
           wipBadge.title = col.wipLimit ? `Límite WIP: ${col.wipLimit}` : 'Total de tarjetas';
           titleGroup.appendChild(wipBadge);
 
@@ -17462,6 +18428,24 @@
             headerActions.appendChild(selectColBtn);
           }
 
+          // Focalizar / Zoom en columna
+          const colFocusTarget = { type: 'column', id: col.id };
+          const isColFocused = isSameFocusTarget(globalFocus, colFocusTarget);
+          const focusColBtn = document.createElement('button');
+          focusColBtn.type = 'button';
+          focusColBtn.className = `icon-btn${isColFocused ? ' is-focused' : ''}`;
+          focusColBtn.title = isColFocused
+            ? `Salir del foco de «${col.title}»`
+            : `Focalizar en columna «${col.title}»`;
+          focusColBtn.setAttribute('aria-label', isColFocused ? `Salir del foco en ${col.title}` : `Focalizar en ${col.title}`);
+          focusColBtn.setAttribute('aria-pressed', String(isColFocused));
+          focusColBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 13));
+          focusColBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setGlobalFocus(isColFocused ? null : colFocusTarget);
+          });
+          headerActions.appendChild(focusColBtn);
+
           // Configurar columna
           const editColBtn = document.createElement('button');
           editColBtn.type = 'button';
@@ -17492,9 +18476,9 @@
           if (visibleCards.length === 0) {
             const emptyEl = document.createElement('div');
             emptyEl.className = 'empty-column';
-            emptyEl.textContent = hasActiveFilters()
-              ? 'Sin coincidencias'
-              : 'Sin tarjetas';
+            emptyEl.textContent = isFocusFilteringCards
+              ? 'Sin tarjetas en este foco'
+              : (hasActiveFilters() ? 'Sin coincidencias' : 'Sin tarjetas');
             listEl.appendChild(emptyEl);
           } else {
             const groups = groupCardsForBoard(visibleCards);
@@ -17715,10 +18699,15 @@
         groupEl.className = 'column-group';
         groupEl.dataset.groupId = group.id;
 
-        const getColCount = (colId) => cardsByColMap
-          ? (cardsByColMap.get(colId) ? cardsByColMap.get(colId).length : 0)
-          : state.cards.filter(card => card.columnId === colId).length;
-        const totalGroupCards = groupCols.reduce((sum, c) => sum + getColCount(c.id), 0);
+        const isFocusActive = Boolean(_activeFocusScope && _activeFocusScope.active);
+        const getColCards = (colId) => cardsByColMap
+          ? (cardsByColMap.get(colId) || [])
+          : state.cards.filter(card => card.columnId === colId);
+        const getColCount = (colId) => getColCards(colId).length;
+        const getDisplayedCount = (colId) => isFocusActive
+          ? getColCards(colId).filter(matchesFilters).length
+          : getColCount(colId);
+        const totalGroupCards = groupCols.reduce((sum, c) => sum + getDisplayedCount(c.id), 0);
         const anyOverLimit = groupCols.some(c => c.wipLimit && getColCount(c.id) > c.wipLimit);
 
         // Cabecera del bloque superior
@@ -17776,6 +18765,23 @@
 
         const actions = document.createElement('div');
         actions.className = 'column-group-actions';
+
+        const groupFocusTarget = { type: 'columnGroup', id: group.id };
+        const isGroupFocused = isSameFocusTarget(globalFocus, groupFocusTarget);
+        const focusGroupBtn = document.createElement('button');
+        focusGroupBtn.type = 'button';
+        focusGroupBtn.className = `icon-btn${isGroupFocused ? ' is-focused' : ''}`;
+        focusGroupBtn.title = isGroupFocused
+          ? `Salir del foco de «${group.title}»`
+          : `Focalizar en bloque «${group.title}»`;
+        focusGroupBtn.setAttribute('aria-label', isGroupFocused ? `Salir del foco en ${group.title}` : `Focalizar en ${group.title}`);
+        focusGroupBtn.setAttribute('aria-pressed', String(isGroupFocused));
+        focusGroupBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 13));
+        focusGroupBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setGlobalFocus(isGroupFocused ? null : groupFocusTarget);
+        });
+        actions.appendChild(focusGroupBtn);
 
         const editGroupBtn = document.createElement('button');
         editGroupBtn.type = 'button';
@@ -17913,10 +18919,15 @@
             allRoleCols.push(it.column);
           }
         });
-        const getColCount = (colId) => cardsByColMap
-          ? (cardsByColMap.get(colId) ? cardsByColMap.get(colId).length : 0)
-          : state.cards.filter(card => card.columnId === colId).length;
-        const totalRoleCards = allRoleCols.reduce((sum, c) => sum + getColCount(c.id), 0);
+        const isFocusActive = Boolean(_activeFocusScope && _activeFocusScope.active);
+        const getColCards = (colId) => cardsByColMap
+          ? (cardsByColMap.get(colId) || [])
+          : state.cards.filter(card => card.columnId === colId);
+        const getColCount = (colId) => getColCards(colId).length;
+        const getDisplayedCount = (colId) => isFocusActive
+          ? getColCards(colId).filter(matchesFilters).length
+          : getColCount(colId);
+        const totalRoleCards = allRoleCols.reduce((sum, c) => sum + getDisplayedCount(c.id), 0);
         const anyOverLimit = allRoleCols.some(c => c.wipLimit && getColCount(c.id) > c.wipLimit);
         const firstCol = allRoleCols[0] || null;
 
@@ -17979,6 +18990,23 @@
 
         const actions = document.createElement('div');
         actions.className = 'role-group-actions';
+
+        const roleFocusTarget = { type: 'role', id: role.id };
+        const isRoleFocused = isSameFocusTarget(globalFocus, roleFocusTarget);
+        const focusRoleBtn = document.createElement('button');
+        focusRoleBtn.type = 'button';
+        focusRoleBtn.className = `icon-btn${isRoleFocused ? ' is-focused' : ''}`;
+        focusRoleBtn.title = isRoleFocused
+          ? `Salir del foco de «${role.title}»`
+          : `Focalizar en rol «${role.title}»`;
+        focusRoleBtn.setAttribute('aria-label', isRoleFocused ? `Salir del foco en ${role.title}` : `Focalizar en ${role.title}`);
+        focusRoleBtn.setAttribute('aria-pressed', String(isRoleFocused));
+        focusRoleBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 13));
+        focusRoleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setGlobalFocus(isRoleFocused ? null : roleFocusTarget);
+        });
+        actions.appendChild(focusRoleBtn);
 
         const editRoleBtn = document.createElement('button');
         editRoleBtn.type = 'button';
@@ -18086,23 +19114,62 @@
       function renderBoard() {
         dom.board.innerHTML = '';
         _boardHierarchyCache = buildHierarchyIndex(state.cards);
-        const cardsByColMap = new Map();
-        (state.cards || []).forEach(c => {
-          if (!cardsByColMap.has(c.columnId)) cardsByColMap.set(c.columnId, []);
-          cardsByColMap.get(c.columnId).push(c);
-        });
-        const topSegments = getBoardTopSegments();
+        const focusScope = resolveGlobalFocusScope(globalFocus, _boardHierarchyCache);
+        _activeFocusScope = focusScope;
+        lastGlobalFocusScope = focusScope;
+        renderGlobalFocusBar(focusScope);
+        updateFocusFilterUI(focusScope);
 
-        topSegments.forEach(seg => {
-          if (seg.type === 'role') {
-            dom.board.appendChild(createRoleGroupElement(seg.role, seg.items, cardsByColMap));
-          } else if (seg.type === 'group') {
-            dom.board.appendChild(createColumnGroupElement(seg.group, seg.columns, cardsByColMap));
+        try {
+          const cardsByColMap = new Map();
+          (state.cards || []).forEach(c => {
+            if (!cardsByColMap.has(c.columnId)) cardsByColMap.set(c.columnId, []);
+            cardsByColMap.get(c.columnId).push(c);
+          });
+          const topSegments = getBoardTopSegments();
+
+          if (focusScope.active && focusScope.focus.type === 'role') {
+            const roleSeg = topSegments.find(s => s.type === 'role' && s.role.id === focusScope.focus.id);
+            if (roleSeg) {
+              dom.board.appendChild(createRoleGroupElement(roleSeg.role, roleSeg.items, cardsByColMap));
+            }
+          } else if (focusScope.active && focusScope.focus.type === 'columnGroup') {
+            let groupSeg = topSegments.find(s => s.type === 'group' && s.group.id === focusScope.focus.id);
+            if (!groupSeg) {
+              for (const seg of topSegments) {
+                if (seg.type === 'role') {
+                  const found = (seg.items || []).find(it => it.type === 'group' && it.group.id === focusScope.focus.id);
+                  if (found) {
+                    groupSeg = found;
+                    break;
+                  }
+                }
+              }
+            }
+            if (groupSeg) {
+              dom.board.appendChild(createColumnGroupElement(groupSeg.group, groupSeg.columns, cardsByColMap));
+            }
+          } else if (focusScope.active && (focusScope.focus.type === 'column' || focusScope.focus.columnId)) {
+            const targetColId = focusScope.focus.type === 'column' ? focusScope.focus.id : focusScope.focus.columnId;
+            const targetCol = (state.columns || []).find(c => c.id === targetColId);
+            if (targetCol) {
+              dom.board.appendChild(createColumnElement(targetCol, cardsByColMap));
+            }
           } else {
-            dom.board.appendChild(createColumnElement(seg.column, cardsByColMap));
+            topSegments.forEach(seg => {
+              if (seg.type === 'role') {
+                dom.board.appendChild(createRoleGroupElement(seg.role, seg.items, cardsByColMap));
+              } else if (seg.type === 'group') {
+                dom.board.appendChild(createColumnGroupElement(seg.group, seg.columns, cardsByColMap));
+              } else {
+                dom.board.appendChild(createColumnElement(seg.column, cardsByColMap));
+              }
+            });
           }
-        });
-        _boardHierarchyCache = null;
+        } finally {
+          _boardHierarchyCache = null;
+          _activeFocusScope = null;
+        }
 
         // Tarjeta para añadir nueva columna al final
         const addColTile = document.createElement('button');
@@ -18110,7 +19177,12 @@
         addColTile.className = 'add-column-tile';
         addColTile.appendChild(createSvgIcon('<line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>', 16));
         addColTile.appendChild(document.createTextNode('Añadir nueva columna'));
-        addColTile.addEventListener('click', () => openColumnModal(null));
+        addColTile.addEventListener('click', () => {
+          const defaults = focusScope.active && focusScope.focus.type === 'columnGroup'
+            ? { groupId: focusScope.focus.id }
+            : {};
+          openColumnModal(null, defaults);
+        });
         dom.board.appendChild(addColTile);
         requestAnimationFrame(updateBoardPanCursor);
       }
@@ -18542,6 +19614,23 @@
         const actions = document.createElement('div');
         actions.className = 'cal-day-event-actions';
 
+        const dayCardFocusTarget = { type: 'card', id: card.id };
+        const isDayCardFocused = isSameFocusTarget(globalFocus, dayCardFocusTarget);
+        const focusDayBtn = document.createElement('button');
+        focusDayBtn.type = 'button';
+        focusDayBtn.className = `icon-btn cal-zoom-btn${isDayCardFocused ? ' is-focused' : ''}`;
+        focusDayBtn.title = isDayCardFocused
+          ? `Salir del foco de «${card.title}»`
+          : `Focalizar en «${card.title}»`;
+        focusDayBtn.setAttribute('aria-label', isDayCardFocused ? `Salir del foco en ${card.title}` : `Focalizar en ${card.title}`);
+        focusDayBtn.setAttribute('aria-pressed', String(isDayCardFocused));
+        focusDayBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 12));
+        focusDayBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setGlobalFocus(isDayCardFocused ? null : dayCardFocusTarget);
+        });
+        actions.appendChild(focusDayBtn);
+
         if (card.onenote && isSafeOneNoteUri(card.onenote.desktopUri)) {
           const onLink = document.createElement('a');
           onLink.className = 'btn-onenote';
@@ -18691,6 +19780,24 @@
         titleEl.className = 'cal-unscheduled-card-title';
         titleEl.textContent = card.title;
         topRow.appendChild(titleEl);
+
+        const sideCardFocusTarget = { type: 'card', id: card.id };
+        const isSideCardFocused = isSameFocusTarget(globalFocus, sideCardFocusTarget);
+        const focusSideCardBtn = document.createElement('button');
+        focusSideCardBtn.type = 'button';
+        focusSideCardBtn.className = `tree-act-btn cal-zoom-btn${isSideCardFocused ? ' is-zoomed' : ''}`;
+        focusSideCardBtn.style.marginLeft = 'auto';
+        focusSideCardBtn.title = isSideCardFocused
+          ? `Salir del foco de «${card.title}»`
+          : `Focalizar en «${card.title}»`;
+        focusSideCardBtn.setAttribute('aria-label', isSideCardFocused ? `Salir del foco en ${card.title}` : `Focalizar en ${card.title}`);
+        focusSideCardBtn.setAttribute('aria-pressed', String(isSideCardFocused));
+        focusSideCardBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 11));
+        focusSideCardBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setGlobalFocus(isSideCardFocused ? null : sideCardFocusTarget);
+        });
+        topRow.appendChild(focusSideCardBtn);
 
         item.appendChild(topRow);
 
@@ -18847,7 +19954,25 @@
             saveViewPrefs();
           });
 
-          groupEl.appendChild(groupHeader);
+          const headerRow = document.createElement('div');
+          headerRow.className = 'card-group-header-row';
+          headerRow.appendChild(groupHeader);
+
+          const colFocusTarget = { type: 'column', id: col.id };
+          const isColFocused = isSameFocusTarget(globalFocus, colFocusTarget);
+          const focusColBtn = document.createElement('button');
+          focusColBtn.type = 'button';
+          focusColBtn.className = `icon-btn cal-zoom-btn${isColFocused ? ' is-focused' : ''}`;
+          focusColBtn.title = isColFocused ? 'Salir del foco de esta columna' : `Focalizar columna: ${col.title}`;
+          focusColBtn.setAttribute('aria-label', focusColBtn.title);
+          focusColBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+          focusColBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setGlobalFocus(isColFocused ? null : colFocusTarget);
+          });
+          headerRow.appendChild(focusColBtn);
+
+          groupEl.appendChild(headerRow);
 
           const itemsWrap = document.createElement('div');
           itemsWrap.className = 'card-group-items';
@@ -19207,6 +20332,16 @@
       function renderCalendar() {
         _calHierarchyCache = buildHierarchyIndex(state.cards);
         try {
+        const focusScope = resolveGlobalFocusScope(globalFocus, _calHierarchyCache);
+        _activeFocusScope = focusScope;
+        if (globalFocus && !focusScope.active) {
+          globalFocus = null;
+          saveViewPrefs();
+        }
+        lastGlobalFocusScope = focusScope;
+        renderGlobalFocusBar(focusScope);
+        updateFocusFilterUI(focusScope);
+
         dom.calModeDayBtn.classList.toggle('active', calendarMode === 'day');
         dom.calModeWeekBtn.classList.toggle('active', calendarMode === 'week');
         dom.calModeMonthBtn.classList.toggle('active', calendarMode === 'month');
@@ -19269,6 +20404,7 @@
         }
         } finally {
           _calHierarchyCache = null;
+          _activeFocusScope = null;
         }
       }
 
@@ -19618,7 +20754,7 @@
       const TREE_COL_BY_KEY = new Map(TREE_COLUMNS.map(c => [c.key, c]));
 
       let treeSuppressSortClickUntil = 0;
-      let lastTreeZoomPath = null;
+      let lastTreeFocusTargetByKey = new Map();
 
       function getTreeColWidth(col) {
         const custom = Number(treeColWidths && treeColWidths[col.key]);
@@ -19762,134 +20898,87 @@
         return { role: null, grp: null, col: null };
       }
 
-      function findTreeNodePathByKey(nodes, targetKey, trail = []) {
-        if (!targetKey || !Array.isArray(nodes)) return null;
+      function treeNodeToFocusTarget(node) {
+        if (!node) return null;
+        if (node.kind === 'role' && node.role) {
+          return { type: 'role', id: node.role.id };
+        }
+        if (node.kind === 'columnGroup' && node.columnGroup) {
+          return { type: 'columnGroup', id: node.columnGroup.id };
+        }
+        if (node.kind === 'column' && node.column) {
+          return { type: 'column', id: node.column.id };
+        }
+        if (node.kind === 'card' && node.card) {
+          return { type: 'card', id: node.card.id };
+        }
+        if (node.kind === 'notebook') {
+          return {
+            type: 'notebook',
+            notebookName: node.isUnlinked ? '' : (node.notebookName || node.label || ''),
+            isUnlinked: Boolean(node.isUnlinked),
+            columnId: node.columnId || null
+          };
+        }
+        if (node.kind === 'sectionGroup') {
+          return {
+            type: 'sectionGroup',
+            notebookName: node.notebookName || '',
+            groupPath: node.groupPath || node.label || '',
+            label: node.label || '',
+            columnId: node.columnId || null
+          };
+        }
+        if (node.kind === 'section' && node.sectionMeta) {
+          return {
+            type: 'section',
+            sectionId: node.sectionMeta.sectionId || '',
+            sectionName: node.sectionMeta.sectionName || node.label || '',
+            notebookName: node.sectionMeta.notebookName || '',
+            groupPath: node.sectionMeta.groupPath || '',
+            columnId: node.columnId || null
+          };
+        }
+        if (node.kind === 'group' && node.groupKind === 'tag') {
+          const isUnlinked = Boolean(node.isUnlinked);
+          const rawNorm = typeof node.tagNorm === 'string'
+            ? node.tagNorm
+            : (node.key && node.key.startsWith('tag::') && node.key !== 'tag::__none__' ? node.key.slice(5) : (node.label || '').trim().toLowerCase());
+          return {
+            type: 'tag',
+            norm: isUnlinked ? '' : rawNorm,
+            label: isUnlinked ? 'Sin categoría' : (node.label || rawNorm),
+            isUnlinked
+          };
+        }
+        return null;
+      }
+
+      function findTreeNodePathForFocus(nodes, focus, trail = []) {
+        const cleanFocus = sanitizeGlobalFocus(focus);
+        if (!cleanFocus || !Array.isArray(nodes)) return null;
         for (const node of nodes) {
           const nextTrail = [...trail, node];
-          if (node.key === targetKey) return nextTrail;
+          const nodeTarget = treeNodeToFocusTarget(node);
+          if (nodeTarget && isSameFocusTarget(nodeTarget, cleanFocus)) {
+            return nextTrail;
+          }
           if (node.children && node.children.length > 0) {
-            const hit = findTreeNodePathByKey(node.children, targetKey, nextTrail);
+            const hit = findTreeNodePathForFocus(node.children, cleanFocus, nextTrail);
             if (hit) return hit;
           }
         }
         return null;
       }
 
-      function findTreeNodePathByCardId(nodes, cardId, trail = []) {
-        if (!cardId || !Array.isArray(nodes)) return null;
-        for (const node of nodes) {
-          const nextTrail = [...trail, node];
-          if (node.kind === 'card' && node.card && node.card.id === cardId) return nextTrail;
-          if (node.children && node.children.length > 0) {
-            const hit = findTreeNodePathByCardId(node.children, cardId, nextTrail);
-            if (hit) return hit;
-          }
-        }
-        return null;
-      }
-
-      function setTreeZoom(nodeKey) {
-        treeZoomNodeKey = nodeKey || null;
-        if (nodeKey) {
-          treeCollapsedIds.delete(nodeKey);
-          const sepIdx = nodeKey.lastIndexOf('::');
-          if (sepIdx !== -1) {
-            treeCollapsedIds.delete(nodeKey.slice(sepIdx + 2));
-          }
-        }
-        treeInlineTarget = null;
-        renderTreeView();
-      }
-
-      function stepUpTreeZoom() {
-        if (lastTreeZoomPath && lastTreeZoomPath.length >= 2) {
-          setTreeZoom(lastTreeZoomPath[lastTreeZoomPath.length - 2].key);
-        } else {
-          setTreeZoom(null);
-        }
-      }
-
-      function renderTreeZoomBar(zoomPath) {
-        if (!dom.treeZoomBar) return;
-        if (!zoomPath || zoomPath.length === 0) {
-          dom.treeZoomBar.hidden = true;
-          dom.treeZoomBar.innerHTML = '';
-          return;
-        }
-
-        dom.treeZoomBar.hidden = false;
-        dom.treeZoomBar.innerHTML = '';
-
-        const crumbsWrap = document.createElement('div');
-        crumbsWrap.className = 'tree-zoom-crumbs';
-
-        const badge = document.createElement('span');
-        badge.className = 'tree-zoom-badge';
-        badge.textContent = '🔍 Foco';
-        crumbsWrap.appendChild(badge);
-
-        const rootBtn = document.createElement('button');
-        rootBtn.type = 'button';
-        rootBtn.className = 'tree-zoom-crumb-btn';
-        rootBtn.textContent = 'Todo el árbol';
-        rootBtn.title = 'Salir del foco y mostrar todo el árbol';
-        rootBtn.addEventListener('click', () => setTreeZoom(null));
-        crumbsWrap.appendChild(rootBtn);
-
-        zoomPath.forEach((crumbNode, idx) => {
-          const sep = document.createElement('span');
-          sep.className = 'tree-zoom-crumb-sep';
-          sep.textContent = '›';
-          crumbsWrap.appendChild(sep);
-
-          const isLast = idx === zoomPath.length - 1;
-          if (isLast) {
-            const cur = document.createElement('span');
-            cur.className = 'tree-zoom-crumb-current';
-            cur.textContent = crumbNode.label;
-            cur.title = crumbNode.label;
-            crumbsWrap.appendChild(cur);
-          } else {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tree-zoom-crumb-btn';
-            btn.textContent = crumbNode.label;
-            btn.title = `Hacer foco en «${crumbNode.label}»`;
-            btn.addEventListener('click', () => setTreeZoom(crumbNode.key));
-            crumbsWrap.appendChild(btn);
-          }
-        });
-
-        const actionsWrap = document.createElement('div');
-        actionsWrap.className = 'tree-zoom-actions';
-
-        if (zoomPath.length >= 2) {
-          const upBtn = document.createElement('button');
-          upBtn.type = 'button';
-          upBtn.className = 'btn btn-sm';
-          upBtn.textContent = '↑ Subir nivel';
-          upBtn.title = `Subir a «${zoomPath[zoomPath.length - 2].label}»`;
-          upBtn.addEventListener('click', stepUpTreeZoom);
-          actionsWrap.appendChild(upBtn);
-        }
-
-        const exitBtn = document.createElement('button');
-        exitBtn.type = 'button';
-        exitBtn.className = 'btn btn-sm';
-        exitBtn.textContent = '✕ Salir del zoom';
-        exitBtn.title = 'Mostrar todo el árbol (Esc)';
-        exitBtn.addEventListener('click', () => setTreeZoom(null));
-        actionsWrap.appendChild(exitBtn);
-
-        dom.treeZoomBar.appendChild(crumbsWrap);
-        dom.treeZoomBar.appendChild(actionsWrap);
-      }
-
-      function computeTreeFilterSets(cards, idx) {
+      function computeTreeFilterSets(cards, idx, focusScope = null) {
         const matchSet = new Set();
         const includeSet = new Set();
         const filtersActive = hasActiveFilters();
+        const focusActive = Boolean(focusScope && focusScope.active);
+        const allowedSet = focusActive ? focusScope.allowedCardIds : null;
         cards.forEach(card => {
+          if (allowedSet && !allowedSet.has(card.id)) return;
           if (treeHideDone && isCardDone(card)) return;
           if (!filtersActive || matchesBaseFilters(card)) {
             matchSet.add(card.id);
@@ -19902,6 +20991,7 @@
             const guard = new Set([id]);
             while (cur && cur.parentId && !guard.has(cur.parentId)) {
               guard.add(cur.parentId);
+              if (allowedSet && !allowedSet.has(cur.parentId)) break;
               const parent = idx.byId.get(cur.parentId);
               if (!parent || (treeHideDone && isCardDone(parent))) break;
               includeSet.add(cur.parentId);
@@ -20315,7 +21405,7 @@
           };
         };
 
-        const walkTreeGroup = (nbKey, grp) => {
+        const walkTreeGroup = (nbKey, nbName, grp) => {
           const grpPath = grp.path || grp.name;
           const grpKey = prefixKey(`sg::${nbKey}::${grpPath}`);
           const childNodes = [];
@@ -20333,7 +21423,7 @@
             }
           });
           (grp.sectionGroups || []).forEach(sub => {
-            const subNode = walkTreeGroup(nbKey, sub);
+            const subNode = walkTreeGroup(nbKey, nbName, sub);
             if (subNode) childNodes.push(subNode);
           });
           if (childNodes.length === 0) return null;
@@ -20342,6 +21432,9 @@
             collapseKey: grpKey,
             kind: 'sectionGroup',
             label: grp.name,
+            notebookName: nbName || '',
+            groupPath: grpPath,
+            columnId: columnId || null,
             allowDnd: false,
             isUnlinked: false,
             children: childNodes
@@ -20371,7 +21464,7 @@
               }
             });
             (nb.sectionGroups || []).forEach(grp => {
-              const grpNode = walkTreeGroup(nbKey, grp);
+              const grpNode = walkTreeGroup(nbKey, nb.name || '', grp);
               if (grpNode) childNodes.push(grpNode);
             });
             if (childNodes.length > 0) {
@@ -20381,6 +21474,8 @@
                 collapseKey: nodeKey,
                 kind: 'notebook',
                 label: nb.name,
+                notebookName: nb.name || '',
+                columnId: columnId || null,
                 allowDnd: false,
                 isUnlinked: false,
                 children: childNodes
@@ -20401,6 +21496,8 @@
               collapseKey: prefixKey(`nb::${nbKey}`),
               kind: 'notebook',
               label: fb.notebookName,
+              notebookName: fb.notebookName,
+              columnId: columnId || null,
               allowDnd: false,
               isUnlinked: false,
               children: []
@@ -20421,6 +21518,9 @@
                 collapseKey: sgKey,
                 kind: 'sectionGroup',
                 label: part,
+                notebookName: fb.notebookName,
+                groupPath: accPath,
+                columnId: columnId || null,
                 allowDnd: false,
                 isUnlinked: false,
                 children: []
@@ -20450,6 +21550,8 @@
             collapseKey: unlinkedKey,
             kind: 'notebook',
             label: 'Sin libreta / Sin sección',
+            notebookName: '',
+            columnId: columnId || null,
             allowDnd: false,
             isUnlinked: true,
             children: unlinkedRoots.map(it => makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix))
@@ -20458,7 +21560,11 @@
         return notebookNodes;
       }
 
-      function buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive) {
+      function buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive, focusScope = null) {
+        const focusActive = Boolean(focusScope && focusScope.active);
+        const allowedColIds = focusActive ? focusScope.allowedColumnIds : null;
+        const focusCardId = (focusActive && focusScope.focusCardId) ? focusScope.focusCardId : null;
+
         const makeCardNode = (card, scopedIdSet = null, allowDnd = false, showParentBreadcrumb = false, keyPrefix = '') => {
           const allCh = idx.childrenByParent.get(card.id) || [];
           const visibleChildren = allCh.filter(ch => includeSet.has(ch.id) && (!scopedIdSet || scopedIdSet.has(ch.id)));
@@ -20491,8 +21597,18 @@
             markSeen(node);
             rootNodes.push(node);
           };
-          const roots = idx.rootIds.map(id => idx.byId.get(id)).filter(c => c && includeSet.has(c.id));
-          roots.forEach(r => pushTreeCard(r, false));
+          const focusRoot = focusCardId ? idx.byId.get(focusCardId) : null;
+          if (focusRoot && includeSet.has(focusRoot.id)) {
+            pushTreeCard(focusRoot, false);
+          } else {
+            const roots = idx.rootIds.map(id => idx.byId.get(id)).filter(c => c && includeSet.has(c.id));
+            roots.forEach(r => pushTreeCard(r, false));
+          }
+          cards.forEach(c => {
+            if (includeSet.has(c.id) && !seen.has(c.id) && (!c.parentId || !includeSet.has(c.parentId))) {
+              pushTreeCard(c, Boolean(c.parentId));
+            }
+          });
           cards.forEach(c => {
             if (includeSet.has(c.id) && !seen.has(c.id)) {
               pushTreeCard(c, Boolean(c.parentId));
@@ -20507,13 +21623,19 @@
 
           const visibleRoots = [];
           const seenRootIds = new Set();
-          idx.rootIds.forEach(id => {
-            const c = idx.byId.get(id);
-            if (c && includeSet.has(c.id)) {
-              seenRootIds.add(c.id);
-              visibleRoots.push({ card: c, showParentBreadcrumb: false });
-            }
-          });
+          const focusRoot = focusCardId ? idx.byId.get(focusCardId) : null;
+          if (focusRoot && includeSet.has(focusRoot.id)) {
+            seenRootIds.add(focusRoot.id);
+            visibleRoots.push({ card: focusRoot, showParentBreadcrumb: false });
+          } else {
+            idx.rootIds.forEach(id => {
+              const c = idx.byId.get(id);
+              if (c && includeSet.has(c.id)) {
+                seenRootIds.add(c.id);
+                visibleRoots.push({ card: c, showParentBreadcrumb: false });
+              }
+            });
+          }
           cards.forEach(c => {
             if (!includeSet.has(c.id) || seenRootIds.has(c.id)) return;
             if (!c.parentId || !includeSet.has(c.parentId)) {
@@ -20532,7 +21654,7 @@
 
         if (treeGroupBy === 'column' || treeGroupBy === 'full') {
           const isFullMode = treeGroupBy === 'full';
-          const hideEmpty = filtersActive || treeHideDone;
+          const hideEmpty = filtersActive || treeHideDone || focusActive;
           const byCol = new Map();
           cards.filter(c => includeSet.has(c.id)).forEach(c => {
             if (!byCol.has(c.columnId)) byCol.set(c.columnId, []);
@@ -20592,8 +21714,10 @@
           };
 
           const buildColumnNode = (col) => {
+            if (allowedColIds && !allowedColIds.has(col.id)) return null;
             const colCards = byCol.get(col.id) || [];
-            if (hideEmpty && colCards.length === 0) return null;
+            const isExplicitColFocus = focusActive && focusScope.focus.type === 'column' && focusScope.focus.id === col.id;
+            if (hideEmpty && colCards.length === 0 && (!isExplicitColFocus || filtersActive || treeHideDone)) return null;
             return {
               key: `col::${col.id}`,
               collapseKey: `col::${col.id}`,
@@ -20608,7 +21732,8 @@
 
           const buildGroupNode = (grp, grpCols) => {
             const colNodes = grpCols.map(buildColumnNode).filter(Boolean);
-            if (hideEmpty && colNodes.length === 0) return null;
+            const isExplicitGroupFocus = focusActive && focusScope.focus.type === 'columnGroup' && focusScope.focus.id === grp.id;
+            if (hideEmpty && colNodes.length === 0 && (!isExplicitGroupFocus || filtersActive || treeHideDone)) return null;
             return {
               key: `cgrp::${grp.id}`,
               collapseKey: `cgrp::${grp.id}`,
@@ -20634,7 +21759,8 @@
                   if (cn) roleChildren.push(cn);
                 }
               });
-              if (hideEmpty && roleChildren.length === 0) return;
+              const isExplicitRoleFocus = focusActive && focusScope.focus.type === 'role' && focusScope.focus.id === seg.role.id;
+              if (hideEmpty && roleChildren.length === 0 && (!isExplicitRoleFocus || filtersActive || treeHideDone)) return;
               topNodes.push({
                 key: `role::${seg.role.id}`,
                 collapseKey: `role::${seg.role.id}`,
@@ -20675,10 +21801,10 @@
         [...byTag.entries()]
           .sort((a, b) => a[1].label.localeCompare(b[1].label, 'es', { sensitivity: 'base' }))
           .forEach(([norm, obj]) => {
-            groups.push({ key: `tag::${norm}`, label: obj.label, cards: obj.cards, groupKind: 'tag', isUnlinked: false });
+            groups.push({ key: `tag::${norm}`, tagNorm: norm, label: obj.label, cards: obj.cards, groupKind: 'tag', isUnlinked: false });
           });
         if (untagged.length > 0) {
-          groups.push({ key: 'tag::__none__', label: 'Sin categoría', cards: untagged, groupKind: 'tag', isUnlinked: true });
+          groups.push({ key: 'tag::__none__', tagNorm: '', label: 'Sin categoría', cards: untagged, groupKind: 'tag', isUnlinked: true });
         }
 
         return groups.map(grp => {
@@ -20704,6 +21830,7 @@
             collapseKey: grp.key,
             kind: 'group',
             groupKind: grp.groupKind,
+            tagNorm: grp.tagNorm,
             label: grp.label,
             allowDnd: false,
             isUnlinked: grp.isUnlinked,
@@ -21383,22 +22510,25 @@
               const actWrap = document.createElement('div');
               actWrap.className = 'tree-actions-cell';
 
-              const isZoomedHere = Boolean(treeZoomNodeKey && treeZoomNodeKey === node.key);
-              const zoomBtn = document.createElement('button');
-              zoomBtn.type = 'button';
-              zoomBtn.className = `tree-act-btn tree-zoom-btn${isZoomedHere ? ' is-zoomed' : ''}`;
-              zoomBtn.title = isZoomedHere
-                ? `Salir del foco de «${node.label}» (Z)`
-                : `Hacer zoom en «${node.label}» (Z)`;
-              zoomBtn.setAttribute('aria-label', isZoomedHere ? `Salir de zoom en ${node.label}` : `Zoom en ${node.label}`);
-              zoomBtn.setAttribute('aria-pressed', String(isZoomedHere));
-              zoomBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 11));
-              zoomBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                selectTreeRowElement(tr, node.key);
-                setTreeZoom(isZoomedHere ? null : node.key);
-              });
-              actWrap.appendChild(zoomBtn);
+              const focusTarget = treeNodeToFocusTarget(node);
+              if (focusTarget) {
+                const isZoomedHere = isSameFocusTarget(globalFocus, focusTarget);
+                const zoomBtn = document.createElement('button');
+                zoomBtn.type = 'button';
+                zoomBtn.className = `tree-act-btn tree-zoom-btn${isZoomedHere ? ' is-zoomed' : ''}`;
+                zoomBtn.title = isZoomedHere
+                  ? `Salir del foco de «${node.label}» (Z)`
+                  : `Focalizar en «${node.label}» (Z)`;
+                zoomBtn.setAttribute('aria-label', isZoomedHere ? `Salir del foco en ${node.label}` : `Focalizar en ${node.label}`);
+                zoomBtn.setAttribute('aria-pressed', String(isZoomedHere));
+                zoomBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 11));
+                zoomBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  selectTreeRowElement(tr, node.key);
+                  setGlobalFocus(isZoomedHere ? null : focusTarget);
+                });
+                actWrap.appendChild(zoomBtn);
+              }
 
               if (node.kind === 'section' && node.sectionMeta) {
                 const addSecBtn = document.createElement('button');
@@ -21720,7 +22850,16 @@
         if (!dom.treeList || !state) return;
         const cards = state.cards || [];
         const idx = buildHierarchyIndex(cards);
-        const { matchSet, includeSet, filtersActive } = computeTreeFilterSets(cards, idx);
+        const focusScope = resolveGlobalFocusScope(globalFocus, idx);
+        if (globalFocus && !focusScope.active) {
+          globalFocus = null;
+          saveViewPrefs();
+        }
+        lastGlobalFocusScope = focusScope;
+        renderGlobalFocusBar(focusScope);
+        updateFocusFilterUI(focusScope);
+
+        const { matchSet, includeSet, filtersActive } = computeTreeFilterSets(cards, idx, focusScope);
 
         if (dom.treeGroupSwitcher) {
           dom.treeGroupSwitcher.querySelectorAll('[data-tree-group]').forEach(btn => {
@@ -21735,8 +22874,11 @@
         if (dom.treeResetColsBtn) {
           dom.treeResetColsBtn.hidden = !isTreeColumnsCustomized();
         }
-        const totalAll = cards.length;
-        const doneAll = cards.filter(isCardDone).length;
+        const summaryCards = focusScope.active
+          ? cards.filter(c => focusScope.allowedCardIds.has(c.id))
+          : cards;
+        const totalAll = summaryCards.length;
+        const doneAll = summaryCards.filter(isCardDone).length;
         const pctAll = totalAll > 0 ? Math.round((doneAll / totalAll) * 100) : 0;
         if (dom.treeSummaryPill) {
           dom.treeSummaryPill.textContent = `${totalAll} tarea${totalAll === 1 ? '' : 's'} · ${doneAll}/${totalAll} (${pctAll}%)`;
@@ -21747,34 +22889,17 @@
 
         const boardCtx = buildTreeBoardContext();
         const orderedCols = getOrderedTreeColumns();
-        const rootNodes = buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive);
+        const rootNodes = buildTreeViewNodes(cards, idx, includeSet, matchSet, filtersActive, focusScope);
         computeTreeNodeStats(rootNodes, idx);
 
         if (treeSortCol) {
           sortTreeNodes(rootNodes, boardCtx);
         }
 
-        // Resolver Foco / Zoom sobre cualquier nivel del árbol
-        let zoomPath = null;
-        if (treeZoomNodeKey) {
-          zoomPath = findTreeNodePathByKey(rootNodes, treeZoomNodeKey);
-          if (!zoomPath) {
-            const cardIdCandidate = treeZoomNodeKey.startsWith('card_ref::')
-              ? treeZoomNodeKey.slice(10)
-              : (treeZoomNodeKey.includes('::') ? treeZoomNodeKey.slice(treeZoomNodeKey.lastIndexOf('::') + 2) : treeZoomNodeKey);
-            if (idx.byId.has(cardIdCandidate)) {
-              zoomPath = findTreeNodePathByCardId(rootNodes, cardIdCandidate);
-            }
-          }
-          if (zoomPath && zoomPath.length > 0) {
-            treeZoomNodeKey = zoomPath[zoomPath.length - 1].key;
-          } else {
-            treeZoomNodeKey = null;
-          }
-        }
-        lastTreeZoomPath = zoomPath;
-        renderTreeZoomBar(zoomPath);
-
+        // Resolver Foco / Zoom sobre cualquier nivel del árbol (con fallback transversal cuando cambia de agrupación)
+        const zoomPath = focusScope.active
+          ? findTreeNodePathForFocus(rootNodes, focusScope.focus)
+          : null;
         const isZoomed = Boolean(zoomPath && zoomPath.length > 0);
         const zoomedNode = isZoomed ? zoomPath[zoomPath.length - 1] : null;
         const displayNodes = isZoomed ? [zoomedNode] : rootNodes;
@@ -21794,14 +22919,15 @@
         };
         collectCollapsible(displayNodes, '', isZoomed);
         lastTreeCollapsibleKeys = collapsibleKeys;
+        lastTreeFocusTargetByKey.clear();
 
         dom.treeList.innerHTML = '';
 
         if (displayNodes.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'tree-empty-state';
-          empty.textContent = hasActiveFilters() || treeHideDone
-            ? 'No hay tareas que coincidan con los filtros activos.'
+          empty.textContent = hasActiveFilters() || treeHideDone || focusScope.active
+            ? 'No hay tareas que coincidan con el foco o los filtros activos.'
             : 'Aún no hay tareas. Pulsa «+ Nueva tarea raíz» para empezar.';
           dom.treeList.appendChild(empty);
           return;
@@ -21945,6 +23071,10 @@
         const tbody = document.createElement('tbody');
         const appendNodeRows = (nodes, depth, ancestorMask) => {
           nodes.forEach((node, index) => {
+            const focusTarget = treeNodeToFocusTarget(node);
+            if (focusTarget) {
+              lastTreeFocusTargetByKey.set(node.key, focusTarget);
+            }
             const hasPrev = index > 0;
             const hasNext = index < nodes.length - 1;
             const isTop = depth > 0 || hasPrev;
@@ -22048,13 +23178,16 @@
         return { startISO, endISO, totalDays, timelinePx: Math.round(totalDays * pxPerDay), todayISO };
       }
 
-      function buildGanttRenderRows(idx) {
+      function buildGanttRenderRows(idx, focusScope = null) {
         const cards = state.cards || [];
         const { matchSet, includeSet, filtersActive } = (() => {
           const m = new Set();
           const inc = new Set();
           const fAct = hasActiveFilters();
+          const focusActive = Boolean(focusScope && focusScope.active);
+          const allowedSet = focusActive ? focusScope.allowedCardIds : null;
           cards.forEach(c => {
+            if (allowedSet && !allowedSet.has(c.id)) return;
             if (ganttHideDone && isCardDone(c)) return;
             if (!fAct || matchesBaseFilters(c)) {
               const span = getCardScheduleSpan(c, idx);
@@ -22070,6 +23203,7 @@
               const guard = new Set([id]);
               while (cur && cur.parentId && !guard.has(cur.parentId)) {
                 guard.add(cur.parentId);
+                if (allowedSet && !allowedSet.has(cur.parentId)) break;
                 const p = idx.byId.get(cur.parentId);
                 if (!p || (ganttHideDone && isCardDone(p))) break;
                 inc.add(cur.parentId);
@@ -22105,9 +23239,14 @@
         };
 
         if (ganttGroupBy === 'hierarchy') {
-          idx.rootIds.map(id => idx.byId.get(id)).filter(c => c && includeSet.has(c.id)).forEach(root => {
-            pushSubtree(root, 0, null, filtersActive);
-          });
+          const focusRoot = focusScope && focusScope.focusCardId ? idx.byId.get(focusScope.focusCardId) : null;
+          if (focusRoot && includeSet.has(focusRoot.id)) {
+            pushSubtree(focusRoot, 0, null, filtersActive);
+          } else {
+            idx.rootIds.map(id => idx.byId.get(id)).filter(c => c && includeSet.has(c.id)).forEach(root => {
+              pushSubtree(root, 0, null, filtersActive);
+            });
+          }
           cards.forEach(c => {
             if (includeSet.has(c.id) && !rendered.has(c.id)) {
               pushSubtree(c, 0, null, filtersActive);
@@ -22117,7 +23256,9 @@
           const groups = [];
           const filteredList = cards.filter(c => includeSet.has(c.id));
           if (ganttGroupBy === 'onenote') {
-            const treeSecs = flattenSectionsFromOneNoteTree(getEffectiveOneNoteTree());
+            const onTree = getEffectiveOneNoteTree();
+            const onLookup = buildOneNoteTreeLookup(onTree);
+            const treeSecs = flattenSectionsFromOneNoteTree(onTree);
             const secBuckets = new Map();
             const unlinked = [];
             filteredList.forEach(c => {
@@ -22133,21 +23274,67 @@
               const key = sec.id || sec.name;
               const items = secBuckets.get(key) || [];
               if (items.length > 0) {
-                groups.push({ key: `on::${key}`, label: `📓 ${formatOneNoteSectionBreadcrumb(sec) || sec.name}`, cards: items });
+                groups.push({
+                  key: `on::${key}`,
+                  label: `📓 ${formatOneNoteSectionBreadcrumb(sec) || sec.name}`,
+                  cards: items,
+                  focusTarget: {
+                    type: 'section',
+                    sectionId: sec.id || '',
+                    sectionName: sec.name || sec.id || '',
+                    notebookName: sec.notebookName || '',
+                    groupPath: sec.groupPath || '',
+                    columnId: null
+                  }
+                });
                 secBuckets.delete(key);
               }
             });
-            secBuckets.forEach((items, k) => groups.push({ key: `on::${k}`, label: `§ ${k}`, cards: items }));
-            if (unlinked.length > 0) groups.push({ key: 'on::__none__', label: 'Sin sección de OneNote', cards: unlinked });
+            secBuckets.forEach((items, k) => {
+              const firstPlacement = items[0] ? resolveAncestorOneNotePlacement(items[0], idx, onLookup) : null;
+              groups.push({
+                key: `on::${k}`,
+                label: `§ ${k}`,
+                cards: items,
+                focusTarget: {
+                  type: 'section',
+                  sectionId: (firstPlacement && firstPlacement.sectionId) || k,
+                  sectionName: (firstPlacement && firstPlacement.sectionName) || k,
+                  notebookName: (firstPlacement && firstPlacement.notebookName) || '',
+                  groupPath: (firstPlacement && firstPlacement.groupPath) || '',
+                  columnId: null
+                }
+              });
+            });
+            if (unlinked.length > 0) {
+              groups.push({
+                key: 'on::__none__',
+                label: 'Sin sección de OneNote',
+                cards: unlinked,
+                focusTarget: { type: 'notebook', notebookName: '', isUnlinked: true, columnId: null }
+              });
+            }
           } else if (ganttGroupBy === 'column') {
             const byCol = new Map();
             filteredList.forEach(c => {
               if (!byCol.has(c.columnId)) byCol.set(c.columnId, []);
               byCol.get(c.columnId).push(c);
             });
+            const boardCtx = buildTreeBoardContext();
             getSortedColumns().forEach(col => {
               const items = byCol.get(col.id) || [];
-              if (items.length > 0) groups.push({ key: `col::${col.id}`, label: col.title, cards: items });
+              if (items.length > 0) {
+                const grp = col.groupId ? (boardCtx.groupMap.get(col.groupId) || null) : null;
+                const effRoleId = getColumnEffectiveRoleId(col, boardCtx.groupMap);
+                const role = effRoleId ? (boardCtx.roleMap.get(effRoleId) || null) : null;
+                const prefix = [role ? role.title : '', grp ? grp.title : ''].filter(Boolean).join(' › ');
+                groups.push({
+                  key: `col::${col.id}`,
+                  label: prefix ? `${prefix} › ${col.title}` : col.title,
+                  cards: items,
+                  focusTarget: { type: 'column', id: col.id }
+                });
+              }
             });
           } else if (ganttGroupBy === 'tag') {
             const byTag = new Map();
@@ -22163,13 +23350,32 @@
             });
             [...byTag.entries()]
               .sort((a, b) => a[1].label.localeCompare(b[1].label, 'es', { sensitivity: 'base' }))
-              .forEach(([norm, obj]) => groups.push({ key: `tag::${norm}`, label: `# ${obj.label}`, cards: obj.cards }));
-            if (untagged.length > 0) groups.push({ key: 'tag::__none__', label: 'Sin categoría', cards: untagged });
+              .forEach(([norm, obj]) => groups.push({
+                key: `tag::${norm}`,
+                label: `# ${obj.label}`,
+                cards: obj.cards,
+                focusTarget: { type: 'tag', norm, label: obj.label, isUnlinked: false }
+              }));
+            if (untagged.length > 0) {
+              groups.push({
+                key: 'tag::__none__',
+                label: 'Sin categoría',
+                cards: untagged,
+                focusTarget: { type: 'tag', norm: '', label: 'Sin categoría', isUnlinked: true }
+              });
+            }
           }
 
           groups.forEach(grp => {
             const grpCollapsed = !filtersActive && ganttCollapsedIds.has(grp.key);
-            rows.push({ type: 'group', key: grp.key, label: grp.label, count: grp.cards.length, isCollapsed: grpCollapsed });
+            rows.push({
+              type: 'group',
+              key: grp.key,
+              label: grp.label,
+              count: grp.cards.length,
+              isCollapsed: grpCollapsed,
+              focusTarget: grp.focusTarget || null
+            });
             if (!grpCollapsed) {
               const scopeSet = new Set(grp.cards.map(c => c.id));
               const seenLocal = new Set();
@@ -22687,7 +23893,16 @@
         if (dom.ganttShowUnscheduledInput) dom.ganttShowUnscheduledInput.checked = ganttShowUnscheduled;
 
         const idx = buildHierarchyIndex(state.cards);
-        const rowsMeta = buildGanttRenderRows(idx);
+        const focusScope = resolveGlobalFocusScope(globalFocus, idx);
+        if (globalFocus && !focusScope.active) {
+          globalFocus = null;
+          saveViewPrefs();
+        }
+        lastGlobalFocusScope = focusScope;
+        renderGlobalFocusBar(focusScope);
+        updateFocusFilterUI(focusScope);
+
+        const rowsMeta = buildGanttRenderRows(idx, focusScope);
         const pxPerDay = getGanttPxPerDay();
         const range = computeGanttDateRange(rowsMeta, pxPerDay);
         ganttCurrentMeta = { range, pxPerDay, rowsMeta };
@@ -22716,6 +23931,21 @@
             txt.style.whiteSpace = 'nowrap';
             txt.textContent = `${item.label} (${item.count})`;
             gLbl.appendChild(txt);
+            if (item.focusTarget) {
+              const isGrpFocused = isSameFocusTarget(globalFocus, item.focusTarget);
+              const gZoomBtn = document.createElement('button');
+              gZoomBtn.type = 'button';
+              gZoomBtn.className = `tree-act-btn gantt-zoom-btn${isGrpFocused ? ' is-zoomed' : ''}`;
+              gZoomBtn.title = isGrpFocused ? `Salir del foco de «${item.label}»` : `Focalizar «${item.label}»`;
+              gZoomBtn.setAttribute('aria-label', gZoomBtn.title);
+              gZoomBtn.setAttribute('aria-pressed', String(isGrpFocused));
+              gZoomBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 11));
+              gZoomBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setGlobalFocus(isGrpFocused ? null : item.focusTarget);
+              });
+              gLbl.appendChild(gZoomBtn);
+            }
             gLbl.addEventListener('click', () => {
               if (ganttCollapsedIds.has(item.key)) ganttCollapsedIds.delete(item.key);
               else ganttCollapsedIds.add(item.key);
@@ -22777,6 +24007,22 @@
             st.textContent = `${subStats.done}/${subStats.total}`;
             lbl.appendChild(st);
           }
+
+          const cardFocusTarget = { type: 'card', id: card.id };
+          const isCardFocused = isSameFocusTarget(globalFocus, cardFocusTarget);
+          const rowZoomBtn = document.createElement('button');
+          rowZoomBtn.type = 'button';
+          rowZoomBtn.className = `tree-act-btn gantt-zoom-btn${isCardFocused ? ' is-zoomed' : ''}`;
+          rowZoomBtn.title = isCardFocused ? `Salir del foco de «${card.title}»` : `Focalizar tarea «${card.title}»`;
+          rowZoomBtn.setAttribute('aria-label', rowZoomBtn.title);
+          rowZoomBtn.setAttribute('aria-pressed', String(isCardFocused));
+          rowZoomBtn.appendChild(createSvgIcon('<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>', 11));
+          rowZoomBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setGlobalFocus(isCardFocused ? null : cardFocusTarget);
+          });
+          lbl.appendChild(rowZoomBtn);
+
           lbl.addEventListener('click', () => openCardModal(card));
 
           const lane = document.createElement('div');
@@ -24300,9 +25546,18 @@
         dom.onenotePasteInput.value = '';
         dom.manualLinksDetails.open = false;
 
+        const sortedColsForDefault = getSortedColumns();
+        let fallbackColId = sortedColsForDefault[0]?.id || '';
+        if (!isEdit && !defaults.columnId && globalFocus) {
+          const focusScope = resolveGlobalFocusScope(globalFocus, buildHierarchyIndex(state.cards));
+          if (focusScope.active && focusScope.allowedColumnIds && focusScope.allowedColumnIds.size > 0) {
+            const focusedCol = sortedColsForDefault.find(c => focusScope.allowedColumnIds.has(c.id));
+            if (focusedCol) fallbackColId = focusedCol.id;
+          }
+        }
         const defaultColId = isEdit
           ? card.columnId
-          : (defaults.columnId || getSortedColumns()[0].id);
+          : (defaults.columnId || fallbackColId);
         populateColumnSelect(defaultColId);
 
         const initialDate = isEdit ? (card.dueDate || '') : (defaults.dueDate || '');
@@ -24458,6 +25713,13 @@
           }
         }
 
+        if (dom.focusFromModalBtn) {
+          const isFocusedCard = Boolean(isEdit && card && isSameFocusTarget(globalFocus, { type: 'card', id: card.id }));
+          dom.focusFromModalBtn.hidden = !isEdit;
+          dom.focusFromModalBtn.textContent = isFocusedCard ? 'Salir del foco' : 'Focalizar';
+          dom.focusFromModalBtn.classList.toggle('is-focused', isFocusedCard);
+          dom.focusFromModalBtn.setAttribute('aria-pressed', String(isFocusedCard));
+        }
         dom.archiveFromModalBtn.hidden = !isEdit;
         dom.deleteFromModalBtn.hidden = !isEdit;
         resetConfirmButton(dom.deleteFromModalBtn);
@@ -25192,8 +26454,9 @@
         if (collapsedColumnGroups.delete(groupId)) {
           saveViewPrefs();
         }
-        if (treeZoomNodeKey === `cgrp::${groupId}`) {
-          treeZoomNodeKey = null;
+        if (isSameFocusTarget(globalFocus, { type: 'columnGroup', id: groupId })) {
+          globalFocus = null;
+          saveViewPrefs();
         }
         applyBoardTopSegmentsOrder(getBoardTopSegments());
         persistState();
@@ -25407,8 +26670,9 @@
         if (collapsedRoles.delete(roleId)) {
           saveViewPrefs();
         }
-        if (treeZoomNodeKey === `role::${roleId}`) {
-          treeZoomNodeKey = null;
+        if (isSameFocusTarget(globalFocus, { type: 'role', id: roleId })) {
+          globalFocus = null;
+          saveViewPrefs();
         }
         applyBoardTopSegmentsOrder(getBoardTopSegments());
         persistState();
@@ -26047,17 +27311,8 @@ self.addEventListener('fetch', (event) => {
           dom.treeGroupSwitcher.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-tree-group]');
             if (!btn) return;
-            const prevZoomedNode = lastTreeZoomPath && lastTreeZoomPath.length > 0
-              ? lastTreeZoomPath[lastTreeZoomPath.length - 1]
-              : null;
-            const prevCardId = prevZoomedNode && prevZoomedNode.kind === 'card' && prevZoomedNode.card
-              ? prevZoomedNode.card.id
-              : '';
             treeGroupBy = btn.dataset.treeGroup;
             treeInlineTarget = null;
-            if (prevCardId) {
-              treeZoomNodeKey = `card_ref::${prevCardId}`;
-            }
             saveViewPrefs();
             renderTreeView();
           });
@@ -26216,8 +27471,11 @@ self.addEventListener('fetch', (event) => {
               }
             } else if (e.key === 'Enter' && e.altKey && !e.target.closest('button, a')) {
               e.preventDefault();
-              setTreeZoom(treeZoomNodeKey === nodeKey ? null : nodeKey);
-              focusNodeKey(nodeKey);
+              const rowTarget = lastTreeFocusTargetByKey.get(nodeKey) || (isCard ? { type: 'card', id: cardId } : null);
+              if (rowTarget) {
+                setGlobalFocus(isSameFocusTarget(globalFocus, rowTarget) ? null : rowTarget);
+                focusNodeKey(nodeKey);
+              }
             } else if (e.key === 'Enter' && !e.target.closest('button, a')) {
               e.preventDefault();
               if (isCard) {
@@ -26242,8 +27500,11 @@ self.addEventListener('fetch', (event) => {
               if (titleEl) startInlineTreeTitleEdit(titleEl, card);
             } else if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('button, a')) {
               e.preventDefault();
-              setTreeZoom(treeZoomNodeKey === nodeKey ? null : nodeKey);
-              focusNodeKey(nodeKey);
+              const rowTarget = lastTreeFocusTargetByKey.get(nodeKey) || (isCard ? { type: 'card', id: cardId } : null);
+              if (rowTarget) {
+                setGlobalFocus(isSameFocusTarget(globalFocus, rowTarget) ? null : rowTarget);
+                focusNodeKey(nodeKey);
+              }
             }
           });
         }
@@ -26545,6 +27806,23 @@ self.addEventListener('fetch', (event) => {
           renderActiveView({ skipTagRebuild: true });
         });
 
+        if (dom.focusFilterBtn && dom.focusFilterWrap) {
+          dom.focusFilterBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!dom.focusFilterWrap.classList.contains('open')) {
+              populateFocusFilterMenu(lastGlobalFocusScope);
+            }
+            toggleTopbarDropdown(dom.focusFilterWrap, dom.focusFilterBtn);
+          });
+        }
+        if (dom.focusFilterClearBtn) {
+          dom.focusFilterClearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllFilterDropdowns();
+            setGlobalFocus(null);
+          });
+        }
+
         dom.viewOptionsBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           toggleTopbarDropdown(dom.viewOptionsMenuWrap, dom.viewOptionsBtn);
@@ -26589,6 +27867,7 @@ self.addEventListener('fetch', (event) => {
         const topbarDropdownWraps = [
           dom.priorityFilterWrap,
           dom.tagFilterWrap,
+          dom.focusFilterWrap,
           dom.viewOptionsMenuWrap,
           dom.syncMenuWrap,
           dom.createMenuWrap,
@@ -26921,6 +28200,17 @@ self.addEventListener('fetch', (event) => {
           dom.cardDueWeekInput.value = '';
           onCardWeekInputChanged();
         });
+
+        if (dom.focusFromModalBtn) {
+          dom.focusFromModalBtn.addEventListener('click', () => {
+            const id = dom.cardIdInput.value.trim();
+            if (!id) return;
+            const target = { type: 'card', id };
+            const next = isSameFocusTarget(globalFocus, target) ? null : target;
+            closeCardModal();
+            setGlobalFocus(next);
+          });
+        }
 
         dom.archiveFromModalBtn.addEventListener('click', () => {
           const id = dom.cardIdInput.value.trim();
@@ -27385,8 +28675,8 @@ self.addEventListener('fetch', (event) => {
 
           if (e.key === 'Escape') {
             const hadOpenDropdown = [
-              dom.priorityFilterWrap, dom.tagFilterWrap, dom.viewOptionsMenuWrap,
-              dom.syncMenuWrap, dom.createMenuWrap, dom.moreMenuWrap
+              dom.priorityFilterWrap, dom.tagFilterWrap, dom.focusFilterWrap,
+              dom.viewOptionsMenuWrap, dom.syncMenuWrap, dom.createMenuWrap, dom.moreMenuWrap
             ].some(w => w && w.classList.contains('open'));
             closeAllFilterDropdowns();
             if (hadOpenDropdown && !anyModalOpen && !(dom.helpDiagramLightbox && dom.helpDiagramLightbox.classList.contains('open'))) {
@@ -27420,8 +28710,8 @@ self.addEventListener('fetch', (event) => {
               }
             } else if (selectedCardIds.size > 0) {
               clearCardSelection();
-            } else if (activeView === 'tree' && treeZoomNodeKey) {
-              stepUpTreeZoom();
+            } else if (globalFocus) {
+              stepUpGlobalFocus();
             }
             return;
           }
