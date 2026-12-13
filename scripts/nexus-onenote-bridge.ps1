@@ -1558,33 +1558,33 @@ function Test-OutlookEventStillActive {
     [string]$DeletedFolderEntryId = ""
   )
   if (-not $EventKey -or $null -eq $OutlookCtx -or $null -eq $OutlookCtx.ns) {
-    return @{ exists = $false; item = $null; isLegacy = $false }
+    return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false }
   }
   # Las ocurrencias recurrentes (EntryID|occ|yyyy-MM-dd) ya se expandieron en la ventana; si no aparecio en su fecha, fue borrada o movida
   if ($EventKey.Contains("|occ|")) {
     # Si no se puede confirmar el maestro, no se considera borrada (evita falsos borrados)
     $masterKey = $EventKey.Substring(0, $EventKey.IndexOf("|occ|"))
     $m = Test-OutlookEventStillActive -OutlookCtx $OutlookCtx -EventKey $masterKey -DeletedFolderEntryId $DeletedFolderEntryId
-    if ($null -ne $m.item) { Release-ComObject $m.item }
-    if ($m.unknown -or $m.isLegacy) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true } }
-    return @{ exists = $false; item = $null; isLegacy = $false }
+    if ($null -ne $m["item"]) { Release-ComObject $m["item"] }
+    if ([bool]$m["unknown"] -or [bool]$m["isLegacy"]) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true } }
+    return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false }
   }
   # IDs legacy de Microsoft Graph (no son EntryID MAPI de Outlook Desktop)
   if ($EventKey.StartsWith("AAMk") -or $EventKey.StartsWith("AQMk")) {
-    return @{ exists = $false; item = $null; isLegacy = $true }
+    return @{ exists = $false; item = $null; isLegacy = $true; unknown = $false }
   }
   $item = $null
   $parentFolder = $null
   $keepItem = $false
   try {
     $item = $OutlookCtx.ns.GetItemFromID($EventKey)
-    if ($null -eq $item) { return @{ exists = $false; item = $null; isLegacy = $false } }
+    if ($null -eq $item) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false } }
     $cls = 0
     try { $cls = [int]$item.Class } catch {}
-    if ($cls -ne 26) { return @{ exists = $false; item = $null; isLegacy = $false } }
+    if ($cls -ne 26) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false } }
     $mStatus = 0
     try { $mStatus = [int]$item.MeetingStatus } catch {}
-    if ($mStatus -eq 5 -or $mStatus -eq 7) { return @{ exists = $false; item = $null; isLegacy = $false } }
+    if ($mStatus -eq 5 -or $mStatus -eq 7) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false } }
     if ($DeletedFolderEntryId) {
       $parentEntryId = ""
       try {
@@ -1592,17 +1592,17 @@ function Test-OutlookEventStillActive {
         if ($null -ne $parentFolder) { $parentEntryId = [string]$parentFolder.EntryID }
       } catch {}
       if ($parentEntryId -and $parentEntryId.Equals($DeletedFolderEntryId, [System.StringComparison]::OrdinalIgnoreCase)) {
-        return @{ exists = $false; item = $null; isLegacy = $false }
+        return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false }
       }
     }
     $keepItem = $true
-    return @{ exists = $true; item = $item; isLegacy = $false }
+    return @{ exists = $true; item = $item; isLegacy = $false; unknown = $false }
   } catch {
     # Solo MAPI_E_NOT_FOUND (0x8004010F) confirma que el elemento ya no existe; cualquier otro error es incierto -> NO borrar
     $hr = 0
     try { $hr = [int]$_.Exception.HResult } catch {}
     $notFound = ($hr -eq -2147221233) -or ($_.Exception.Message -match '0x8004010F|no se pudo encontrar|could not be found|cannot be found')
-    if ($notFound) { return @{ exists = $false; item = $null; isLegacy = $false } }
+    if ($notFound) { return @{ exists = $false; item = $null; isLegacy = $false; unknown = $false } }
     return @{ exists = $false; item = $null; isLegacy = $false; unknown = $true }
   } finally {
     Release-ComObject $parentFolder
