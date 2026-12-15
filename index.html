@@ -6142,7 +6142,8 @@
       color: #5b21b6;
     }
 
-    .tree-row.is-parent-card .tree-row-title {
+    .tree-row.is-parent-card .tree-row-title,
+    .tree-row.kind-onenotePage .tree-row-title {
       font-weight: 600;
     }
 
@@ -10922,8 +10923,31 @@
         return result;
       }
 
+      function extractOneNoteComObjectTail(idStr) {
+        if (typeof idStr !== 'string' || !idStr) return '';
+        const m = idStr.trim().match(/\{[^}]+\}\{[^}]+\}(\{[^}]+\})$/);
+        return m ? m[1].toLowerCase() : '';
+      }
+
+      function normalizeOneNoteTitleForMatch(str, { stripLeadingSymbols = false } = {}) {
+        if (typeof str !== 'string' || !str) return '';
+        let norm = str.trim().replace(/\s+/g, ' ').toLowerCase();
+        if (stripLeadingSymbols) {
+          norm = norm.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+        }
+        return norm;
+      }
+
       function parseOneNoteDesktopUriHints(desktopUri) {
-        const hints = { pageGuid: '', sectionGuid: '', notebookName: '', sectionName: '', pageTitle: '' };
+        const hints = {
+          pageGuid: '',
+          sectionGuid: '',
+          notebookName: '',
+          sectionName: '',
+          pageTitle: '',
+          rawPageTitle: '',
+          pathSegments: []
+        };
         if (typeof desktopUri !== 'string' || !desktopUri.trim()) return hints;
         const gMatch = desktopUri.match(/page-id=(?:\{|%7B)?([0-9a-fA-F-]+)(?:\}|%7D)?/i);
         if (gMatch) hints.pageGuid = gMatch[1].toLowerCase();
@@ -10936,12 +10960,17 @@
             .replace(/^onenote:/i, '')
             .replace(/^https?:\/\/[^/\\]+/i, '')
             .replace(/^[\\/]*[A-Za-z]:/, '');
-          const segs = rawPrefix.split(/[\\/]+/).map(s => s.trim()).filter(Boolean);
+          const segs = rawPrefix.split(/[\\/]+/).map(s => {
+            const trimmed = s.trim();
+            if (!trimmed) return '';
+            try { return decodeURIComponent(trimmed).trim(); } catch (_) { return trimmed; }
+          }).filter(Boolean);
+          hints.pathSegments = segs;
           if (segs.length > 0) {
-            const rawNb = segs[segs.length - 1];
-            try { hints.notebookName = decodeURIComponent(rawNb).trim(); } catch (_) { hints.notebookName = rawNb; }
+            hints.notebookName = segs[segs.length - 1];
           }
           if (sMatch[2] && !/^(?:section-id|page-id|object-id|base-path)=/i.test(sMatch[2])) {
+            try { hints.rawPageTitle = decodeURIComponent(sMatch[2]).trim(); } catch (_) { hints.rawPageTitle = sMatch[2].trim(); }
             try { hints.pageTitle = decodeURIComponent(sMatch[2].replace(/\+/g, ' ')).trim(); } catch (_) { hints.pageTitle = sMatch[2].replace(/\+/g, ' ').trim(); }
           }
         }
@@ -10955,12 +10984,15 @@
         const secs = flattenSectionsFromOneNoteTree(tree);
         if (secs.length === 0) return '';
 
-        // 1. Coincidencia directa por GUID contenido en el COM ID de página
+        // 1. Coincidencia directa por GUID de página (en IDs Graph o pageGuid explícito, ignorando el prefijo de sección de IDs COM {GUID}{gen}{E...})
         if (hints.pageGuid) {
           const guidMatches = [];
           secs.forEach(sec => {
             (sec.pages || []).forEach(pg => {
-              if (pg && pg.id && pg.id.toLowerCase().includes(hints.pageGuid)) {
+              if (!pg || !pg.id) return;
+              const isThreePartCom = Boolean(extractOneNoteComObjectTail(pg.id));
+              const explicitPgGuid = typeof pg.pageGuid === 'string' ? pg.pageGuid.trim().toLowerCase() : '';
+              if ((explicitPgGuid && explicitPgGuid === hints.pageGuid) || (!isThreePartCom && pg.id.toLowerCase().includes(hints.pageGuid))) {
                 guidMatches.push(pg.id);
               }
             });
@@ -10969,21 +11001,42 @@
         }
 
         // 2. Coincidencia única por sección (.one) + título de página
-        const candidateTitles = [hints.pageTitle, fallbackTitle]
-          .map(t => (typeof t === 'string' ? t.trim().toLowerCase() : ''))
-          .filter(Boolean);
-        if (hints.sectionName && candidateTitles.length > 0) {
-          const secNorm = hints.sectionName.toLowerCase();
-          const secMatches = [];
-          secs.forEach(sec => {
-            if (!sec || !sec.name || sec.name.trim().toLowerCase() !== secNorm) return;
-            (sec.pages || []).forEach(pg => {
-              if (pg && pg.id && pg.title && candidateTitles.includes(pg.title.trim().toLowerCase())) {
-                secMatches.push(pg.id);
-              }
-            });
-          });
-          if (secMatches.length === 1) return secMatches[0];
+        const titleGroups = [
+          [hints.rawPageTitle, hints.pageTitle],
+          [fallbackTitle]
+        ];
+        if (hints.sectionName) {
+          const secNorm = hints.sectionName.trim().toLowerCase();
+          let matchingSecs = secs.filter(sec => sec && sec.name && sec.name.trim().toLowerCase() === secNorm);
+          if (matchingSecs.length > 1 && hints.pathSegments.length > 0) {
+            const segSet = new Set(hints.pathSegments.map(s => s.toLowerCase()));
+            const narrowed = matchingSecs.filter(sec =>
+              (sec.notebookName && segSet.has(sec.notebookName.trim().toLowerCase())) ||
+              (sec.groupPath && sec.groupPath.split(/\s*[\/›>]\s*/).some(gp => segSet.has(gp.trim().toLowerCase())))
+            );
+            if (narrowed.length > 0) matchingSecs = narrowed;
+          }
+
+          for (const stripSymbols of [false, true]) {
+            for (const grp of titleGroups) {
+              const candSet = new Set(
+                grp.map(t => normalizeOneNoteTitleForMatch(t, { stripLeadingSymbols: stripSymbols }))
+                  .filter(t => stripSymbols ? t.length >= 2 : Boolean(t))
+              );
+              if (candSet.size === 0) continue;
+              const secMatches = [];
+              matchingSecs.forEach(sec => {
+                (sec.pages || []).forEach(pg => {
+                  if (!pg || !pg.id || !pg.title) return;
+                  const pgNorm = normalizeOneNoteTitleForMatch(pg.title, { stripLeadingSymbols: stripSymbols });
+                  if (pgNorm && candSet.has(pgNorm)) {
+                    secMatches.push(pg.id);
+                  }
+                });
+              });
+              if (secMatches.length === 1) return secMatches[0];
+            }
+          }
         }
         return '';
       }
@@ -13118,6 +13171,15 @@
 
       function getCardEffectiveOneNoteSectionId(card, onIdx = null) {
         if (!card) return '';
+        const isPendingCreate = Boolean(
+          card.sync && card.sync.onenote && card.sync.onenote.pendingCreate &&
+          !extractOneNotePageId(card) &&
+          !(card.onenote && (card.onenote.desktopUri || card.onenote.webUrl))
+        );
+        if (onIdx && !isPendingCreate) {
+          const info = findOneNotePageHierarchyInfo(card, onIdx);
+          if (info && info.sectionId) return info.sectionId;
+        }
         const explicitSec = card.sync && card.sync.onenote && typeof card.sync.onenote.sectionId === 'string'
           ? card.sync.onenote.sectionId.trim()
           : '';
@@ -13142,12 +13204,17 @@
 
       function buildOneNotePageHierarchyIndex(tree) {
         const byPageId = new Map();
+        const byComTail = new Map();
         const byGuid = new Map();
         const bySection = new Map();
+        const sectionsList = [];
         const sections = flattenSectionsFromOneNoteTree(tree);
         sections.forEach(sec => {
           if (!sec) return;
           const secId = sec.id || sec.name || '';
+          const secName = sec.name || '';
+          const nbName = sec.notebookName || '';
+          const grpPath = sec.groupPath || '';
           const pages = Array.isArray(sec.pages) ? sec.pages : [];
           const stack = ['', '', '', ''];
           const secItems = [];
@@ -13169,10 +13236,16 @@
             for (let clearLvl = lvl + 1; clearLvl <= MAX_ONENOTE_PAGE_LEVEL; clearLvl++) {
               stack[clearLvl] = '';
             }
-            const guidMatch = pageId.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
-            const guid = guidMatch ? guidMatch[1].toLowerCase() : '';
+            const comTail = extractOneNoteComObjectTail(pageId);
+            const explicitPgGuid = typeof pg.pageGuid === 'string' ? pg.pageGuid.trim().toLowerCase() : '';
+            // En IDs COM de 3 partes ({HandleSeccion}{gen}{E...}) el primer UUID pertenece al handle de sección, no a la página
+            const guidMatch = !comTail
+              ? pageId.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/)
+              : null;
+            const guid = explicitPgGuid || (guidMatch ? guidMatch[1].toLowerCase() : '');
             const info = {
               pageId,
+              comTail,
               guid,
               title: pg.title || 'Sin título',
               level: lvl,
@@ -13180,39 +13253,259 @@
               ancestorPageIds,
               orderInSection,
               sectionId: secId,
-              sectionName: sec.name || '',
-              notebookName: sec.notebookName || ''
+              sectionName: secName,
+              notebookName: nbName,
+              groupPath: grpPath
             };
             secItems.push(info);
             if (pageId) {
               byPageId.set(pageId, info);
               byPageId.set(pageId.toLowerCase(), info);
             }
+            if (comTail) {
+              if (!byComTail.has(comTail)) byComTail.set(comTail, []);
+              byComTail.get(comTail).push(info);
+            }
             if (guid) {
               if (!byGuid.has(guid)) byGuid.set(guid, []);
               byGuid.get(guid).push(info);
             }
           });
-          if (secId) bySection.set(secId, secItems);
+          if (secId) {
+            bySection.set(secId, secItems);
+            bySection.set(secId.toLowerCase(), secItems);
+          }
+          sectionsList.push({
+            sectionId: secId,
+            sectionName: secName,
+            notebookName: nbName,
+            groupPath: grpPath,
+            items: secItems
+          });
         });
-        return { byPageId, byGuid, bySection };
+        return {
+          tree,
+          byPageId,
+          byComTail,
+          byGuid,
+          bySection,
+          sectionsList,
+          _secLookup: null,
+          _cardCache: new Map()
+        };
+      }
+
+      function resolveCandidateSectionsInHierarchyIndex(card, onIdx, uriHints = null) {
+        if (!card || !onIdx || !Array.isArray(onIdx.sectionsList) || onIdx.sectionsList.length === 0) return [];
+        const hints = uriHints || (card.onenote && card.onenote.desktopUri ? parseOneNoteDesktopUriHints(card.onenote.desktopUri) : null);
+        const syncOn = card.sync && card.sync.onenote ? card.sync.onenote : null;
+        const rawOn = card.onenote || null;
+
+        const explicitIds = [
+          syncOn && typeof syncOn.sectionId === 'string' ? syncOn.sectionId.trim() : '',
+          rawOn && typeof rawOn.sectionId === 'string' ? rawOn.sectionId.trim() : ''
+        ].filter(Boolean);
+
+        for (const eid of explicitIds) {
+          const eidLow = eid.toLowerCase();
+          const directHits = onIdx.sectionsList.filter(s => s.sectionId && s.sectionId.toLowerCase() === eidLow);
+          if (directHits.length > 0) return directHits;
+        }
+
+        if (hints && hints.sectionGuid) {
+          const guidHits = onIdx.sectionsList.filter(s => s.sectionId && s.sectionId.toLowerCase().includes(hints.sectionGuid));
+          if (guidHits.length > 0) return guidHits;
+        }
+
+        const candidateNames = [
+          syncOn && typeof syncOn.sectionName === 'string' ? syncOn.sectionName.trim() : '',
+          rawOn && typeof rawOn.sectionName === 'string' ? rawOn.sectionName.trim() : '',
+          hints && hints.sectionName ? hints.sectionName.trim() : '',
+          ...explicitIds.filter(id => !id.includes('{'))
+        ].filter(Boolean);
+
+        for (const rawName of candidateNames) {
+          const normName = rawName.toLowerCase();
+          const nameHits = onIdx.sectionsList.filter(s => s.sectionName && s.sectionName.trim().toLowerCase() === normName);
+          if (nameHits.length === 1) return nameHits;
+          if (nameHits.length > 1) {
+            const nbCandidates = [
+              syncOn && typeof syncOn.notebookName === 'string' ? syncOn.notebookName.trim().toLowerCase() : '',
+              rawOn && typeof rawOn.notebookName === 'string' ? rawOn.notebookName.trim().toLowerCase() : '',
+              ...(hints && Array.isArray(hints.pathSegments) ? hints.pathSegments.map(x => x.toLowerCase()) : [])
+            ].filter(Boolean);
+            if (nbCandidates.length > 0) {
+              const nbSet = new Set(nbCandidates);
+              const narrowed = nameHits.filter(s =>
+                (s.notebookName && nbSet.has(s.notebookName.trim().toLowerCase())) ||
+                (s.groupPath && s.groupPath.split(/\s*[\/›>]\s*/).some(gp => nbSet.has(gp.trim().toLowerCase())))
+              );
+              if (narrowed.length > 0) return narrowed;
+            }
+            return nameHits;
+          }
+        }
+        return [];
       }
 
       function findOneNotePageHierarchyInfo(card, onIdx) {
         if (!card || !onIdx) return null;
         const pageId = extractOneNotePageId(card);
+        const desktopUri = card.onenote && typeof card.onenote.desktopUri === 'string' ? card.onenote.desktopUri.trim() : '';
+        const webUrl = card.onenote && typeof card.onenote.webUrl === 'string' ? card.onenote.webUrl.trim() : '';
+        const syncOn = card.sync && card.sync.onenote ? card.sync.onenote : null;
+        const isParagraph = Boolean(card.onenote && card.onenote.targetType === 'paragraph');
+        const cacheKey = onIdx._cardCache
+          ? `${card.id || ''}|${pageId}|${desktopUri}|${(syncOn && syncOn.sectionId) || ''}|${(syncOn && syncOn.sectionName) || ''}|${card.title || ''}|${isParagraph ? 'p' : 'g'}|${Boolean(syncOn && syncOn.pendingCreate)}`
+          : '';
+        if (cacheKey && onIdx._cardCache.has(cacheKey)) {
+          return onIdx._cardCache.get(cacheKey);
+        }
+
+        const storeAndReturn = (val) => {
+          if (cacheKey && onIdx._cardCache) onIdx._cardCache.set(cacheKey, val || null);
+          return val || null;
+        };
+
+        // 1. Coincidencia exacta por Page ID COM / Graph
         if (pageId) {
           const direct = onIdx.byPageId.get(pageId) || onIdx.byPageId.get(pageId.toLowerCase());
-          if (direct) return direct;
+          if (direct) return storeAndReturn(direct);
+
+          // 1b. Coincidencia entre sesiones/equipos por sufijo COM estable ({E...})
+          const comTail = extractOneNoteComObjectTail(pageId);
+          if (comTail && onIdx.byComTail) {
+            const tailHits = onIdx.byComTail.get(comTail) || [];
+            if (tailHits.length === 1) return storeAndReturn(tailHits[0]);
+            if (tailHits.length > 1) {
+              const candSecs = resolveCandidateSectionsInHierarchyIndex(card, onIdx);
+              if (candSecs.length > 0) {
+                const secIdSet = new Set(candSecs.map(s => (s.sectionId || '').toLowerCase()).filter(Boolean));
+                const scopedHits = tailHits.filter(h => h.sectionId && secIdSet.has(h.sectionId.toLowerCase()));
+                if (scopedHits.length === 1) return storeAndReturn(scopedHits[0]);
+              }
+            }
+          }
         }
-        const desktopGuid = card.onenote && card.onenote.desktopUri
-          ? extractDesktopPageGuid(card.onenote.desktopUri).toLowerCase()
-          : '';
-        if (desktopGuid) {
+
+        // 2. Coincidencia por GUID de página cuando esté disponible en el índice
+        const desktopGuid = desktopUri ? extractDesktopPageGuid(desktopUri).toLowerCase() : '';
+        if (desktopGuid && onIdx.byGuid) {
           const hits = onIdx.byGuid.get(desktopGuid);
-          if (hits && hits.length === 1) return hits[0];
+          if (hits && hits.length === 1) return storeAndReturn(hits[0]);
         }
-        return null;
+
+        // 3. Resolución por sección + título para notas vinculadas por enlace onenote: o con Page ID antiguo/de otro PC
+        if (!hasCardOneNoteIdentity(card) || isParagraph) return storeAndReturn(null);
+        if (syncOn && syncOn.pendingCreate && !pageId && !desktopUri && !webUrl) return storeAndReturn(null);
+
+        const uriHints = desktopUri ? parseOneNoteDesktopUriHints(desktopUri) : null;
+        const candSecs = resolveCandidateSectionsInHierarchyIndex(card, onIdx, uriHints);
+        const titleGroups = [
+          uriHints ? [uriHints.rawPageTitle, uriHints.pageTitle] : [],
+          [card.title]
+        ];
+
+        if (candSecs.length > 0) {
+          for (const stripSymbols of [false, true]) {
+            for (const grp of titleGroups) {
+              const candSet = new Set(
+                grp.map(t => normalizeOneNoteTitleForMatch(t, { stripLeadingSymbols: stripSymbols }))
+                  .filter(t => stripSymbols ? t.length >= 2 : Boolean(t))
+              );
+              if (candSet.size === 0) continue;
+              const secMatches = [];
+              candSecs.forEach(sec => {
+                (sec.items || []).forEach(info => {
+                  const pgNorm = normalizeOneNoteTitleForMatch(info.title, { stripLeadingSymbols: stripSymbols });
+                  if (pgNorm && candSet.has(pgNorm)) {
+                    secMatches.push(info);
+                  }
+                });
+              });
+              if (secMatches.length === 1) return storeAndReturn(secMatches[0]);
+            }
+          }
+        } else if (uriHints && (uriHints.rawPageTitle || uriHints.pageTitle) && Array.isArray(onIdx.sectionsList)) {
+          // Coincidencia única global solo si el fragmento explícito del vínculo onenote: es único en todos los blocs
+          const candSet = new Set(
+            [uriHints.rawPageTitle, uriHints.pageTitle]
+              .map(t => normalizeOneNoteTitleForMatch(t))
+              .filter(Boolean)
+          );
+          if (candSet.size > 0) {
+            const globalMatches = [];
+            onIdx.sectionsList.forEach(sec => {
+              (sec.items || []).forEach(info => {
+                const pgNorm = normalizeOneNoteTitleForMatch(info.title);
+                if (pgNorm && candSet.has(pgNorm)) globalMatches.push(info);
+              });
+            });
+            if (globalMatches.length === 1) return storeAndReturn(globalMatches[0]);
+          }
+        }
+
+        return storeAndReturn(null);
+      }
+
+      function areCardsInSameOneNoteSection(cardA, cardB, onIdx = null, targetState = state) {
+        if (!cardA || !cardB) return true;
+        if (!hasCardOneNoteIdentity(cardA) || !hasCardOneNoteIdentity(cardB)) return true;
+
+        const infoA = onIdx ? findOneNotePageHierarchyInfo(cardA, onIdx) : null;
+        const infoB = onIdx ? findOneNotePageHierarchyInfo(cardB, onIdx) : null;
+        if (infoA && infoB && infoA.sectionId && infoB.sectionId) {
+          return infoA.sectionId.toLowerCase() === infoB.sectionId.toLowerCase();
+        }
+
+        let lookup = onIdx && onIdx._secLookup ? onIdx._secLookup : null;
+        if (!lookup && typeof buildOneNoteTreeLookup === 'function') {
+          const tree = (onIdx && onIdx.tree)
+            || (targetState && targetState.syncConfig && targetState.syncConfig.onenote
+              ? normalizeOneNoteTree(targetState.syncConfig.onenote.tree)
+              : null)
+            || (typeof getEffectiveOneNoteTree === 'function' ? getEffectiveOneNoteTree() : null);
+          if (tree) {
+            lookup = buildOneNoteTreeLookup(tree);
+            if (onIdx) onIdx._secLookup = lookup;
+          }
+        }
+
+        if (typeof resolveCardOneNotePlacement === 'function') {
+          const fakeIdx = { onIdx };
+          const placeA = resolveCardOneNotePlacement(cardA, fakeIdx, lookup);
+          const placeB = resolveCardOneNotePlacement(cardB, fakeIdx, lookup);
+          if (!placeA || !placeB) return true;
+          if (placeA.canonicalSecKey && placeB.canonicalSecKey) {
+            return placeA.canonicalSecKey === placeB.canonicalSecKey;
+          }
+          const idA = (placeA.sectionId || '').trim().toLowerCase();
+          const idB = (placeB.sectionId || '').trim().toLowerCase();
+          if (idA && idB && idA === idB) return true;
+
+          const cleanSecName = (n, fallbackId) => {
+            const val = (n || '').trim().toLowerCase();
+            if (!val || val === 'sin sección' || val === fallbackId) return '';
+            return val;
+          };
+          const nameA = cleanSecName(placeA.sectionName, idA);
+          const nameB = cleanSecName(placeB.sectionName, idB);
+          if (nameA && nameB) {
+            return nameA === nameB;
+          }
+          if (idA && idB) {
+            const gA = typeof extractOneNoteGuidToken === 'function' ? extractOneNoteGuidToken(idA) : '';
+            const gB = typeof extractOneNoteGuidToken === 'function' ? extractOneNoteGuidToken(idB) : '';
+            if (gA && gB && gA === gB) return true;
+            return false;
+          }
+          return true;
+        }
+
+        const secA = getCardEffectiveOneNoteSectionId(cardA, onIdx);
+        const secB = getCardEffectiveOneNoteSectionId(cardB, onIdx);
+        if (secA && secB) return secA.toLowerCase() === secB.toLowerCase();
+        return true;
       }
 
       function enforceCardHierarchyConstraints(cards, targetState = state) {
@@ -13232,9 +13525,7 @@
             return;
           }
           if (hasCardOneNoteIdentity(c) && hasCardOneNoteIdentity(p)) {
-            const secC = getCardEffectiveOneNoteSectionId(c, onIdx);
-            const secP = getCardEffectiveOneNoteSectionId(p, onIdx);
-            if (secC && secP && secC !== secP) {
+            if (!areCardsInSameOneNoteSection(c, p, onIdx, targetState)) {
               c.parentId = '';
             }
           }
@@ -13265,6 +13556,32 @@
         });
       }
 
+      function resolveOneNoteReferencePageInfo(refPageId, refPageTitle, card, onIdx) {
+        if (!onIdx) return null;
+        const cleanId = typeof refPageId === 'string' ? refPageId.trim() : '';
+        if (cleanId) {
+          const direct = onIdx.byPageId.get(cleanId) || onIdx.byPageId.get(cleanId.toLowerCase());
+          if (direct) return direct;
+          const tail = extractOneNoteComObjectTail(cleanId);
+          if (tail && onIdx.byComTail) {
+            const hits = onIdx.byComTail.get(tail) || [];
+            if (hits.length === 1) return hits[0];
+          }
+        }
+        const cleanTitle = normalizeOneNoteTitleForMatch(refPageTitle);
+        if (cleanTitle) {
+          const candSecs = card ? resolveCandidateSectionsInHierarchyIndex(card, onIdx) : (onIdx.sectionsList || []);
+          const matches = [];
+          candSecs.forEach(sec => {
+            (sec.items || []).forEach(info => {
+              if (normalizeOneNoteTitleForMatch(info.title) === cleanTitle) matches.push(info);
+            });
+          });
+          if (matches.length === 1) return matches[0];
+        }
+        return null;
+      }
+
       function syncCardHierarchyFromOneNoteTree(targetState = state) {
         if (!targetState || !Array.isArray(targetState.cards)) return false;
         const rawTree = targetState.syncConfig && targetState.syncConfig.onenote && targetState.syncConfig.onenote.tree;
@@ -13273,14 +13590,41 @@
         const onIdx = buildOneNotePageHierarchyIndex(tree);
         if (onIdx.byPageId.size === 0) return false;
 
+        const pendingCreateCardIds = new Set();
+        const pendingHierarchyCardIds = new Set();
+        (Array.isArray(targetState.syncOutbox) ? targetState.syncOutbox : []).forEach(op => {
+          if (!op || op.target !== 'onenote' || op.status !== 'pending' || !op.cardId) return;
+          if (op.action === 'create') {
+            pendingCreateCardIds.add(op.cardId);
+            pendingHierarchyCardIds.add(op.cardId);
+          } else if (Array.isArray(op.changedFields) && op.changedFields.includes('hierarchy')) {
+            pendingHierarchyCardIds.add(op.cardId);
+          }
+        });
+
         const cardByPageId = new Map();
         const cardByGuid = new Map();
+        const shouldReplaceRegisteredCard = (existingCard, nextCard, pInfo) => {
+          if (!existingCard) return true;
+          const exPara = Boolean(existingCard.onenote && existingCard.onenote.targetType === 'paragraph');
+          const nxPara = Boolean(nextCard.onenote && nextCard.onenote.targetType === 'paragraph');
+          if (exPara !== nxPara) return !nxPara;
+          const pgNorm = normalizeOneNoteTitleForMatch(pInfo.title);
+          const exTitleMatch = normalizeOneNoteTitleForMatch(existingCard.title) === pgNorm;
+          const nxTitleMatch = normalizeOneNoteTitleForMatch(nextCard.title) === pgNorm;
+          if (exTitleMatch !== nxTitleMatch) return nxTitleMatch;
+          return false;
+        };
+
         targetState.cards.forEach(card => {
           const pInfo = findOneNotePageHierarchyInfo(card, onIdx);
           if (pInfo) {
             if (pInfo.pageId) {
-              cardByPageId.set(pInfo.pageId, card);
-              cardByPageId.set(pInfo.pageId.toLowerCase(), card);
+              const prevReg = cardByPageId.get(pInfo.pageId) || cardByPageId.get(pInfo.pageId.toLowerCase());
+              if (shouldReplaceRegisteredCard(prevReg, card, pInfo)) {
+                cardByPageId.set(pInfo.pageId, card);
+                cardByPageId.set(pInfo.pageId.toLowerCase(), card);
+              }
             }
             if (pInfo.guid && !cardByGuid.has(pInfo.guid)) {
               cardByGuid.set(pInfo.guid, card);
@@ -13291,18 +13635,59 @@
         let mutated = false;
         targetState.cards.forEach(card => {
           const pInfo = findOneNotePageHierarchyInfo(card, onIdx);
-          if (!pInfo) return;
+          const isParagraph = Boolean(card.onenote && card.onenote.targetType === 'paragraph');
+
+          if (!pInfo) {
+            // Si la tarjeta es una nueva subpágina OneNote aún no reflejada en onenote.tree pero tiene nota de referencia, vincular a su padre
+            const syncOn = card.sync && card.sync.onenote ? card.sync.onenote : null;
+            if (!card.parentId && syncOn && Number(syncOn.targetPageLevel) > 1 && (syncOn.insertAfterPageId || syncOn.insertAfterPageTitle)) {
+              const refInfo = resolveOneNoteReferencePageInfo(syncOn.insertAfterPageId, syncOn.insertAfterPageTitle, card, onIdx);
+              if (refInfo) {
+                const candidateAncIds = syncOn.indentMode === 'child'
+                  ? [refInfo.pageId, ...(refInfo.ancestorPageIds || [])]
+                  : (refInfo.ancestorPageIds || []);
+                for (const ancId of candidateAncIds) {
+                  if (!ancId) continue;
+                  const candidate = cardByPageId.get(ancId) || cardByPageId.get(ancId.toLowerCase());
+                  if (candidate && candidate.id !== card.id) {
+                    card.parentId = candidate.id;
+                    mutated = true;
+                    break;
+                  }
+                }
+              }
+            }
+            return;
+          }
 
           if (card.sync && card.sync.onenote) {
-            if (card.sync.onenote.targetPageLevel !== pInfo.level) {
+            if (!isParagraph && !pendingCreateCardIds.has(card.id) && pInfo.pageId && card.sync.onenote.pageId !== pInfo.pageId) {
+              card.sync.onenote.pageId = pInfo.pageId;
+              if (card.onenote && typeof card.onenote === 'object') {
+                card.onenote.pageId = pInfo.pageId;
+              }
+              mutated = true;
+            }
+            if (!pendingHierarchyCardIds.has(card.id) && card.sync.onenote.targetPageLevel !== pInfo.level) {
               card.sync.onenote.targetPageLevel = pInfo.level;
               mutated = true;
             }
-            if (pInfo.sectionId && !card.sync.onenote.sectionId) {
+            if (pInfo.sectionId && card.sync.onenote.sectionId !== pInfo.sectionId) {
               card.sync.onenote.sectionId = pInfo.sectionId;
               mutated = true;
             }
+            if (pInfo.sectionName && !card.sync.onenote.sectionName) {
+              card.sync.onenote.sectionName = pInfo.sectionName;
+              mutated = true;
+            }
+            if (pInfo.notebookName && !card.sync.onenote.notebookName) {
+              card.sync.onenote.notebookName = pInfo.notebookName;
+              mutated = true;
+            }
           }
+
+          if (isParagraph || pendingHierarchyCardIds.has(card.id)) return;
+
           if (card.treeOrder !== pInfo.orderInSection) {
             card.treeOrder = pInfo.orderInSection;
             mutated = true;
@@ -13457,11 +13842,9 @@
           walker = walker.parentId ? idx.byId.get(walker.parentId) : null;
         }
 
-        // Restricción de misma sección OneNote cuando ambas tarjetas tienen sectionId de OneNote
+        // Restricción de misma sección OneNote cuando ambas tarjetas pertenecen a secciones de OneNote
         if (card && hasCardOneNoteIdentity(card) && hasCardOneNoteIdentity(parentCard)) {
-          const secChild = getCardEffectiveOneNoteSectionId(card, idx.onIdx);
-          const secParent = getCardEffectiveOneNoteSectionId(parentCard, idx.onIdx);
-          if (secChild && secParent && secChild !== secParent) {
+          if (!areCardsInSameOneNoteSection(card, parentCard, idx.onIdx)) {
             return { valid: false, reason: 'En OneNote solo pueden anidarse páginas dentro de la misma sección.' };
           }
         }
@@ -14332,6 +14715,7 @@
           state = valid;
           state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
           const ackSummary = reconcileRemoteSyncAcks(state, previousOutbox);
+          syncCardHierarchyFromOneNoteTree(state);
           markAcksAsConsumed(remoteAckSnapshot);
           markAcksAsConsumed(remoteTerminalOps);
           pruneResurrectedCardsInState(state);
@@ -14460,6 +14844,7 @@
           const updated = mergeRemoteOneNoteTreeIfNewer(parsed);
           if (updated) {
             saveLocalState();
+            renderActiveView();
             if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
               renderBiSyncModal();
             }
@@ -14484,6 +14869,7 @@
           errorCount: 0,
           upgradedToUpdate: 0,
           treeUpdated: false,
+          hierarchyUpdated: false,
           inboundOutlookCount: 0,
           inboundOutlookUpdated: 0,
           inboundOutlookDeleted: 0
@@ -14688,6 +15074,7 @@
         };
 
         const opIdsToRemove = new Set();
+        let onenoteAckApplied = false;
 
         rawAcks.forEach(ack => {
           const ackKey = buildAckKey(ack);
@@ -14809,6 +15196,7 @@
                 s.onenote.lastSyncedAt = processedAt;
                 s.onenote.lastError = '';
                 if (!isFreshOrModifiedLocalOp) s.onenote.status = 'synced';
+                onenoteAckApplied = true;
               } else if (exactOpMatch && dispatched && !isFreshOrModifiedLocalOp) {
                 s.onenote.status = 'error';
                 s.onenote.lastError = errMsg;
@@ -14930,6 +15318,10 @@
         }
         state.syncAcks = [];
         state.syncHistory = state.syncHistory.slice(0, 50);
+        // Re-sincronizar jerarquía padre/hijo después de aplicar los nuevos pageId/desktopUri de OneNote
+        if (onenoteAckApplied || result.treeUpdated) {
+          result.hierarchyUpdated = Boolean(syncCardHierarchyFromOneNoteTree(state));
+        }
         refreshSyncMeta('nexus');
         return result;
       }
@@ -14961,6 +15353,7 @@
             absorbed.ackedCount > 0 ||
             absorbed.errorCount > 0 ||
             absorbed.treeUpdated ||
+            absorbed.hierarchyUpdated ||
             absorbed.inboundOutlookCount > 0 ||
             absorbed.inboundOutlookUpdated > 0 ||
             absorbed.inboundOutlookDeleted > 0
@@ -16442,6 +16835,7 @@
             op.status = 'synced';
             op.updatedAt = new Date().toISOString();
             reconcileRemoteSyncAcks(state);
+            syncCardHierarchyFromOneNoteTree(state);
             persistState();
             renderActiveView();
             renderBiSyncModal();
@@ -21356,7 +21750,8 @@
         scopedIdSet = null,
         allowDnd = false,
         keyPrefix = '',
-        columnId = null
+        columnId = null,
+        wrapMissingOneNoteAncestors = true
       } = {}) {
         const prefixKey = (k) => (keyPrefix ? `${keyPrefix}::${k}` : k);
         const canonicalBuckets = new Map();
@@ -21390,6 +21785,96 @@
           }
         });
 
+        const buildSectionChildrenWithOneNoteAncestors = (secKey, secMeta, items) => {
+          if (!wrapMissingOneNoteAncestors || !idx || !idx.onIdx) {
+            return items.map(it => makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix));
+          }
+          const topChildren = [];
+          const virtualPageNodesById = new Map();
+          let hasVirtualNodes = false;
+
+          const resolveMissingTopDownAncestors = (card) => {
+            const effLvl = idx.effectiveLevelById.get(card.id) || 1;
+            if (effLvl <= 1) return [];
+            const pInfo = findOneNotePageHierarchyInfo(card, idx.onIdx);
+            let rawAncIds = [];
+            if (pInfo && pInfo.level > 1 && Array.isArray(pInfo.ancestorPageIds) && pInfo.ancestorPageIds.length > 0) {
+              rawAncIds = pInfo.ancestorPageIds;
+            } else if (!pInfo) {
+              const syncOn = card.sync && card.sync.onenote ? card.sync.onenote : null;
+              if (syncOn && Number(syncOn.targetPageLevel) > 1 && (syncOn.insertAfterPageId || syncOn.insertAfterPageTitle)) {
+                const refInfo = resolveOneNoteReferencePageInfo(syncOn.insertAfterPageId, syncOn.insertAfterPageTitle, card, idx.onIdx);
+                if (refInfo) {
+                  rawAncIds = syncOn.indentMode === 'child'
+                    ? [refInfo.pageId, ...(refInfo.ancestorPageIds || [])]
+                    : (refInfo.ancestorPageIds || []);
+                }
+              }
+            }
+            if (rawAncIds.length === 0) return [];
+            return [...rawAncIds]
+              .reverse()
+              .map(aid => (aid ? (idx.onIdx.byPageId.get(aid) || idx.onIdx.byPageId.get(aid.toLowerCase())) : null))
+              .filter(Boolean);
+          };
+
+          items.forEach((it, itemPos) => {
+            const topDownAncs = resolveMissingTopDownAncestors(it.card);
+            const baseOrder = it.card.treeOrder ?? it.card.order ?? itemPos;
+            if (topDownAncs.length === 0) {
+              const cNode = makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix);
+              cNode.treeOrder = baseOrder;
+              topChildren.push(cNode);
+              return;
+            }
+            hasVirtualNodes = true;
+            let curContainer = null;
+            topDownAncs.forEach(ancInfo => {
+              const ancKeyId = (ancInfo.pageId || ancInfo.title).toLowerCase();
+              let vNode = virtualPageNodesById.get(ancKeyId);
+              if (!vNode) {
+                const rawPgKey = `onpg::${secKey}::${ancInfo.pageId || ancInfo.title}`;
+                vNode = {
+                  key: prefixKey(rawPgKey),
+                  collapseKey: prefixKey(rawPgKey),
+                  kind: 'onenotePage',
+                  label: ancInfo.title || 'Página OneNote',
+                  effLevel: ancInfo.level || 1,
+                  treeOrder: ancInfo.orderInSection ?? baseOrder,
+                  sectionMeta: secMeta,
+                  columnId: columnId || null,
+                  allowDnd: false,
+                  isUnlinked: false,
+                  children: []
+                };
+                virtualPageNodesById.set(ancKeyId, vNode);
+                if (curContainer) {
+                  curContainer.children.push(vNode);
+                } else {
+                  topChildren.push(vNode);
+                }
+              }
+              curContainer = vNode;
+            });
+            const cNode = makeCardNode(it.card, scopedIdSet, allowDnd, false, keyPrefix);
+            cNode.treeOrder = baseOrder;
+            curContainer.children.push(cNode);
+          });
+
+          if (hasVirtualNodes) {
+            const sortByTreeOrder = (arr) => {
+              arr.sort((a, b) => (a.treeOrder ?? 0) - (b.treeOrder ?? 0));
+              arr.forEach(n => {
+                if (n.kind === 'onenotePage' && n.children.length > 1) {
+                  sortByTreeOrder(n.children);
+                }
+              });
+            };
+            sortByTreeOrder(topChildren);
+          }
+          return topChildren;
+        };
+
         const makeSectionNode = (secKey, secMeta, items) => {
           const rawKey = `sec::${secKey}`;
           return {
@@ -21401,7 +21886,7 @@
             columnId: columnId || null,
             allowDnd: allowDnd && !keyPrefix,
             isUnlinked: false,
-            children: items.map(it => makeCardNode(it.card, scopedIdSet, allowDnd, it.showParentBreadcrumb, keyPrefix))
+            children: buildSectionChildrenWithOneNoteAncestors(secKey, secMeta, items)
           };
         };
 
@@ -21648,7 +22133,8 @@
             scopedIdSet: null,
             allowDnd: true,
             keyPrefix: '',
-            columnId: null
+            columnId: null,
+            wrapMissingOneNoteAncestors: !focusCardId
           });
         }
 
@@ -21693,7 +22179,8 @@
                 scopedIdSet: scopeSet,
                 allowDnd: false,
                 keyPrefix: `full::${col.id}`,
-                columnId: col.id
+                columnId: col.id,
+                wrapMissingOneNoteAncestors: !focusCardId
               });
             }
 
@@ -22123,9 +22610,14 @@
           const g1 = extractOneNoteGuidToken(curSecId);
           const g2 = extractOneNoteGuidToken(targetSecId);
           if (g1 && g2 && g1 === g2) return { valid: true, assignSection: false };
-          return { valid: false, reason: 'En OneNote no se pueden mover páginas ya vinculadas entre secciones distintas.' };
         }
-        const curName = (dragCard.sync && dragCard.sync.onenote && dragCard.sync.onenote.sectionName) || '';
+        const uriHints = dragCard.onenote && dragCard.onenote.desktopUri
+          ? parseOneNoteDesktopUriHints(dragCard.onenote.desktopUri)
+          : null;
+        const curName = (dragCard.sync && dragCard.sync.onenote && dragCard.sync.onenote.sectionName)
+          || (uriHints && uriHints.sectionName)
+          || (curSecId && !curSecId.includes('{') ? curSecId : '')
+          || '';
         if (curName && sectionMeta.sectionName && curName.trim().toLowerCase() === sectionMeta.sectionName.trim().toLowerCase()) {
           return { valid: true, assignSection: false };
         }
@@ -22240,6 +22732,18 @@
                 pHint.textContent = `↳ ${idx.byId.get(card.parentId).title}`;
                 pHint.title = `Subtarea de: ${idx.byId.get(card.parentId).title}`;
                 inner.appendChild(pHint);
+              } else if (isCard && !card.parentId && treeGroupBy !== 'hierarchy' && treeGroupBy !== 'full' && idx.onIdx) {
+                const onInfo = findOneNotePageHierarchyInfo(card, idx.onIdx);
+                const onParent = (onInfo && onInfo.level > 1 && onInfo.parentPageId)
+                  ? (idx.onIdx.byPageId.get(onInfo.parentPageId) || idx.onIdx.byPageId.get(onInfo.parentPageId.toLowerCase()))
+                  : null;
+                if (onParent && onParent.title) {
+                  const pHint = document.createElement('span');
+                  pHint.className = 'tree-parent-hint';
+                  pHint.textContent = `↳ ${onParent.title}`;
+                  pHint.title = `Subpágina en OneNote de: ${onParent.title}`;
+                  inner.appendChild(pHint);
+                }
               }
 
               if (isCard && card.isMilestone) {
@@ -22255,7 +22759,9 @@
               titleEl.textContent = node.label;
               titleEl.title = isCard
                 ? `${card.title} (clic para editar · F2 para renombrar aquí)`
-                : node.label;
+                : (node.kind === 'onenotePage'
+                    ? `${node.label} (página padre en OneNote sin tarjeta activa en este ámbito)`
+                    : node.label);
               if (isCard) {
                 titleEl.addEventListener('click', (e) => {
                   e.stopPropagation();
@@ -22270,7 +22776,7 @@
             case 'level': {
               const tdLvl = document.createElement('td');
               tdLvl.className = 'tree-cell-center tree-cell-compact';
-              if (isCard) {
+              if (isCard || (node.kind === 'onenotePage' && node.effLevel)) {
                 const lvlSpan = document.createElement('span');
                 lvlSpan.className = `tree-lvl-text lvl-${node.effLevel}`;
                 lvlSpan.textContent = `N${node.effLevel}`;
@@ -23259,20 +23765,30 @@
             const onTree = getEffectiveOneNoteTree();
             const onLookup = buildOneNoteTreeLookup(onTree);
             const treeSecs = flattenSectionsFromOneNoteTree(onTree);
-            const secBuckets = new Map();
+            const canonicalSecBuckets = new Map();
+            const fallbackSecBuckets = new Map();
             const unlinked = [];
             filteredList.forEach(c => {
-              const secId = getCardEffectiveOneNoteSectionId(c, idx.onIdx);
-              if (secId) {
-                if (!secBuckets.has(secId)) secBuckets.set(secId, []);
-                secBuckets.get(secId).push(c);
-              } else {
+              const placement = resolveAncestorOneNotePlacement(c, idx, onLookup);
+              if (!placement) {
                 unlinked.push(c);
+              } else if (placement.canonicalSecKey) {
+                if (!canonicalSecBuckets.has(placement.canonicalSecKey)) {
+                  canonicalSecBuckets.set(placement.canonicalSecKey, []);
+                }
+                canonicalSecBuckets.get(placement.canonicalSecKey).push(c);
+              } else {
+                const fbKey = (placement.sectionId || `${placement.notebookName} › ${placement.sectionName}`).trim();
+                if (!fallbackSecBuckets.has(fbKey)) {
+                  fallbackSecBuckets.set(fbKey, { placement, items: [] });
+                }
+                fallbackSecBuckets.get(fbKey).items.push(c);
               }
             });
             treeSecs.forEach(sec => {
+              const cKey = onLookup.secKeyMap.get(sec);
               const key = sec.id || sec.name;
-              const items = secBuckets.get(key) || [];
+              const items = cKey ? (canonicalSecBuckets.get(cKey) || []) : [];
               if (items.length > 0) {
                 groups.push({
                   key: `on::${key}`,
@@ -23287,21 +23803,24 @@
                     columnId: null
                   }
                 });
-                secBuckets.delete(key);
               }
             });
-            secBuckets.forEach((items, k) => {
-              const firstPlacement = items[0] ? resolveAncestorOneNotePlacement(items[0], idx, onLookup) : null;
+            fallbackSecBuckets.forEach(({ placement, items }, k) => {
+              const crumb = formatOneNoteSectionBreadcrumb({
+                notebookName: placement.notebookName !== 'Sin libreta' ? placement.notebookName : '',
+                groupPath: placement.groupPath || '',
+                name: placement.sectionName || k
+              });
               groups.push({
                 key: `on::${k}`,
-                label: `§ ${k}`,
+                label: `§ ${crumb || k}`,
                 cards: items,
                 focusTarget: {
                   type: 'section',
-                  sectionId: (firstPlacement && firstPlacement.sectionId) || k,
-                  sectionName: (firstPlacement && firstPlacement.sectionName) || k,
-                  notebookName: (firstPlacement && firstPlacement.notebookName) || '',
-                  groupPath: (firstPlacement && firstPlacement.groupPath) || '',
+                  sectionId: placement.sectionId || k,
+                  sectionName: placement.sectionName || k,
+                  notebookName: placement.notebookName !== 'Sin libreta' ? (placement.notebookName || '') : '',
+                  groupPath: placement.groupPath || '',
                   columnId: null
                 }
               });
@@ -24381,16 +24900,42 @@
         dom.statusTargetType.textContent = `Tipo: ${targetType}`;
       }
 
+      function findMatchingParentCardForOneNoteAncestors(ancestorPageIds, idx, excludeCardId = '') {
+        if (!idx || !idx.onIdx || !Array.isArray(ancestorPageIds) || ancestorPageIds.length === 0) return null;
+        const cardsList = (state && Array.isArray(state.cards)) ? state.cards : [];
+        const byOnPageId = new Map();
+        cardsList.forEach(c => {
+          if (!c || !c.id || c.id === excludeCardId) return;
+          const info = findOneNotePageHierarchyInfo(c, idx.onIdx);
+          if (!info || !info.pageId) return;
+          const keyLow = info.pageId.toLowerCase();
+          const prev = byOnPageId.get(keyLow);
+          const prevPara = Boolean(prev && prev.onenote && prev.onenote.targetType === 'paragraph');
+          const curPara = Boolean(c.onenote && c.onenote.targetType === 'paragraph');
+          if (!prev || (prevPara && !curPara)) {
+            byOnPageId.set(info.pageId, c);
+            byOnPageId.set(keyLow, c);
+          }
+        });
+        for (const ancId of ancestorPageIds) {
+          if (!ancId) continue;
+          const hit = byOnPageId.get(ancId) || byOnPageId.get(ancId.toLowerCase());
+          if (hit && hit.id !== excludeCardId) return hit;
+        }
+        return null;
+      }
+
       function applyOneNoteParse(rawText) {
         if (!rawText || !rawText.trim()) {
           updateParseIndicators();
           return;
         }
         const parsed = parseOneNoteClipboard(rawText);
+        let resolvedPageId = '';
 
         if (parsed.desktopUri) {
           dom.desktopUriInput.value = parsed.desktopUri;
-          const resolvedPageId = resolveOneNotePageIdFromTree(
+          resolvedPageId = resolveOneNotePageIdFromTree(
             parsed.desktopUri,
             parsed.suggestedTitle || (dom.cardTitleInput ? dom.cardTitleInput.value : '')
           );
@@ -24409,6 +24954,37 @@
         }
         if (parsed.suggestedTitle && !dom.cardTitleInput.value.trim()) {
           dom.cardTitleInput.value = parsed.suggestedTitle;
+        }
+        // Si el vínculo corresponde a una subpágina existente en OneNote y aún no se eligió tarea padre, preseleccionarla
+        if (parsed.desktopUri && parsed.targetType !== 'paragraph' && dom.cardParentSelect && !dom.cardParentSelect.value) {
+          const modalIdx = buildHierarchyIndex(state.cards);
+          if (modalIdx.onIdx) {
+            const modalCardId = dom.cardIdInput ? dom.cardIdInput.value.trim() : '';
+            const probeCard = {
+              id: modalCardId || '__probe__',
+              title: (dom.cardTitleInput && dom.cardTitleInput.value.trim()) || parsed.suggestedTitle || '',
+              onenote: {
+                desktopUri: parsed.desktopUri,
+                webUrl: parsed.webUrl || '',
+                targetType: parsed.targetType || 'page',
+                pageId: resolvedPageId || ''
+              },
+              sync: { onenote: { enabled: true, pageId: resolvedPageId || '' } }
+            };
+            const pInfo = findOneNotePageHierarchyInfo(probeCard, modalIdx.onIdx);
+            if (pInfo && pInfo.level > 1 && Array.isArray(pInfo.ancestorPageIds) && pInfo.ancestorPageIds.length > 0) {
+              const matchedParent = findMatchingParentCardForOneNoteAncestors(pInfo.ancestorPageIds, modalIdx, modalCardId);
+              if (matchedParent) {
+                const check = validateParentAssignment(modalCardId || '__new__', matchedParent.id, modalIdx, { candidateCard: probeCard });
+                if (check.valid && [...dom.cardParentSelect.options].some(o => o.value === matchedParent.id && !o.disabled)) {
+                  dom.cardParentSelect.value = matchedParent.id;
+                  if (dom.cardHierarchyLevelHint) {
+                    dom.cardHierarchyLevelHint.textContent = `Nivel ${check.targetLevel} / ${MAX_ONENOTE_PAGE_LEVEL} (OneNote)`;
+                  }
+                }
+              }
+            }
+          }
         }
         const hadDateAlready = Boolean(dom.cardDueDateInput.value.trim());
         const hadTimeAlready = Boolean(dom.cardDueTimeInput.value.trim());
@@ -24433,6 +25009,7 @@
         }
 
         syncCardAllDayUI();
+        syncCardModalBiSyncUI();
         updateParseIndicators();
       }
 
@@ -25845,10 +26422,10 @@
           }
           manualProgress = Math.round(pVal);
         }
-        const selectedParentId = dom.cardParentSelect ? dom.cardParentSelect.value.trim() : '';
+        let selectedParentId = dom.cardParentSelect ? dom.cardParentSelect.value.trim() : '';
         const saveHierarchyIdx = buildHierarchyIndex(state.cards);
         const existingForParentCheck = id ? state.cards.find(c => c.id === id) : null;
-        const parentCheck = validateParentAssignment(id || '__new__', selectedParentId, saveHierarchyIdx, { candidateCard: existingForParentCheck });
+        let parentCheck = validateParentAssignment(id || '__new__', selectedParentId, saveHierarchyIdx, { candidateCard: existingForParentCheck });
         if (!parentCheck.valid) {
           showToast(parentCheck.reason, 'warning');
           if (dom.cardParentSelect) dom.cardParentSelect.focus();
@@ -25904,6 +26481,101 @@
           }
         }
 
+        let parentAutoDerivedFromOneNote = false;
+        let autoMatchedOneNoteTreeOrder = null;
+        let autoMatchedOneNoteSectionId = '';
+
+        // 1. Si no se eligió tarea padre explícitamente (ni se está desvinculando una existente), derivarla de la jerarquía de OneNote
+        if (!selectedParentId && (!existingForParentCheck || !existingForParentCheck.parentId) && saveHierarchyIdx.onIdx) {
+          if (syncOneNoteChecked && !hasOneNoteLink && chosenTargetPageLevel > 1 && (chosenInsertAfterPageId || chosenInsertAfterPageTitle)) {
+            const refProbe = {
+              sync: {
+                onenote: {
+                  sectionId: chosenSectionId,
+                  sectionName: chosenSectionName,
+                  notebookName: chosenNotebookName
+                }
+              }
+            };
+            const refInfo = resolveOneNoteReferencePageInfo(chosenInsertAfterPageId, chosenInsertAfterPageTitle, refProbe, saveHierarchyIdx.onIdx);
+            if (refInfo) {
+              const candAncIds = chosenIndentMode === 'child'
+                ? [refInfo.pageId, ...(refInfo.ancestorPageIds || [])]
+                : (refInfo.ancestorPageIds || []);
+              const matchedParent = findMatchingParentCardForOneNoteAncestors(candAncIds, saveHierarchyIdx, id);
+              if (matchedParent) {
+                const autoCheck = validateParentAssignment(id || '__new__', matchedParent.id, saveHierarchyIdx, { candidateCard: existingForParentCheck });
+                if (autoCheck.valid) {
+                  selectedParentId = matchedParent.id;
+                  parentCheck = autoCheck;
+                  parentAutoDerivedFromOneNote = true;
+                }
+              }
+            }
+          } else if (hasOneNoteLink && targetType !== 'paragraph') {
+            const linkProbe = {
+              id: id || '__new__',
+              title,
+              onenote: {
+                ...(existingForParentCheck && existingForParentCheck.onenote ? existingForParentCheck.onenote : {}),
+                desktopUri,
+                webUrl,
+                targetType,
+                ...(manualOneNotePageId ? { pageId: manualOneNotePageId } : {})
+              },
+              sync: {
+                onenote: {
+                  ...(existingForParentCheck && existingForParentCheck.sync && existingForParentCheck.sync.onenote ? existingForParentCheck.sync.onenote : {}),
+                  enabled: true,
+                  ...(manualOneNotePageId ? { pageId: manualOneNotePageId } : {})
+                }
+              }
+            };
+            const linkedInfo = findOneNotePageHierarchyInfo(linkProbe, saveHierarchyIdx.onIdx);
+            if (linkedInfo) {
+              autoMatchedOneNoteTreeOrder = linkedInfo.orderInSection;
+              autoMatchedOneNoteSectionId = linkedInfo.sectionId || '';
+              chosenTargetPageLevel = linkedInfo.level;
+              if (linkedInfo.level > 1 && Array.isArray(linkedInfo.ancestorPageIds) && linkedInfo.ancestorPageIds.length > 0) {
+                const matchedParent = findMatchingParentCardForOneNoteAncestors(linkedInfo.ancestorPageIds, saveHierarchyIdx, id);
+                if (matchedParent) {
+                  const autoCheck = validateParentAssignment(id || '__new__', matchedParent.id, saveHierarchyIdx, { candidateCard: linkProbe });
+                  if (autoCheck.valid) {
+                    selectedParentId = matchedParent.id;
+                    parentCheck = autoCheck;
+                    parentAutoDerivedFromOneNote = true;
+                  }
+                }
+              }
+            }
+          }
+        } else if (selectedParentId && syncOneNoteChecked && !hasOneNoteLink && !chosenInsertAfterPageId) {
+          // 2. Si se eligió tarea padre en Nexus y se va a crear página nueva en OneNote sin posición manual, heredar nota padre e indentado
+          const explicitParentCard = saveHierarchyIdx.byId.get(selectedParentId);
+          const parentOnInfo = (explicitParentCard && saveHierarchyIdx.onIdx)
+            ? findOneNotePageHierarchyInfo(explicitParentCard, saveHierarchyIdx.onIdx)
+            : null;
+          if (parentOnInfo) {
+            const sameOrEmptySec = !chosenSectionId
+              || chosenSectionId.toLowerCase() === (parentOnInfo.sectionId || '').toLowerCase()
+              || (chosenSectionName && parentOnInfo.sectionName && chosenSectionName.toLowerCase() === parentOnInfo.sectionName.toLowerCase());
+            if (sameOrEmptySec) {
+              chosenSectionId = parentOnInfo.sectionId || chosenSectionId;
+              chosenSectionName = parentOnInfo.sectionName || chosenSectionName;
+              chosenNotebookName = parentOnInfo.notebookName || chosenNotebookName;
+              chosenSectionGroupPath = parentOnInfo.groupPath || chosenSectionGroupPath;
+              chosenInsertAfterPageId = parentOnInfo.pageId;
+              chosenInsertAfterPageTitle = parentOnInfo.title || '';
+              chosenIndentMode = 'child';
+              chosenTargetPageLevel = Math.min(MAX_ONENOTE_PAGE_LEVEL, parentOnInfo.level + 1);
+            } else {
+              chosenTargetPageLevel = parentCheck.targetLevel;
+            }
+          } else if (parentCheck.targetLevel > 1) {
+            chosenTargetPageLevel = parentCheck.targetLevel;
+          }
+        }
+
         const now = new Date().toISOString();
         let syncResult = { outlookQueued: false, onenoteQueued: false };
 
@@ -25925,6 +26597,9 @@
             existing.progress = manualProgress;
             existing.dependencies = selectedDeps;
             existing.parentId = selectedParentId;
+            if (typeof autoMatchedOneNoteTreeOrder === 'number') {
+              existing.treeOrder = autoMatchedOneNoteTreeOrder;
+            }
             existing.tags = tags;
             existing.onenote = {
               ...(existing.onenote || {}),
@@ -25944,6 +26619,9 @@
             s.onenote.enabled = syncOneNoteChecked;
             if (manualOneNotePageId) {
               s.onenote.pageId = manualOneNotePageId;
+            }
+            if (autoMatchedOneNoteSectionId) {
+              s.onenote.sectionId = autoMatchedOneNoteSectionId;
             }
             if (syncOneNoteChecked && !hasOneNoteLink) {
               s.onenote.pendingCreate = true;
@@ -25976,7 +26654,7 @@
               s.onenote.targetPageLevel = parentCheck.targetLevel;
             }
             const parentCardObj = selectedParentId ? state.cards.find(c => c.id === selectedParentId) : null;
-            const modalHierarchyMove = (prevParentId !== selectedParentId)
+            const modalHierarchyMove = (prevParentId !== selectedParentId && !parentAutoDerivedFromOneNote)
               ? computeOneNoteHierarchyMovePayload(existing, parentCardObj, parentCheck.targetLevel, saveHierarchyIdx.onIdx)
               : null;
             syncResult = enqueueSyncForCardChange(prev, existing, {
@@ -25997,7 +26675,9 @@
             'success'
           );
         } else {
-          const siblingCountForTree = state.cards.filter(c => (c.parentId || '') === selectedParentId).length;
+          const siblingCountForTree = typeof autoMatchedOneNoteTreeOrder === 'number'
+            ? autoMatchedOneNoteTreeOrder
+            : state.cards.filter(c => (c.parentId || '') === selectedParentId).length;
           const newCard = {
             id: generateId('crd'),
             columnId,
@@ -26033,7 +26713,7 @@
               onenote: {
                 enabled: syncOneNoteChecked,
                 pageId: manualOneNotePageId,
-                sectionId: chosenSectionId,
+                sectionId: chosenSectionId || autoMatchedOneNoteSectionId,
                 sectionName: chosenSectionName,
                 notebookName: chosenNotebookName,
                 sectionGroupPath: chosenSectionGroupPath,
