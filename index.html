@@ -7482,6 +7482,46 @@
         min-height: 28px;
       }
     }
+    /* Vista BD 2027 */
+    .bd2027-view { padding: 14px 18px 40px; max-width: 1360px; margin: 0 auto; }
+    .bd27-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .bd27-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .bd27-card { background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 10px; padding: 10px 12px; }
+    .bd27-kpi-n { font-size: 20px; font-weight: 700; color: var(--text, #0f172a); }
+    .bd27-kpi-l { font-size: 11.5px; color: var(--muted, #64748b); }
+    .bd27-progress { height: 7px; background: var(--border, #e2e8f0); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bd27-progress > span { display: block; height: 100%; background: #16a34a; transition: width .2s; }
+    .bd27-metas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .bd27-meta-card { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+    .bd27-meta-card:hover, .bd27-meta-card.active { border-color: var(--accent, #2563eb); box-shadow: 0 0 0 1px var(--accent, #2563eb); }
+    .bd27-meta-t { font-weight: 600; font-size: 12.5px; margin-bottom: 6px; min-height: 32px; color: var(--text, #0f172a); }
+    .bd27-meta-s { font-size: 11.5px; color: var(--muted, #64748b); margin-top: 5px; }
+    .bd27-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border, #e2e8f0); margin-bottom: 12px; }
+    .bd27-input, .bd27-select { border: 1px solid var(--border, #cbd5e1); border-radius: 7px; padding: 5px 8px; background: var(--surface, #fff); color: var(--text, #0f172a); font-size: 12.5px; }
+    .bd27-btn { border: 1px solid var(--border, #cbd5e1); background: var(--surface, #fff); color: var(--text, #0f172a); border-radius: 7px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
+    .bd27-btn:hover { border-color: var(--accent, #2563eb); }
+    .bd27-btn.primary { background: var(--accent, #2563eb); color: #fff; border-color: var(--accent, #2563eb); }
+    .bd27-btn.danger { color: #dc2626; }
+    .bd27-btn.sm { padding: 2px 7px; font-size: 11.5px; }
+    .bd27-gh { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 7px; margin-top: 8px; }
+    .bd27-gh:hover { background: var(--surface-alt, rgba(148,163,184,0.12)); }
+    .bd27-gh.l1 { font-size: 14px; font-weight: 700; color: var(--text, #0f172a); }
+    .bd27-gh.l2 { font-size: 12px; font-weight: 600; color: var(--muted, #64748b); margin-left: 16px; text-transform: uppercase; letter-spacing: .03em; }
+    .bd27-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin: 4px 0 4px 24px; background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 8px; }
+    .bd27-task-title { font-weight: 500; font-size: 13px; color: var(--text, #0f172a); flex: 1; min-width: 200px; cursor: pointer; }
+    .bd27-task-title.done { text-decoration: line-through; opacity: .6; }
+    .bd27-badge { font-size: 11px; padding: 2px 7px; border-radius: 99px; background: var(--surface-alt, #f1f5f9); color: var(--muted, #475569); border: 1px solid var(--border, #e2e8f0); }
+    .bd27-badge.ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .bd27-badge.run { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .bd27-badge.block { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .bd27-sub-list { width: 100%; padding-left: 22px; margin-top: 4px; display: flex; flex-direction: column; gap: 3px; }
+    .bd27-sub-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted, #475569); }
+    .bd27-modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .bd27-modal { background: var(--surface, #fff); color: var(--text, #0f172a); border: 1px solid var(--border, #e2e8f0); border-radius: 12px; width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+    .bd27-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+    .bd27-form-full { grid-column: 1 / -1; }
+    .bd27-field label { display: block; font-size: 11.5px; color: var(--muted, #64748b); margin-bottom: 3px; }
+    .bd27-field input, .bd27-field select, .bd27-field textarea { width: 100%; }
   </style>
 </head>
 <body>
@@ -7535,6 +7575,14 @@
               <rect x="6" y="17" width="8" height="4" rx="1"></rect>
             </svg>
             Gantt
+          </button>
+          <button type="button" id="viewBd2027Btn" class="view-switch-btn" role="tab" aria-selected="false" aria-controls="bd2027View" title="Plan de Desarrollo de Negocio 2027 (60-fTS)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="5"></circle>
+              <circle cx="12" cy="12" r="1.5"></circle>
+            </svg>
+            BD 2027
           </button>
         </div>
 
@@ -8226,6 +8274,9 @@
         </div>
       </div>
     </section>
+
+    <!-- Vista Plan BD 2027 (60-fTS) -->
+    <section id="bd2027View" class="bd2027-view" hidden aria-label="Plan BD 2027 (60-fTS)"></section>
   </div>
 
   <!-- Modal Crear / Editar Tarjeta -->
@@ -9920,6 +9971,8 @@
         viewCalendarBtn: document.getElementById('viewCalendarBtn'),
         viewTreeBtn: document.getElementById('viewTreeBtn'),
         viewGanttBtn: document.getElementById('viewGanttBtn'),
+        viewBd2027Btn: document.getElementById('viewBd2027Btn'),
+        bd2027View: document.getElementById('bd2027View'),
         calTodayBtn: document.getElementById('calTodayBtn'),
         calPrevBtn: document.getElementById('calPrevBtn'),
         calNextBtn: document.getElementById('calNextBtn'),
@@ -18286,17 +18339,20 @@
         const isCalendar = targetView === 'calendar';
         const isTree = targetView === 'tree';
         const isGantt = targetView === 'gantt';
+        const isBd2027 = targetView === 'bd2027';
 
         dom.board.hidden = !isBoard;
         dom.calendarView.hidden = !isCalendar;
         if (dom.treeView) dom.treeView.hidden = !isTree;
         if (dom.ganttView) dom.ganttView.hidden = !isGantt;
+        if (dom.bd2027View) dom.bd2027View.hidden = !isBd2027;
 
         const tabEntries = [
           [dom.viewBoardBtn, isBoard],
           [dom.viewCalendarBtn, isCalendar],
           [dom.viewTreeBtn, isTree],
-          [dom.viewGanttBtn, isGantt]
+          [dom.viewGanttBtn, isGantt],
+          [dom.viewBd2027Btn, isBd2027]
         ];
         tabEntries.forEach(([btn, selected]) => {
           if (!btn) return;
@@ -18328,6 +18384,8 @@
           if (typeof renderTreeView === 'function') renderTreeView();
         } else if (isGantt) {
           if (typeof renderGanttView === 'function') renderGanttView();
+        } else if (isBd2027) {
+          if (typeof renderBd2027View === 'function') renderBd2027View();
         } else {
           renderBoard();
         }
@@ -27953,7 +28011,7 @@ self.addEventListener('fetch', (event) => {
       function bindEvents() {
         // Cambio de vista Tablero / Calendario / Árbol / Gantt
         const switchActiveView = (nextView) => {
-          if (!['board', 'calendar', 'tree', 'gantt'].includes(nextView)) return;
+          if (!['board', 'calendar', 'tree', 'gantt', 'bd2027'].includes(nextView)) return;
           activeView = nextView;
           saveViewPrefs();
           renderActiveView();
@@ -27962,6 +28020,7 @@ self.addEventListener('fetch', (event) => {
         dom.viewCalendarBtn.addEventListener('click', () => switchActiveView('calendar'));
         if (dom.viewTreeBtn) dom.viewTreeBtn.addEventListener('click', () => switchActiveView('tree'));
         if (dom.viewGanttBtn) dom.viewGanttBtn.addEventListener('click', () => switchActiveView('gantt'));
+        if (dom.viewBd2027Btn) dom.viewBd2027Btn.addEventListener('click', () => switchActiveView('bd2027'));
 
         if (dom.topbarViewSwitcher) {
           dom.topbarViewSwitcher.addEventListener('keydown', (e) => {
@@ -27970,7 +28029,8 @@ self.addEventListener('fetch', (event) => {
               { view: 'board', el: dom.viewBoardBtn },
               { view: 'calendar', el: dom.viewCalendarBtn },
               { view: 'tree', el: dom.viewTreeBtn },
-              { view: 'gantt', el: dom.viewGanttBtn }
+              { view: 'gantt', el: dom.viewGanttBtn },
+              { view: 'bd2027', el: dom.viewBd2027Btn }
             ].filter(item => item.el && !item.el.hidden);
             if (!tabs.length) return;
             const idx = tabs.findIndex(item => item.el === e.target || item.view === activeView);
@@ -29411,6 +29471,523 @@ self.addEventListener('fetch', (event) => {
         });
 
         setupBoardDragPan();
+      }
+
+      /* ==================== MÓDULO BD 2027 (60-fTS) ==================== */
+      const bd27Ui = {
+        search: '',
+        meta: '',
+        country: '',
+        q: '',
+        status: '',
+        hideDone: false,
+        collapsedMetas: new Set(),
+        collapsedObjs: new Set()
+      };
+
+      function getBd27Data() {
+        if (!state.bd2027 || typeof state.bd2027 !== 'object') {
+          state.bd2027 = {
+            app: 'fibrisTerre-BD2027-seguimiento',
+            version: 4,
+            savedAt: new Date().toISOString(),
+            metas: [],
+            objs: [],
+            cols: [
+              { id: 'C1', name: 'Backlog', status: 'pendiente' },
+              { id: 'C2', name: 'En curso', status: 'en curso' },
+              { id: 'C3', name: 'Bloqueado', status: 'bloqueada' },
+              { id: 'C4', name: 'Hecho', status: 'hecha' }
+            ],
+            tasks: [],
+            nextId: 1,
+            nextMetaId: 1,
+            nextObjId: 1,
+            nextColId: 5
+          };
+        }
+        const d = state.bd2027;
+        if (!Array.isArray(d.metas)) d.metas = [];
+        if (!Array.isArray(d.objs)) d.objs = [];
+        if (!Array.isArray(d.tasks)) d.tasks = [];
+        if (!Array.isArray(d.cols)) d.cols = [];
+        return d;
+      }
+
+      function saveBd27() {
+        const d = getBd27Data();
+        d.savedAt = new Date().toISOString();
+        persistState();
+      }
+
+      function escBd27(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function sendBd27TaskToKanban(taskId) {
+        const d = getBd27Data();
+        const t = d.tasks.find(x => String(x.id) === String(taskId));
+        if (!t) return;
+        const existing = t.nexusCardId ? state.cards.find(c => c.id === t.nexusCardId) : null;
+        if (existing) {
+          showToast('Esta tarea ya está en el Kanban.', 'info');
+          return;
+        }
+        const sortedCols = typeof getSortedColumns === 'function' ? getSortedColumns() : state.columns;
+        const doneColId = typeof getDoneColumnId === 'function' ? getDoneColumnId() : null;
+        const targetCol = t.status === 'hecha' && doneColId
+          ? doneColId
+          : ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0] || {}).id || 'col-todo');
+        const prioMap = { alta: 'high', media: 'medium', baja: 'low' };
+        const tags = ['60-fTS', 'BD-2027'];
+        if (t.q) tags.push(t.q);
+        if (t.country) tags.push(t.country);
+        const now = new Date().toISOString();
+        const newCard = {
+          id: generateId('crd'),
+          columnId: targetCol,
+          order: state.cards.filter(c => c.columnId === targetCol).length,
+          treeOrder: state.cards.length,
+          parentId: null,
+          title: t.title,
+          tags,
+          priority: prioMap[String(t.prio || '').toLowerCase()] || 'medium',
+          startDate: t.start || '',
+          dueDate: t.due || '',
+          startTime: '',
+          endTime: '',
+          allDay: true,
+          completed: t.status === 'hecha',
+          archived: false,
+          createdAt: now,
+          updatedAt: now
+        };
+        state.cards.push(newCard);
+        t.nexusCardId = newCard.id;
+        saveBd27();
+        renderBd2027View();
+        showToast('Tarea enviada al Kanban (60-fTS · BD-2027).', 'success');
+      }
+
+      function openBd27TaskModal(taskId = null, defaultObjId = '') {
+        const d = getBd27Data();
+        const t = taskId ? d.tasks.find(x => String(x.id) === String(taskId)) : null;
+        const backdrop = document.createElement('div');
+        backdrop.className = 'bd27-modal-backdrop';
+        const objOptions = d.objs.map(o => `<option value="${escBd27(o.id)}" ${(t ? t.obj === o.id : defaultObjId === o.id) ? 'selected' : ''}>${escBd27(o.id)} · ${escBd27(o.name)}</option>`).join('');
+        const subsText = t && Array.isArray(t.subs) ? t.subs.map(s => `${s.done ? '[x] ' : ''}${s.title}`).join('\n') : '';
+        backdrop.innerHTML = `
+          <div class="bd27-modal" role="dialog" aria-modal="true">
+            <h3 style="margin:0 0 10px">${t ? 'Editar tarea BD 2027' : 'Nueva tarea BD 2027'}</h3>
+            <div class="bd27-form-grid">
+              <div class="bd27-field bd27-form-full">
+                <label>Título</label>
+                <input type="text" class="bd27-input" id="bd27FTitle" value="${escBd27(t ? t.title : '')}" placeholder="Ej. Cerrar partner en Chile">
+              </div>
+              <div class="bd27-field bd27-form-full">
+                <label>Objetivo</label>
+                <select class="bd27-select" id="bd27FObj">${objOptions}</select>
+              </div>
+              <div class="bd27-field">
+                <label>País / Región</label>
+                <input type="text" class="bd27-input" id="bd27FCountry" value="${escBd27(t ? t.country : '')}" placeholder="ES, CL, MX, LatAm...">
+              </div>
+              <div class="bd27-field">
+                <label>Trimestre</label>
+                <select class="bd27-select" id="bd27FQ">
+                  ${['', 'Q1', 'Q2', 'Q3', 'Q4'].map(q => `<option value="${q}" ${t && t.q === q ? 'selected' : ''}>${q || 'Sin Q'}</option>`).join('')}
+                </select>
+              </div>
+              <div class="bd27-field">
+                <label>Prioridad</label>
+                <select class="bd27-select" id="bd27FPrio">
+                  ${['alta', 'media', 'baja'].map(p => `<option value="${p}" ${(t ? t.prio : 'media') === p ? 'selected' : ''}>${p}</option>`).join('')}
+                </select>
+              </div>
+              <div class="bd27-field">
+                <label>Estado</label>
+                <select class="bd27-select" id="bd27FStatus">
+                  ${['pendiente', 'en curso', 'bloqueada', 'hecha'].map(s => `<option value="${s}" ${(t ? t.status : 'pendiente') === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </div>
+              <div class="bd27-field">
+                <label>Inicio</label>
+                <input type="date" class="bd27-input" id="bd27FStart" value="${escBd27(t ? t.start : '')}">
+              </div>
+              <div class="bd27-field">
+                <label>Fecha límite</label>
+                <input type="date" class="bd27-input" id="bd27FDue" value="${escBd27(t ? t.due : '')}">
+              </div>
+              <div class="bd27-field bd27-form-full">
+                <label>Notas</label>
+                <textarea class="bd27-input" id="bd27FNotes" rows="2">${escBd27(t ? t.notes : '')}</textarea>
+              </div>
+              <div class="bd27-field bd27-form-full">
+                <label>Subtareas (una por línea; prefija con [x] si está hecha)</label>
+                <textarea class="bd27-input" id="bd27FSubs" rows="3">${escBd27(subsText)}</textarea>
+              </div>
+            </div>
+            <div class="bd27-bar" style="justify-content:flex-end;margin-top:12px;margin-bottom:0">
+              ${t ? '<button type="button" class="bd27-btn danger" id="bd27FDel">Eliminar</button>' : ''}
+              <button type="button" class="bd27-btn" id="bd27FCancel">Cancelar</button>
+              <button type="button" class="bd27-btn primary" id="bd27FSave">Guardar</button>
+            </div>
+          </div>`;
+        document.body.appendChild(backdrop);
+        const close = () => backdrop.remove();
+        backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+        backdrop.querySelector('#bd27FCancel').addEventListener('click', close);
+        const delBtn = backdrop.querySelector('#bd27FDel');
+        if (delBtn && t) {
+          delBtn.addEventListener('click', () => {
+            if (!confirm('¿Eliminar esta tarea del plan BD 2027?')) return;
+            d.tasks = d.tasks.filter(x => String(x.id) !== String(t.id));
+            saveBd27();
+            close();
+            renderBd2027View();
+          });
+        }
+        backdrop.querySelector('#bd27FSave').addEventListener('click', () => {
+          const title = backdrop.querySelector('#bd27FTitle').value.trim();
+          if (!title) { alert('El título es obligatorio.'); return; }
+          const subsRaw = backdrop.querySelector('#bd27FSubs').value.split('\n').map(l => l.trim()).filter(Boolean);
+          const subs = subsRaw.map((line, i) => {
+            const done = /^\[x\]/i.test(line);
+            return { id: `S${Date.now()}_${i}`, title: line.replace(/^\[x\]\s*/i, ''), done, due: '' };
+          });
+          const payload = {
+            obj: backdrop.querySelector('#bd27FObj').value,
+            title,
+            country: backdrop.querySelector('#bd27FCountry').value.trim(),
+            q: backdrop.querySelector('#bd27FQ').value,
+            prio: backdrop.querySelector('#bd27FPrio').value,
+            status: backdrop.querySelector('#bd27FStatus').value,
+            start: backdrop.querySelector('#bd27FStart').value,
+            due: backdrop.querySelector('#bd27FDue').value,
+            notes: backdrop.querySelector('#bd27FNotes').value.trim(),
+            subs
+          };
+          if (t) {
+            Object.assign(t, payload);
+          } else {
+            const id = `T${d.nextId || (d.tasks.length + 1)}`;
+            d.nextId = (d.nextId || d.tasks.length + 1) + 1;
+            d.tasks.push({ id, owner: '', col: 'C1', ...payload });
+          }
+          saveBd27();
+          close();
+          renderBd2027View();
+        });
+      }
+
+      function renderBd2027View() {
+        const container = dom.bd2027View;
+        if (!container) return;
+        const d = getBd27Data();
+        const total = d.tasks.length;
+        const doneCount = d.tasks.filter(t => t.status === 'hecha').length;
+        const runCount = d.tasks.filter(t => t.status === 'en curso').length;
+        const blockCount = d.tasks.filter(t => t.status === 'bloqueada').length;
+        const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+        const countries = [...new Set(d.tasks.map(t => t.country).filter(Boolean))].sort();
+        const filteredTasks = d.tasks.filter(t => {
+          if (bd27Ui.hideDone && t.status === 'hecha') return false;
+          if (bd27Ui.status && t.status !== bd27Ui.status) return false;
+          if (bd27Ui.q && t.q !== bd27Ui.q) return false;
+          if (bd27Ui.country && t.country !== bd27Ui.country) return false;
+          if (bd27Ui.meta) {
+            const obj = d.objs.find(o => o.id === t.obj);
+            if (!obj || obj.meta !== bd27Ui.meta) return false;
+          }
+          if (bd27Ui.search) {
+            const q = bd27Ui.search.toLowerCase();
+            const hay = `${t.title} ${t.notes || ''} ${t.country || ''} ${t.obj || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const metasHtml = d.metas.map(m => {
+          const mObjs = d.objs.filter(o => o.meta === m.id).map(o => o.id);
+          const mTasks = d.tasks.filter(t => mObjs.includes(t.obj));
+          const mDone = mTasks.filter(t => t.status === 'hecha').length;
+          const mPct = mTasks.length ? Math.round((mDone / mTasks.length) * 100) : 0;
+          return `
+            <div class="bd27-card bd27-meta-card ${bd27Ui.meta === m.id ? 'active' : ''}" data-bd27-meta="${escBd27(m.id)}">
+              <div class="bd27-meta-t">${escBd27(m.id)} · ${escBd27(m.name)}</div>
+              <div class="bd27-progress"><span style="width:${mPct}%"></span></div>
+              <div class="bd27-meta-s">${mDone}/${mTasks.length} tareas (${mPct}%)</div>
+            </div>`;
+        }).join('');
+
+        let listHtml = '';
+        if (!d.metas.length && !d.tasks.length) {
+          listHtml = `
+            <div class="bd27-card" style="text-align:center;padding:28px">
+              <p style="margin:0 0 10px">No hay datos de BD 2027 cargados todavía.</p>
+              <button type="button" class="bd27-btn primary" id="bd27ImportEmptyBtn">Importar seguimiento_bd2027.json</button>
+            </div>`;
+        } else {
+          d.metas.filter(m => !bd27Ui.meta || bd27Ui.meta === m.id).forEach(m => {
+            const mObjs = d.objs.filter(o => o.meta === m.id);
+            const mCollapsed = bd27Ui.collapsedMetas.has(m.id);
+            listHtml += `
+              <div class="bd27-gh l1">
+                <button type="button" class="bd27-btn sm" data-bd27-toggle-meta="${escBd27(m.id)}">${mCollapsed ? '▸' : '▾'}</button>
+                <span style="flex:1">${escBd27(m.id)} · ${escBd27(m.name)}</span>
+                <button type="button" class="bd27-btn sm" data-bd27-edit-meta="${escBd27(m.id)}">Editar</button>
+                <button type="button" class="bd27-btn sm" data-bd27-add-obj="${escBd27(m.id)}">+ Objetivo</button>
+              </div>`;
+            if (!mCollapsed) {
+              mObjs.forEach(o => {
+                const oTasks = filteredTasks.filter(t => t.obj === o.id);
+                const oCollapsed = bd27Ui.collapsedObjs.has(o.id);
+                listHtml += `
+                  <div class="bd27-gh l2">
+                    <button type="button" class="bd27-btn sm" data-bd27-toggle-obj="${escBd27(o.id)}">${oCollapsed ? '▸' : '▾'}</button>
+                    <span style="flex:1">${escBd27(o.id)} · ${escBd27(o.name)} (${oTasks.length})</span>
+                    <button type="button" class="bd27-btn sm" data-bd27-edit-obj="${escBd27(o.id)}">Editar</button>
+                    <button type="button" class="bd27-btn sm" data-bd27-add-task="${escBd27(o.id)}">+ Tarea</button>
+                  </div>`;
+                if (!oCollapsed) {
+                  oTasks.forEach(t => {
+                    const statusCls = t.status === 'hecha' ? 'ok' : (t.status === 'en curso' ? 'run' : (t.status === 'bloqueada' ? 'block' : ''));
+                    const subsHtml = Array.isArray(t.subs) && t.subs.length ? `
+                      <div class="bd27-sub-list">
+                        ${t.subs.map((s, sIdx) => `
+                          <label class="bd27-sub-item">
+                            <input type="checkbox" ${s.done ? 'checked' : ''} data-bd27-sub="${escBd27(t.id)}" data-bd27-sub-idx="${sIdx}">
+                            <span style="${s.done ? 'text-decoration:line-through;opacity:.6' : ''}">${escBd27(s.title)}</span>
+                          </label>`).join('')}
+                      </div>` : '';
+                    const linkedCard = t.nexusCardId ? state.cards.find(c => c.id === t.nexusCardId) : null;
+                    listHtml += `
+                      <div class="bd27-task">
+                        <input type="checkbox" ${t.status === 'hecha' ? 'checked' : ''} data-bd27-done="${escBd27(t.id)}" title="Marcar como hecha">
+                        <span class="bd27-task-title ${t.status === 'hecha' ? 'done' : ''}" data-bd27-edit-task="${escBd27(t.id)}">${escBd27(t.title)}</span>
+                        ${t.country ? `<span class="bd27-badge">${escBd27(t.country)}</span>` : ''}
+                        ${t.q ? `<span class="bd27-badge">${escBd27(t.q)}</span>` : ''}
+                        ${t.due ? `<span class="bd27-badge">📅 ${escBd27(t.due)}</span>` : ''}
+                        <span class="bd27-badge ${statusCls}">${escBd27(t.status || 'pendiente')}</span>
+                        ${linkedCard
+                          ? '<span class="bd27-badge ok" title="Ya vinculada en el tablero 60-fTS">✓ En Kanban</span>'
+                          : `<button type="button" class="bd27-btn sm" data-bd27-to-kanban="${escBd27(t.id)}" title="Crear tarjeta en el Kanban bajo 60-fTS">→ Kanban</button>`}
+                        <button type="button" class="bd27-btn sm" data-bd27-edit-task="${escBd27(t.id)}">Editar</button>
+                        ${subsHtml}
+                      </div>`;
+                  });
+                }
+              });
+            }
+          });
+        }
+
+        container.innerHTML = `
+          <div class="bd27-bar">
+            <strong style="font-size:15px">Plan de Desarrollo de Negocio 2027 · Rol 60-fTS</strong>
+            <span style="flex:1"></span>
+            <input type="file" id="bd27FileInput" accept=".json,application/json" hidden>
+            <button type="button" class="bd27-btn" id="bd27ImportBtn">Importar JSON</button>
+            <button type="button" class="bd27-btn" id="bd27ExportBtn">Exportar JSON</button>
+            <button type="button" class="bd27-btn" id="bd27AddMetaBtn">+ Meta</button>
+            <button type="button" class="bd27-btn primary" id="bd27AddTaskBtn">+ Nueva tarea</button>
+          </div>
+          <div class="bd27-kpis">
+            <div class="bd27-card"><div class="bd27-kpi-n">${total}</div><div class="bd27-kpi-l">Tareas totales</div></div>
+            <div class="bd27-card"><div class="bd27-kpi-n">${doneCount}</div><div class="bd27-kpi-l">Hechas (${pct}%)</div><div class="bd27-progress"><span style="width:${pct}%"></span></div></div>
+            <div class="bd27-card"><div class="bd27-kpi-n">${runCount}</div><div class="bd27-kpi-l">En curso</div></div>
+            <div class="bd27-card"><div class="bd27-kpi-n">${blockCount}</div><div class="bd27-kpi-l">Bloqueadas</div></div>
+          </div>
+          <div class="bd27-metas">${metasHtml}</div>
+          <div class="bd27-toolbar">
+            <input type="search" class="bd27-input" id="bd27SearchInput" value="${escBd27(bd27Ui.search)}" placeholder="Buscar en BD 2027...">
+            <select class="bd27-select" id="bd27CountrySel">
+              <option value="">Todos los países</option>
+              ${countries.map(c => `<option value="${escBd27(c)}" ${bd27Ui.country === c ? 'selected' : ''}>${escBd27(c)}</option>`).join('')}
+            </select>
+            <select class="bd27-select" id="bd27QSel">
+              <option value="">Todos los Q</option>
+              ${['Q1', 'Q2', 'Q3', 'Q4'].map(q => `<option value="${q}" ${bd27Ui.q === q ? 'selected' : ''}>${q}</option>`).join('')}
+            </select>
+            <select class="bd27-select" id="bd27StatusSel">
+              <option value="">Todos los estados</option>
+              ${['pendiente', 'en curso', 'bloqueada', 'hecha'].map(s => `<option value="${s}" ${bd27Ui.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <label style="font-size:12.5px;display:flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" id="bd27HideDoneChk" ${bd27Ui.hideDone ? 'checked' : ''}> Ocultar hechas
+            </label>
+          </div>
+          <div>${listHtml}</div>
+        `;
+
+        const fileInput = container.querySelector('#bd27FileInput');
+        const triggerImport = () => fileInput && fileInput.click();
+        container.querySelector('#bd27ImportBtn')?.addEventListener('click', triggerImport);
+        container.querySelector('#bd27ImportEmptyBtn')?.addEventListener('click', triggerImport);
+        fileInput?.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || '{}'));
+              if (!Array.isArray(parsed.metas) || !Array.isArray(parsed.tasks)) {
+                alert('El JSON no tiene el formato esperado de Seguimiento BD 2027.');
+                return;
+              }
+              state.bd2027 = parsed;
+              saveBd27();
+              renderBd2027View();
+              showToast(`Importadas ${parsed.tasks.length} tareas de BD 2027.`, 'success');
+            } catch (err) {
+              alert('Error al leer el JSON: ' + err.message);
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        container.querySelector('#bd27ExportBtn')?.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(getBd27Data(), null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'seguimiento_bd2027.json';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+
+        container.querySelector('#bd27AddMetaBtn')?.addEventListener('click', () => {
+          const name = prompt('Nombre de la nueva Meta:');
+          if (!name || !name.trim()) return;
+          const id = `M${d.nextMetaId || (d.metas.length + 1)}`;
+          d.nextMetaId = (d.nextMetaId || d.metas.length + 1) + 1;
+          d.metas.push({ id, name: name.trim() });
+          saveBd27();
+          renderBd2027View();
+        });
+
+        container.querySelector('#bd27AddTaskBtn')?.addEventListener('click', () => {
+          if (!d.objs.length) {
+            alert('Crea primero una Meta y un Objetivo para añadir tareas.');
+            return;
+          }
+          openBd27TaskModal(null, d.objs[0].id);
+        });
+
+        container.querySelector('#bd27SearchInput')?.addEventListener('input', (e) => {
+          bd27Ui.search = e.target.value;
+          renderBd2027View();
+        });
+        container.querySelector('#bd27CountrySel')?.addEventListener('change', (e) => {
+          bd27Ui.country = e.target.value;
+          renderBd2027View();
+        });
+        container.querySelector('#bd27QSel')?.addEventListener('change', (e) => {
+          bd27Ui.q = e.target.value;
+          renderBd2027View();
+        });
+        container.querySelector('#bd27StatusSel')?.addEventListener('change', (e) => {
+          bd27Ui.status = e.target.value;
+          renderBd2027View();
+        });
+        container.querySelector('#bd27HideDoneChk')?.addEventListener('change', (e) => {
+          bd27Ui.hideDone = e.target.checked;
+          renderBd2027View();
+        });
+
+        container.querySelectorAll('[data-bd27-meta]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-bd27-meta');
+            bd27Ui.meta = bd27Ui.meta === id ? '' : id;
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-toggle-meta]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-bd27-toggle-meta');
+            if (bd27Ui.collapsedMetas.has(id)) bd27Ui.collapsedMetas.delete(id);
+            else bd27Ui.collapsedMetas.add(id);
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-toggle-obj]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-bd27-toggle-obj');
+            if (bd27Ui.collapsedObjs.has(id)) bd27Ui.collapsedObjs.delete(id);
+            else bd27Ui.collapsedObjs.add(id);
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-edit-meta]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-bd27-edit-meta');
+            const m = d.metas.find(x => x.id === id);
+            if (!m) return;
+            const name = prompt(`Editar Meta ${m.id}:`, m.name);
+            if (name && name.trim()) {
+              m.name = name.trim();
+              saveBd27();
+              renderBd2027View();
+            }
+          });
+        });
+        container.querySelectorAll('[data-bd27-add-obj]').forEach(el => {
+          el.addEventListener('click', () => {
+            const metaId = el.getAttribute('data-bd27-add-obj');
+            const name = prompt(`Nuevo Objetivo para ${metaId}:`);
+            if (!name || !name.trim()) return;
+            const count = d.objs.filter(o => o.meta === metaId).length + 1;
+            const id = `${metaId}.${count}`;
+            d.objs.push({ id, meta: metaId, name: name.trim() });
+            saveBd27();
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-edit-obj]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.getAttribute('data-bd27-edit-obj');
+            const o = d.objs.find(x => x.id === id);
+            if (!o) return;
+            const name = prompt(`Editar Objetivo ${o.id}:`, o.name);
+            if (name && name.trim()) {
+              o.name = name.trim();
+              saveBd27();
+              renderBd2027View();
+            }
+          });
+        });
+        container.querySelectorAll('[data-bd27-add-task]').forEach(el => {
+          el.addEventListener('click', () => openBd27TaskModal(null, el.getAttribute('data-bd27-add-task')));
+        });
+        container.querySelectorAll('[data-bd27-edit-task]').forEach(el => {
+          el.addEventListener('click', () => openBd27TaskModal(el.getAttribute('data-bd27-edit-task')));
+        });
+        container.querySelectorAll('[data-bd27-done]').forEach(el => {
+          el.addEventListener('change', (e) => {
+            const t = d.tasks.find(x => String(x.id) === String(el.getAttribute('data-bd27-done')));
+            if (!t) return;
+            t.status = e.target.checked ? 'hecha' : 'pendiente';
+            saveBd27();
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-sub]').forEach(el => {
+          el.addEventListener('change', (e) => {
+            const t = d.tasks.find(x => String(x.id) === String(el.getAttribute('data-bd27-sub')));
+            const idx = Number(el.getAttribute('data-bd27-sub-idx'));
+            if (!t || !Array.isArray(t.subs) || !t.subs[idx]) return;
+            t.subs[idx].done = e.target.checked;
+            saveBd27();
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-to-kanban]').forEach(el => {
+          el.addEventListener('click', () => sendBd27TaskToKanban(el.getAttribute('data-bd27-to-kanban')));
+        });
       }
 
       function init() {
