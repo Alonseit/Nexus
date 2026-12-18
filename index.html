@@ -7534,7 +7534,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v33)">v3.3</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v34)">v3.4</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9472,6 +9472,17 @@
               <div id="biSyncHistoryList" class="bisync-op-list" style="max-height:220px;"></div>
             </div>
           </details>
+          <details class="help-section">
+            <summary>Plan BD 2027 (Capa transversal de 60-fTS)</summary>
+            <div class="help-section-body">
+              <ul>
+                <li><strong>Propósito:</strong> Gestiona el plan estratégico de Desarrollo de Negocio 2027 (Metas <code>M1</code>–<code>M6</code>, Objetivos, Países, Trimestres <code>Q1</code>–<code>Q4</code>, tareas y subtareas) sin saturar tu tablero Kanban diario.</li>
+                <li><strong>Persistencia unificada:</strong> Todo se guarda en <code>state.bd2027</code> dentro del mismo JSON de NEXUS (y en <code>localStorage</code>), sincronizándose con OneDrive al pulsar <strong>Sincronizar</strong> (<code>Ctrl+S</code>).</li>
+                <li><strong>Importar / Exportar:</strong> Usa <strong>Importar JSON</strong> para cargar <code>seguimiento_bd2027.json</code> y <strong>Exportar JSON</strong> para descargar una copia independiente.</li>
+                <li><strong>Puente al Kanban (<code>→ Kanban</code>):</strong> En cualquier tarea de BD 2027 puedes pulsar <strong>→ Kanban</strong> para crear una tarjeta en el tablero principal con las etiquetas <code>60-fTS</code> y <code>BD-2027</code> (más trimestre y país), prioridad y fechas.</li>
+              </ul>
+            </div>
+          </details>
         </div>
 
         <!-- TAB 2: Configuración -->
@@ -9676,7 +9687,7 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.3';
+      const APP_VERSION = '3.4';
       const PWA_CACHE_VERSION = 'v33';
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -11856,7 +11867,7 @@
             if (typeof prefs.calWeeklyHideDone === 'boolean') {
               calWeeklyHideDone = prefs.calWeeklyHideDone;
             }
-            if (['board', 'calendar', 'tree', 'gantt'].includes(prefs.activeView)) {
+            if (['board', 'calendar', 'tree', 'gantt', 'bd2027'].includes(prefs.activeView)) {
               activeView = prefs.activeView;
             }
             if (['day', 'week', 'month'].includes(prefs.calendarMode)) {
@@ -18315,7 +18326,7 @@
       }
 
       function renderActiveView({ skipTagRebuild = false } = {}) {
-        const targetView = ['board', 'calendar', 'tree', 'gantt'].includes(activeView) ? activeView : 'board';
+        const targetView = ['board', 'calendar', 'tree', 'gantt', 'bd2027'].includes(activeView) ? activeView : 'board';
         activeView = targetView;
 
         const focusIdx = buildHierarchyIndex(state.cards);
