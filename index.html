@@ -7553,7 +7553,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v34)">v3.4</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v35)">v3.5</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9384,8 +9384,20 @@
               <ul class="help-list">
                 <li><strong>Instalar App y copias JSON:</strong> Abre <strong>Más opciones (⋮)</strong> para acceder a <em>Gestionar etiquetas</em>, <em>Sincronización bidireccional…</em>, <em>Exportar JSON</em>, <em>Importar JSON</em>, <strong>Instalar App</strong> (<span class="pwa-code-inline">manifest.json</span> y <span class="pwa-code-inline">sw.js</span>) y esta ventana de <em>Ayuda y atajos</em>.</li>
                 <li><strong>Atajos globales:</strong> <span class="help-kbd">Ctrl+S</span> Sincronizar ahora (o Exportar JSON en modo local) &middot; <span class="help-kbd">N</span> Nueva tarjeta &middot; <span class="help-kbd">?</span> Abrir ayuda &middot; <span class="help-kbd">Esc</span> Cerrar desplegable, modal o visor ampliado activo → limpiar selección masiva → subir un nivel o salir del Foco global.</li>
-                <li><strong>Pestañas de vistas (con foco en el selector):</strong> <span class="help-kbd">←</span> / <span class="help-kbd">→</span> / <span class="help-kbd">Home</span> / <span class="help-kbd">End</span> para alternar entre Tablero, Calendario, Árbol y Gantt.</li>
+                <li><strong>Pestañas de vistas (con foco en el selector):</strong> <span class="help-kbd">←</span> / <span class="help-kbd">→</span> / <span class="help-kbd">Home</span> / <span class="help-kbd">End</span> para alternar entre Tablero, Calendario, Árbol, Gantt y BD 2027.</li>
                 <li><strong>Vista Árbol (sobre una fila o cabecera enfocada):</strong> <span class="help-kbd">↑</span> / <span class="help-kbd">↓</span> moverse entre filas &middot; <span class="help-kbd">→</span> / <span class="help-kbd">←</span> expandir/contraer rama o subir al padre &middot; <span class="help-kbd">Enter</span> abrir tarjeta o alternar rama &middot; <span class="help-kbd">Espacio</span> completar o alternar rama &middot; <span class="help-kbd">F2</span> editar título en línea &middot; <span class="help-kbd">Tab</span> / <span class="help-kbd">Shift+Tab</span> anidar/desanidar subtarea &middot; <span class="help-kbd">Z</span> o <span class="help-kbd">Alt+Enter</span> activar/salir del Foco global &middot; <span class="help-kbd">Alt+←</span> / <span class="help-kbd">Alt+→</span> (en cabecera de columna) mover columna a izquierda o derecha.</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="help-section">
+            <summary>11. Plan BD 2027 (Capa transversal de 60-fTS)</summary>
+            <div class="help-section-body">
+              <ul class="help-list">
+                <li><strong>Propósito:</strong> Gestiona el plan estratégico de Desarrollo de Negocio 2027 (Metas <span class="pwa-code-inline">M1</span>–<span class="pwa-code-inline">M6</span>, Objetivos, Países, Trimestres <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridades, tareas y subtareas) en una vista dedicada sin saturar tu tablero Kanban diario.</li>
+                <li><strong>Persistencia unificada:</strong> Una vez cargado, todo el plan vive en <span class="pwa-code-inline">state.bd2027</span> dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose con OneDrive al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>) sin necesidad de mantener un JSON secundario.</li>
+                <li><strong>Importar / Exportar:</strong> Usa <strong>Importar JSON</strong> para cargar <span class="pwa-code-inline">seguimiento_bd2027.json</span> inicialmente y <strong>Exportar JSON</strong> si deseas descargar una copia independiente.</li>
+                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada).</li>
               </ul>
             </div>
           </details>
@@ -9489,17 +9501,6 @@
             <summary id="biSyncHistorySummary">Historial reciente de sincronizaciones (0)</summary>
             <div class="manual-links-content">
               <div id="biSyncHistoryList" class="bisync-op-list" style="max-height:220px;"></div>
-            </div>
-          </details>
-          <details class="help-section">
-            <summary>Plan BD 2027 (Capa transversal de 60-fTS)</summary>
-            <div class="help-section-body">
-              <ul>
-                <li><strong>Propósito:</strong> Gestiona el plan estratégico de Desarrollo de Negocio 2027 (Metas <code>M1</code>–<code>M6</code>, Objetivos, Países, Trimestres <code>Q1</code>–<code>Q4</code>, tareas y subtareas) sin saturar tu tablero Kanban diario.</li>
-                <li><strong>Persistencia unificada:</strong> Todo se guarda en <code>state.bd2027</code> dentro del mismo JSON de NEXUS (y en <code>localStorage</code>), sincronizándose con OneDrive al pulsar <strong>Sincronizar</strong> (<code>Ctrl+S</code>).</li>
-                <li><strong>Importar / Exportar:</strong> Usa <strong>Importar JSON</strong> para cargar <code>seguimiento_bd2027.json</code> y <strong>Exportar JSON</strong> para descargar una copia independiente.</li>
-                <li><strong>Puente al Kanban (<code>→ Kanban</code>):</strong> En cualquier tarea de BD 2027 puedes pulsar <strong>→ Kanban</strong> para crear una tarjeta en el tablero principal con las etiquetas <code>60-fTS</code> y <code>BD-2027</code> (más trimestre y país), prioridad y fechas.</li>
-              </ul>
             </div>
           </details>
         </div>
@@ -9706,8 +9707,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.4';
-      const PWA_CACHE_VERSION = 'v33';
+      const APP_VERSION = '3.5';
+      const PWA_CACHE_VERSION = 'v35';
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
       const IDB_NAME = 'onenote_kanban_fs';
@@ -26233,8 +26234,9 @@
 
         modalSavedTimes = { start: '', end: '' };
         modalLastAutoEndTime = autoDefaultEnd;
-        dom.cardTitleInput.value = isEdit ? card.title : '';
-        dom.cardPriorityInput.value = isEdit ? card.priority : 'medium';
+        pendingBd27LinkTaskId = !isEdit && defaults.bd27TaskId ? String(defaults.bd27TaskId) : null;
+        dom.cardTitleInput.value = isEdit ? card.title : (defaults.title || '');
+        dom.cardPriorityInput.value = isEdit ? card.priority : (defaults.priority || 'medium');
         dom.cardDueDateInput.value = initialDate;
         dom.cardDueWeekInput.value = initialWeek;
         dom.cardDueTimeInput.value = initialTime;
@@ -26242,8 +26244,11 @@
         if (dom.cardAllDayInput) {
           dom.cardAllDayInput.checked = Boolean(initialDate && !initialTime && !initialEndTime);
         }
+        const rawInitialTags = isEdit && Array.isArray(card.tags)
+          ? card.tags
+          : (Array.isArray(defaults.tags) ? defaults.tags : []);
         cardModalSelectedTags = new Set(
-          (isEdit && Array.isArray(card.tags) ? card.tags : [])
+          rawInitialTags
             .map(t => String(t).trim().toLowerCase())
             .filter(Boolean)
         );
@@ -26398,7 +26403,10 @@
         }, 20);
       }
 
+      let pendingBd27LinkTaskId = null;
+
       function closeCardModal() {
+        pendingBd27LinkTaskId = null;
         if (dom.cardModalBackdrop.classList.contains('open')) {
           dom.cardModalBackdrop.classList.remove('open');
           restoreModalTriggerFocus(dom.cardModalBackdrop);
@@ -26820,6 +26828,15 @@
           };
           clearTombstonesMatchingCard(newCard);
           state.cards.push(newCard);
+          if (pendingBd27LinkTaskId) {
+            const bd27Data = getBd27Data();
+            const linkedTask = bd27Data.tasks.find(x => String(x.id) === String(pendingBd27LinkTaskId));
+            if (linkedTask) {
+              linkedTask.nexusCardId = newCard.id;
+              bd27Data.savedAt = new Date().toISOString();
+            }
+            pendingBd27LinkTaskId = null;
+          }
           syncResult = enqueueSyncForCardChange(null, newCard);
           const queuedTargets = [
             syncResult.outlookQueued ? 'Outlook' : '',
@@ -29560,49 +29577,43 @@ self.addEventListener('fetch', (event) => {
           .replace(/"/g, '&quot;');
       }
 
+      function findDefault60FtsColumnId(isDone = false) {
+        const sortedCols = typeof getSortedColumns === 'function' ? getSortedColumns() : state.columns;
+        const doneColId = typeof getDoneColumnId === 'function' ? getDoneColumnId() : null;
+        if (isDone && doneColId) return doneColId;
+        const roles = Array.isArray(state.roles) ? state.roles : [];
+        const ftsRole = roles.find(r => /60[-\s]*fts/i.test(String(r.title || '')));
+        if (ftsRole) {
+          const roleGroups = (state.columnGroups || []).filter(g => g.roleId === ftsRole.id).map(g => g.id);
+          const roleCols = sortedCols.filter(c => c.id !== doneColId && (c.roleId === ftsRole.id || (c.groupId && roleGroups.includes(c.groupId))));
+          if (roleCols.length) return roleCols[0].id;
+        }
+        return ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0] || {}).id || '');
+      }
+
       function sendBd27TaskToKanban(taskId) {
         const d = getBd27Data();
         const t = d.tasks.find(x => String(x.id) === String(taskId));
         if (!t) return;
         const existing = t.nexusCardId ? state.cards.find(c => c.id === t.nexusCardId) : null;
         if (existing) {
-          showToast('Esta tarea ya está en el Kanban.', 'info');
+          openCardModal(existing);
           return;
         }
-        const sortedCols = typeof getSortedColumns === 'function' ? getSortedColumns() : state.columns;
-        const doneColId = typeof getDoneColumnId === 'function' ? getDoneColumnId() : null;
-        const targetCol = t.status === 'hecha' && doneColId
-          ? doneColId
-          : ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0] || {}).id || 'col-todo');
+        const targetCol = findDefault60FtsColumnId(t.status === 'hecha');
         const prioMap = { alta: 'high', media: 'medium', baja: 'low' };
-        const tags = ['60-fTS', 'BD-2027'];
-        if (t.q) tags.push(t.q);
-        if (t.country) tags.push(t.country);
-        const now = new Date().toISOString();
-        const newCard = {
-          id: generateId('crd'),
+        const tags = ['60-fts', 'bd-2027'];
+        if (t.q) tags.push(String(t.q).toLowerCase());
+        if (t.country) tags.push(String(t.country).toLowerCase());
+        openCardModal(null, {
+          bd27TaskId: t.id,
           columnId: targetCol,
-          order: state.cards.filter(c => c.columnId === targetCol).length,
-          treeOrder: state.cards.length,
-          parentId: null,
           title: t.title,
-          tags,
           priority: prioMap[String(t.prio || '').toLowerCase()] || 'medium',
+          tags,
           startDate: t.start || '',
-          dueDate: t.due || '',
-          startTime: '',
-          endTime: '',
-          allDay: true,
-          completed: t.status === 'hecha',
-          archived: false,
-          createdAt: now,
-          updatedAt: now
-        };
-        state.cards.push(newCard);
-        t.nexusCardId = newCard.id;
-        saveBd27();
-        renderBd2027View();
-        showToast('Tarea enviada al Kanban (60-fTS · BD-2027).', 'success');
+          dueDate: t.due || ''
+        });
       }
 
       function openBd27TaskModal(taskId = null, defaultObjId = '') {
@@ -29808,8 +29819,8 @@ self.addEventListener('fetch', (event) => {
                         ${t.due ? `<span class="bd27-badge">📅 ${escBd27(t.due)}</span>` : ''}
                         <span class="bd27-badge ${statusCls}">${escBd27(t.status || 'pendiente')}</span>
                         ${linkedCard
-                          ? '<span class="bd27-badge ok" title="Ya vinculada en el tablero 60-fTS">✓ En Kanban</span>'
-                          : `<button type="button" class="bd27-btn sm" data-bd27-to-kanban="${escBd27(t.id)}" title="Crear tarjeta en el Kanban bajo 60-fTS">→ Kanban</button>`}
+                          ? `<button type="button" class="bd27-badge ok" style="cursor:pointer" data-bd27-to-kanban="${escBd27(t.id)}" title="Editar tarjeta vinculada en el Kanban">✓ En Kanban</button>`
+                          : `<button type="button" class="bd27-btn sm" data-bd27-to-kanban="${escBd27(t.id)}" title="Abrir ventana de nueva tarjeta en el Kanban (60-fTS)">→ Kanban</button>`}
                         <button type="button" class="bd27-btn sm" data-bd27-edit-task="${escBd27(t.id)}">Editar</button>
                         ${subsHtml}
                       </div>`;
