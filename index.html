@@ -7483,7 +7483,26 @@
       }
     }
     /* Vista BD 2027 */
-    .bd2027-view { padding: 14px 18px 40px; max-width: 1360px; margin: 0 auto; }
+    .bd2027-view { flex: 1; min-height: 0; overflow-y: auto; width: 100%; padding: 14px 20px 48px; }
+    .bd2027-view[hidden] { display: none !important; }
+    .bd27-inner { max-width: 1360px; margin: 0 auto; }
+    .bd27-tabs { display: inline-flex; border: 1px solid var(--border, #cbd5e1); border-radius: 8px; overflow: hidden; background: var(--surface, #fff); }
+    .bd27-tabs button { border: 0; background: transparent; color: var(--text, #0f172a); padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+    .bd27-tabs button.on { background: var(--accent, #2563eb); color: #fff; font-weight: 600; }
+    .bd27-afbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; margin-bottom: 10px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; font-size: 12px; color: #92400e; }
+    .bd27-fchip { display: inline-flex; align-items: center; gap: 4px; background: var(--accent, #2563eb); color: #fff; border-radius: 99px; padding: 2px 8px; font-size: 11.5px; }
+    .bd27-fchip button { border: 0; background: transparent; color: #fff; cursor: pointer; padding: 0 2px; font-size: 12px; }
+    .bd27-kanban { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+    .bd27-kcol { background: var(--surface-alt, #f8fafc); border: 1px solid var(--border, #e2e8f0); border-radius: 10px; padding: 10px; }
+    .bd27-kcol-h { font-weight: 700; font-size: 13px; margin-bottom: 8px; display: flex; justify-content: space-between; color: var(--text, #0f172a); }
+    .bd27-kcard { background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+    .bd27-gantt-wrap { overflow-x: auto; border: 1px solid var(--border, #e2e8f0); border-radius: 10px; background: var(--surface, #fff); }
+    .bd27-gantt-row { display: grid; grid-template-columns: 260px repeat(12, minmax(54px, 1fr)); border-bottom: 1px solid var(--border, #e2e8f0); align-items: center; font-size: 12px; }
+    .bd27-gantt-row.hdr { font-weight: 700; background: var(--surface-alt, #f8fafc); position: sticky; top: 0; }
+    .bd27-gantt-cell { padding: 6px 8px; border-left: 1px solid var(--border, #e2e8f0); min-height: 30px; position: relative; }
+    .bd27-gantt-bar { height: 14px; border-radius: 4px; background: var(--accent, #2563eb); opacity: 0.85; }
+    .bd27-gantt-bar.done { background: #16a34a; }
+    .bd27-gantt-bar.block { background: #dc2626; }
     .bd27-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
     .bd27-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .bd27-card { background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 10px; padding: 10px 12px; }
@@ -29486,10 +29505,12 @@ self.addEventListener('fetch', (event) => {
 
       /* ==================== MÓDULO BD 2027 (60-fTS) ==================== */
       const bd27Ui = {
+        view: 'list', // 'list' | 'kanban' | 'gantt' | 'quarters'
         search: '',
         meta: '',
         country: '',
         q: '',
+        prio: '',
         status: '',
         hideDone: false,
         collapsedMetas: new Set(),
@@ -29709,6 +29730,7 @@ self.addEventListener('fetch', (event) => {
         const filteredTasks = d.tasks.filter(t => {
           if (bd27Ui.hideDone && t.status === 'hecha') return false;
           if (bd27Ui.status && t.status !== bd27Ui.status) return false;
+          if (bd27Ui.prio && t.prio !== bd27Ui.prio) return false;
           if (bd27Ui.q && t.q !== bd27Ui.q) return false;
           if (bd27Ui.country && t.country !== bd27Ui.country) return false;
           if (bd27Ui.meta) {
@@ -29798,9 +29820,98 @@ self.addEventListener('fetch', (event) => {
           });
         }
 
-        container.innerHTML = `
+        const activeFilters = [];
+        if (bd27Ui.meta) activeFilters.push({ key: 'meta', label: `Meta: ${bd27Ui.meta}` });
+        if (bd27Ui.country) activeFilters.push({ key: 'country', label: `País: ${bd27Ui.country}` });
+        if (bd27Ui.q) activeFilters.push({ key: 'q', label: `Q: ${bd27Ui.q}` });
+        if (bd27Ui.prio) activeFilters.push({ key: 'prio', label: `Prio: ${bd27Ui.prio}` });
+        if (bd27Ui.status) activeFilters.push({ key: 'status', label: `Estado: ${bd27Ui.status}` });
+        if (bd27Ui.search) activeFilters.push({ key: 'search', label: `"${bd27Ui.search}"` });
+        if (bd27Ui.hideDone) activeFilters.push({ key: 'hideDone', label: 'Ocultar hechas' });
+
+        const afBarHtml = activeFilters.length ? `
+          <div class="bd27-afbar">
+            <strong>Filtros (${filteredTasks.length}/${total}):</strong>
+            ${activeFilters.map(f => `<span class="bd27-fchip">${escBd27(f.label)} <button type="button" data-bd27-clear-filter="${f.key}">×</button></span>`).join('')}
+            <button type="button" class="bd27-btn sm" id="bd27ClearAllFilters">Limpiar</button>
+          </div>` : '';
+
+        let mainContentHtml = listHtml;
+        if (bd27Ui.view === 'kanban' && d.tasks.length) {
+          const cols = [
+            { id: 'pendiente', name: 'Pendiente / Backlog' },
+            { id: 'en curso', name: 'En curso' },
+            { id: 'bloqueada', name: 'Bloqueada' },
+            { id: 'hecha', name: 'Hecha' }
+          ];
+          mainContentHtml = `<div class="bd27-kanban">${cols.map(c => {
+            const cTasks = filteredTasks.filter(t => (t.status || 'pendiente') === c.id);
+            return `
+              <div class="bd27-kcol">
+                <div class="bd27-kcol-h"><span>${c.name}</span><span>${cTasks.length}</span></div>
+                ${cTasks.map(t => `
+                  <div class="bd27-kcard">
+                    <div class="bd27-task-title ${t.status === 'hecha' ? 'done' : ''}" data-bd27-edit-task="${escBd27(t.id)}" style="margin-bottom:6px">${escBd27(t.title)}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+                      ${t.country ? `<span class="bd27-badge">${escBd27(t.country)}</span>` : ''}
+                      ${t.q ? `<span class="bd27-badge">${escBd27(t.q)}</span>` : ''}
+                      ${t.prio ? `<span class="bd27-badge">${escBd27(t.prio)}</span>` : ''}
+                      <select class="bd27-select" style="padding:2px 5px;font-size:11px;margin-left:auto" data-bd27-status-move="${escBd27(t.id)}">
+                        ${['pendiente', 'en curso', 'bloqueada', 'hecha'].map(s => `<option value="${s}" ${(t.status || 'pendiente') === s ? 'selected' : ''}>${s}</option>`).join('')}
+                      </select>
+                    </div>
+                  </div>`).join('')}
+              </div>`;
+          }).join('')}</div>`;
+        } else if (bd27Ui.view === 'quarters' && d.tasks.length) {
+          const qs = ['Q1', 'Q2', 'Q3', 'Q4', ''];
+          mainContentHtml = `<div class="bd27-kanban">${qs.map(qVal => {
+            const qTasks = filteredTasks.filter(t => (t.q || '') === qVal);
+            return `
+              <div class="bd27-kcol">
+                <div class="bd27-kcol-h"><span>${qVal || 'Sin trimestre'}</span><span>${qTasks.length}</span></div>
+                ${qTasks.map(t => `
+                  <div class="bd27-kcard">
+                    <div class="bd27-task-title ${t.status === 'hecha' ? 'done' : ''}" data-bd27-edit-task="${escBd27(t.id)}" style="margin-bottom:6px">${escBd27(t.title)}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+                      ${t.country ? `<span class="bd27-badge">${escBd27(t.country)}</span>` : ''}
+                      <span class="bd27-badge">${escBd27(t.status || 'pendiente')}</span>
+                    </div>
+                  </div>`).join('')}
+              </div>`;
+          }).join('')}</div>`;
+        } else if (bd27Ui.view === 'gantt' && d.tasks.length) {
+          const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+          const gTasks = filteredTasks.filter(t => t.start || t.due);
+          mainContentHtml = gTasks.length ? `
+            <div class="bd27-gantt-wrap">
+              <div class="bd27-gantt-row hdr">
+                <div class="bd27-gantt-cell" style="border-left:0">Tarea (${gTasks.length})</div>
+                ${months.map(m => `<div class="bd27-gantt-cell" style="text-align:center">${m}</div>`).join('')}
+              </div>
+              ${gTasks.map(t => {
+                const sDate = t.start ? new Date(t.start) : new Date(t.due);
+                const eDate = t.due ? new Date(t.due) : new Date(t.start);
+                const sM = isNaN(sDate) ? 0 : sDate.getMonth();
+                const eM = isNaN(eDate) ? sM : Math.max(sM, eDate.getMonth());
+                const cls = t.status === 'hecha' ? 'done' : (t.status === 'bloqueada' ? 'block' : '');
+                return `
+                  <div class="bd27-gantt-row">
+                    <div class="bd27-gantt-cell" style="border-left:0;cursor:pointer" data-bd27-edit-task="${escBd27(t.id)}">${escBd27(t.title)}</div>
+                    ${months.map((_, idx) => `<div class="bd27-gantt-cell">${idx >= sM && idx <= eM ? `<div class="bd27-gantt-bar ${cls}"></div>` : ''}</div>`).join('')}
+                  </div>`;
+              }).join('')}
+            </div>` : '<div class="bd27-card">Ninguna tarea filtrada tiene fechas de inicio o fin para mostrar en el Gantt.</div>';
+        }
+
+        container.innerHTML = `<div class="bd27-inner">
           <div class="bd27-bar">
             <strong style="font-size:15px">Plan de Desarrollo de Negocio 2027 · Rol 60-fTS</strong>
+            <div class="bd27-tabs">
+              ${[['list', 'Lista'], ['kanban', 'Kanban'], ['quarters', 'Trimestres'], ['gantt', 'Gantt 2027']].map(([v, lbl]) =>
+                `<button type="button" class="${bd27Ui.view === v ? 'on' : ''}" data-bd27-subview="${v}">${lbl}</button>`
+              ).join('')}
+            </div>
             <span style="flex:1"></span>
             <input type="file" id="bd27FileInput" accept=".json,application/json" hidden>
             <button type="button" class="bd27-btn" id="bd27ImportBtn">Importar JSON</button>
@@ -29825,6 +29936,10 @@ self.addEventListener('fetch', (event) => {
               <option value="">Todos los Q</option>
               ${['Q1', 'Q2', 'Q3', 'Q4'].map(q => `<option value="${q}" ${bd27Ui.q === q ? 'selected' : ''}>${q}</option>`).join('')}
             </select>
+            <select class="bd27-select" id="bd27PrioSel">
+              <option value="">Todas las prioridades</option>
+              ${['alta', 'media', 'baja'].map(p => `<option value="${p}" ${bd27Ui.prio === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
             <select class="bd27-select" id="bd27StatusSel">
               <option value="">Todos los estados</option>
               ${['pendiente', 'en curso', 'bloqueada', 'hecha'].map(s => `<option value="${s}" ${bd27Ui.status === s ? 'selected' : ''}>${s}</option>`).join('')}
@@ -29833,8 +29948,9 @@ self.addEventListener('fetch', (event) => {
               <input type="checkbox" id="bd27HideDoneChk" ${bd27Ui.hideDone ? 'checked' : ''}> Ocultar hechas
             </label>
           </div>
-          <div>${listHtml}</div>
-        `;
+          ${afBarHtml}
+          <div>${mainContentHtml}</div>
+        </div>`;
 
         const fileInput = container.querySelector('#bd27FileInput');
         const triggerImport = () => fileInput && fileInput.click();
@@ -29908,6 +30024,37 @@ self.addEventListener('fetch', (event) => {
         container.querySelector('#bd27HideDoneChk')?.addEventListener('change', (e) => {
           bd27Ui.hideDone = e.target.checked;
           renderBd2027View();
+        });
+        container.querySelector('#bd27PrioSel')?.addEventListener('change', (e) => {
+          bd27Ui.prio = e.target.value;
+          renderBd2027View();
+        });
+        container.querySelectorAll('[data-bd27-subview]').forEach(el => {
+          el.addEventListener('click', () => {
+            bd27Ui.view = el.getAttribute('data-bd27-subview');
+            renderBd2027View();
+          });
+        });
+        container.querySelectorAll('[data-bd27-clear-filter]').forEach(el => {
+          el.addEventListener('click', () => {
+            const k = el.getAttribute('data-bd27-clear-filter');
+            if (k === 'hideDone') bd27Ui.hideDone = false;
+            else bd27Ui[k] = '';
+            renderBd2027View();
+          });
+        });
+        container.querySelector('#bd27ClearAllFilters')?.addEventListener('click', () => {
+          bd27Ui.meta = ''; bd27Ui.country = ''; bd27Ui.q = ''; bd27Ui.prio = ''; bd27Ui.status = ''; bd27Ui.search = ''; bd27Ui.hideDone = false;
+          renderBd2027View();
+        });
+        container.querySelectorAll('[data-bd27-status-move]').forEach(el => {
+          el.addEventListener('change', (e) => {
+            const t = d.tasks.find(x => String(x.id) === String(el.getAttribute('data-bd27-status-move')));
+            if (!t) return;
+            t.status = e.target.value;
+            saveBd27();
+            renderBd2027View();
+          });
         });
 
         container.querySelectorAll('[data-bd27-meta]').forEach(el => {
