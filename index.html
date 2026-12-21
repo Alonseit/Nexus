@@ -7637,7 +7637,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v38)">v3.8</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v39)">v3.9</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9503,7 +9503,7 @@
                 <li><strong>Propósito:</strong> Gestiona el plan estratégico de Desarrollo de Negocio 2027 (Metas <span class="pwa-code-inline">M1</span>–<span class="pwa-code-inline">M6</span>, Objetivos, Países, Trimestres <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridades, tareas y subtareas) en una vista dedicada sin saturar tu tablero Kanban diario.</li>
                 <li><strong>Persistencia unificada:</strong> Una vez cargado, todo el plan vive en <span class="pwa-code-inline">state.bd2027</span> dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose con OneDrive al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>) sin necesidad de mantener un JSON secundario.</li>
                 <li><strong>Importar / Exportar:</strong> Usa <strong>Importar JSON</strong> para cargar <span class="pwa-code-inline">seguimiento_bd2027.json</span> inicialmente y <strong>Exportar JSON</strong> si deseas descargar una copia independiente.</li>
-                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada), sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (sin página propia en OneNote) y se incorporan dentro de la nota padre de OneNote con la etiqueta nativa <strong>To Do</strong>.</li>
+                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada), sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (sin página propia en OneNote) y se incorporan dentro de la nota padre de OneNote con la etiqueta nativa <strong>To Do</strong>. Al marcar o desmarcar esas casillas <strong>To Do</strong> en OneNote Desktop, la subtarea se actualiza en NEXUS (requiere el puente Windows v3.9 o superior; latencia ~20 s más pulsar <strong>Sincronizar</strong> o recargar).</li>
               </ul>
             </div>
           </details>
@@ -9888,8 +9888,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.8';
-      const PWA_CACHE_VERSION = 'v38';
+      const APP_VERSION = '3.9';
+      const PWA_CACHE_VERSION = 'v39';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -11472,7 +11472,7 @@
       function normalizeSyncOutboxItem(item) {
         if (!item || typeof item !== 'object') return null;
         const target = item.target === 'outlook' || item.target === 'onenote' ? item.target : null;
-        const action = ['create', 'update', 'delete', 'inbound_delete'].includes(item.action) ? item.action : null;
+        const action = ['create', 'update', 'delete', 'inbound_delete', 'inbound_todos'].includes(item.action) ? item.action : null;
         if (!target || !action) return null;
         const status = ['pending', 'synced', 'error'].includes(item.status) ? item.status : 'pending';
         const now = new Date().toISOString();
@@ -15781,6 +15781,7 @@
           setPendingLocalChanges(false);
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (ackSummary && ackSummary.inboundTodosApplied > 0) { persistState(); }
           updateArchiveCounter();
           renderActiveView();
           if (dom.archiveModalBackdrop.classList.contains('open')) {
@@ -16072,6 +16073,7 @@
           inboundOutlookCount: 0,
           inboundOutlookUpdated: 0,
           inboundOutlookDeleted: 0,
+          inboundOneNoteTodos: 0,
           mergedRemoteCards: 0
         };
         if (!hasActiveRemoteSync() || !state) return result;
@@ -16346,6 +16348,31 @@
             return;
           }
 
+          // 2.0b. Casillas To Do marcadas en OneNote Desktop (OneNote -> NEXUS, subtareas BD 2027)
+          if (ackTarget === 'onenote' && ack.action === 'inbound_todos') {
+            if (ackStatus === 'synced') {
+              const r = applyInboundOneNoteTodosAck(state, ack);
+              if (r.applied > 0) {
+                result.inboundOneNoteTodos += r.applied;
+                pushToHistory({
+                  opId: ackOpId || generateId('op'),
+                  target: 'onenote',
+                  action: 'inbound_todos',
+                  status: 'synced',
+                  cardId: ackCardId,
+                  cardTitle: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || ackCardId,
+                  externalId: '',
+                  changedFields: ['onenote_inbound_todos'],
+                  createdAt: processedAt,
+                  updatedAt: processedAt,
+                  attempts: 1,
+                  lastError: ''
+                });
+              }
+            }
+            return;
+          }
+
           // Para ACKs de error exigimos coincidencia exacta por opId (nunca pisar un reintento o cambio nuevo)
           const localOpIdx = state.syncOutbox.findIndex(op => {
             if (!op) return false;
@@ -16568,6 +16595,7 @@
             absorbed.inboundOutlookCount > 0 ||
             absorbed.inboundOutlookUpdated > 0 ||
             absorbed.inboundOutlookDeleted > 0 ||
+            absorbed.inboundOneNoteTodos > 0 ||
             absorbed.mergedRemoteCards > 0
           )
         );
@@ -16654,6 +16682,7 @@
           inboundOutlookCount: 0,
           inboundOutlookUpdated: 0,
           inboundOutlookDeleted: 0,
+          inboundOneNoteTodos: 0,
           mergedRemoteCards: 0
         };
 
@@ -17659,7 +17688,7 @@
       }
 
       function reconcileRemoteSyncAcks(targetState, previousOutbox = []) {
-        if (!targetState) return { ackedCount: 0, errorCount: 0, mutated: false };
+        if (!targetState) return { ackedCount: 0, errorCount: 0, mutated: false, inboundTodosApplied: 0 };
         if (!Array.isArray(targetState.syncOutbox)) targetState.syncOutbox = [];
         if (!Array.isArray(targetState.syncAcks)) targetState.syncAcks = [];
         if (!Array.isArray(targetState.syncHistory)) targetState.syncHistory = [];
@@ -17674,6 +17703,7 @@
         let ackedCount = 0;
         let errorCount = 0;
         let mutated = false;
+        let inboundTodosApplied = 0;
 
         const pushToSyncHistory = (entry) => {
           const normalized = normalizeSyncOutboxItem(entry);
@@ -17798,6 +17828,32 @@
               return;
             }
 
+            if (target === 'onenote' && action === 'inbound_todos') {
+              if (status === 'synced') {
+                const r = applyInboundOneNoteTodosAck(targetState, ack);
+                if (r.applied > 0) {
+                  inboundTodosApplied += r.applied;
+                  ackedCount++;
+                  mutated = true;
+                  pushToSyncHistory({
+                    opId: ack.opId || generateId('op'),
+                    target: 'onenote',
+                    action: 'inbound_todos',
+                    status: 'synced',
+                    cardId,
+                    cardTitle: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || cardId,
+                    externalId: '',
+                    changedFields: ['onenote_inbound_todos'],
+                    createdAt: processedAt,
+                    updatedAt: processedAt,
+                    attempts: 1,
+                    lastError: ''
+                  });
+                }
+              }
+              return;
+            }
+
             applyResultToCard(target, action, cardId, {
               status,
               isMeeting: ack.isMeeting,
@@ -17910,7 +17966,7 @@
         targetState.syncHistory = targetState.syncHistory.slice(0, 50);
         targetState.syncMeta = normalizeSyncMeta(targetState.syncMeta, countPendingOutbox(targetState.syncOutbox));
 
-        return { ackedCount, errorCount, mutated };
+        return { ackedCount, errorCount, mutated, inboundTodosApplied };
       }
 
       function enqueueAllLinkedCards() {
@@ -31158,6 +31214,63 @@ self.addEventListener('fetch', (event) => {
           title: c.title || 'Sin título',
           done: isCardDone(c)
         }));
+      }
+
+      function applyInboundOneNoteTodosAck(targetState, ack) {
+        const res = { applied: 0, skipped: 0 };
+        if (!targetState || !ack || !Array.isArray(targetState.cards)) return res;
+        const items = Array.isArray(ack.todos)
+          ? ack.todos
+          : (ack.todos && typeof ack.todos === 'object' ? [ack.todos] : []);
+        if (!items.length) return res;
+        const doneColId = getDoneColumnIdForState(targetState);
+        const procTs = Date.parse(ack.processedAt || '') || Date.now();
+        const nowIso = new Date().toISOString();
+        const cols = Array.isArray(targetState.columns) ? targetState.columns : [];
+        const parent = targetState.cards.find(c => c && c.id === ack.cardId) || null;
+        const bd27Data = targetState.bd2027 && Array.isArray(targetState.bd2027.tasks) ? targetState.bd2027 : null;
+        items.forEach(item => {
+          if (!item || typeof item.cardId !== 'string') return;
+          const card = targetState.cards.find(c => c && c.id === item.cardId && c.bd27SubId);
+          if (!card) { res.skipped++; return; }
+          const wantDone = Boolean(item.done);
+          if ((card.columnId === doneColId) === wantDone) return;
+          if ((Date.parse(card.updatedAt || '') || 0) > procTs) { res.skipped++; return; } // cambio local más reciente gana
+          if (wantDone) {
+            card.previousColumnId = card.columnId;
+            card.columnId = doneColId;
+          } else {
+            const prevValid = card.previousColumnId && card.previousColumnId !== doneColId && cols.some(c => c.id === card.previousColumnId);
+            let targetColId = prevValid
+              ? card.previousColumnId
+              : (parent && parent.columnId && parent.columnId !== doneColId ? parent.columnId : '');
+            if (!targetColId) {
+              const f = [...cols].sort((a, b) => a.order - b.order).find(c => c.id !== doneColId);
+              targetColId = f ? f.id : '';
+            }
+            if (!targetColId || targetColId === doneColId) { res.skipped++; return; }
+            card.columnId = targetColId;
+            delete card.previousColumnId;
+          }
+          card.updatedAt = nowIso;
+          if (bd27Data) {
+            const bdTask = bd27Data.tasks.find(t =>
+              t && (
+                (card.bd27TaskId && String(t.id) === String(card.bd27TaskId)) ||
+                (Array.isArray(t.subs) && t.subs.some(s => s && String(s.id) === String(card.bd27SubId)))
+              )
+            );
+            const bdSub = bdTask && Array.isArray(bdTask.subs)
+              ? bdTask.subs.find(s => s && String(s.id) === String(card.bd27SubId))
+              : null;
+            if (bdSub) {
+              bdSub.done = wantDone;
+              bd27Data.savedAt = nowIso;
+            }
+          }
+          res.applied++;
+        });
+        return res;
       }
 
       function sendBd27TaskToKanban(taskId) {

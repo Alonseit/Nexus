@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
-  Puente local Windows v3.8 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
+  Puente local Windows v3.9 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
 
 .DESCRIPTION
   1. OneNote Desktop (COM):
      - Exporta el arbol real de OneNote Desktop (Blocs -> Grupos -> Secciones -> Paginas) en `syncConfig.onenote.tree`.
      - Procesa `onenote:create`, `onenote:update` (incluyendo movimientos jerarquicos y edicion quirurgica
        del bloque de estado sin tocar notas de usuario) y `onenote:delete` en `syncOutbox`, escribiendo ACKs en `syncAcks`.
+     - Lee de vuelta las casillas **To Do** del bloque `Subtareas (NEXUS):` (subtareas BD 2027) y emite ACKs
+       `inbound_todos` en `syncAcks` para reflejar los cambios en NEXUS (`-OneNoteTodoPollSeconds`).
   2. Outlook Desktop (COM):
      - Procesa `outlook:create`, `outlook:update` y `outlook:delete` directamente sobre tu calendario local de Outlook.
      - Importa y actualiza eventos entrantes desde tu calendario de Outlook hacia NEXUS (`Eventos > Agenda`),
@@ -33,6 +35,7 @@ param(
   [int]$PollSeconds = 3,
   [int]$TreeRefreshSeconds = 300,
   [int]$OutlookImportSeconds = 60,
+  [int]$OneNoteTodoPollSeconds = 20,
   [int]$OutlookPastDays = 7,
   [int]$OutlookFutureDays = 45,
   [switch]$DisableOutlook,
@@ -66,6 +69,8 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
 $ResolvedLogPath = if ($LogPath) { $LogPath } else { Join-Path $ScriptDir "nexus-onenote-bridge.log" }
+$script:TodoPageIdCache = @{}
+$script:TodoResolveWarned = [System.Collections.Generic.HashSet[string]]::new()
 
 function Write-Log {
   param([string]$Message, [string]$Level = "INFO")
@@ -806,6 +811,372 @@ function Update-PageTitleAndMeta {
   }
 
   $OneNote.UpdatePageContent($pageDoc.OuterXml)
+}
+
+function Get-BridgeDoneColumnId {
+  param($Data)
+  $cols = @(Get-Prop $Data "columns" @() | Where-Object { $null -ne $_ })
+  if ($cols.Count -eq 0) { return "col_done" }
+  foreach ($c in $cols) {
+    if ([string](Get-Prop $c "id" "") -eq "col_done") { return "col_done" }
+  }
+  foreach ($c in $cols) {
+    $t = ([string](Get-Prop $c "title" "")).Trim()
+    if ($t -match '^(hecho|done|completad[oa]s?)$') {
+      return [string](Get-Prop $c "id" "col_done")
+    }
+  }
+  $bestId = [string](Get-Prop $cols[0] "id" "col_done")
+  $bestOrder = [double]::MinValue
+  foreach ($c in $cols) {
+    $ord = 0.0
+    $rawOrd = Get-Prop $c "order" 0
+    if ($null -ne $rawOrd) { [void][double]::TryParse([string]$rawOrd, [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$ord) }
+    if ($ord -ge $bestOrder) {
+      $bestOrder = $ord
+      $bestId = [string](Get-Prop $c "id" $bestId)
+    }
+  }
+  return $bestId
+}
+
+function Read-OneNoteTodoBlock {
+  param(
+    [xml]$PageDoc,
+    [System.Xml.XmlNamespaceManager]$Nsm
+  )
+  if ($null -eq $PageDoc -or $null -eq $Nsm) {
+    return [pscustomobject]@{ found = $false; items = @() }
+  }
+
+  $headerOe = $null
+  $candidateOes = @($PageDoc.SelectNodes("//one:OE[one:T]", $Nsm))
+  foreach ($candOe in $candidateOes) {
+    $directT = $candOe.SelectSingleNode("one:T", $Nsm)
+    if ($null -ne $directT -and ([string]$directT.InnerText) -match 'Subtareas\s*\(NEXUS\)') {
+      $headerOe = $candOe
+      break
+    }
+  }
+  if ($null -eq $headerOe) {
+    return [pscustomobject]@{ found = $false; items = @() }
+  }
+
+  $todoIndexes = [System.Collections.Generic.HashSet[string]]::new()
+  foreach ($td in @($PageDoc.SelectNodes("//one:TagDef[@symbol='3']", $Nsm))) {
+    $idxVal = [string]$td.GetAttribute("index")
+    if ($idxVal) { [void]$todoIndexes.Add($idxVal) }
+  }
+
+  $findMatchingTag = {
+    param($OeNode)
+    foreach ($tg in @($OeNode.SelectNodes("one:Tag", $Nsm))) {
+      if ($null -eq $tg) { continue }
+      if ($todoIndexes.Count -gt 0) {
+        if ($todoIndexes.Contains([string]$tg.GetAttribute("index"))) { return $tg }
+      } elseif ($tg.HasAttribute("completed")) {
+        return $tg
+      }
+    }
+    return $null
+  }
+
+  $itemPairs = [System.Collections.Generic.List[object]]::new()
+  $childOes = @($headerOe.SelectNodes("one:OEChildren/one:OE", $Nsm))
+  foreach ($coe in $childOes) {
+    $tg = & $findMatchingTag $coe
+    if ($null -ne $tg) {
+      $itemPairs.Add([pscustomobject]@{ oe = $coe; tag = $tg })
+    }
+  }
+
+  # Respaldo para paginas creadas desde HTML donde los <p data-tag> quedan como hermanos del encabezado
+  if ($itemPairs.Count -eq 0) {
+    $sib = $headerOe.NextSibling
+    while ($null -ne $sib) {
+      if ($sib.NodeType -eq [System.Xml.XmlNodeType]::Element) {
+        if ($sib.LocalName -ne "OE") { break }
+        $tg = & $findMatchingTag $sib
+        if ($null -eq $tg) { break }
+        $itemPairs.Add([pscustomobject]@{ oe = $sib; tag = $tg })
+      }
+      $sib = $sib.NextSibling
+    }
+  }
+
+  $items = [System.Collections.Generic.List[object]]::new()
+  foreach ($pair in $itemPairs) {
+    $done = ([string]$pair.tag.GetAttribute("completed")) -eq "true"
+    $rawParts = [System.Collections.Generic.List[string]]::new()
+    foreach ($tn in @($pair.oe.SelectNodes("one:T", $Nsm))) {
+      if ($null -ne $tn) { $rawParts.Add([string]$tn.InnerText) }
+    }
+    $joined = $rawParts -join ""
+    $plain = $joined -replace '<[^>]+>', ''
+    $plain = [System.Net.WebUtility]::HtmlDecode($plain).Trim()
+    if (-not $plain) { continue }
+    $items.Add([pscustomobject]@{ title = $plain; done = [bool]$done })
+  }
+
+  return [pscustomobject]@{ found = $true; items = $items.ToArray() }
+}
+
+function Sync-OneNoteTodosInbound {
+  param(
+    $OneNote,
+    $Data,
+    [System.Collections.Generic.HashSet[string]]$SkipCardIds = $null,
+    $FlatPages = $null
+  )
+  $outAcks = [System.Collections.Generic.List[object]]::new()
+  if ($null -eq $OneNote -or $null -eq $Data) { return $outAcks }
+
+  $cards = @(Get-Prop $Data "cards" @() | Where-Object { $null -ne $_ })
+  if ($cards.Count -eq 0) { return $outAcks }
+
+  $cardById = @{}
+  $childrenByParent = @{}
+  foreach ($c in $cards) {
+    $cid = [string](Get-Prop $c "id" "")
+    if ($cid) { $cardById[$cid] = $c }
+    $subId = [string](Get-Prop $c "bd27SubId" "")
+    $pidVal = [string](Get-Prop $c "parentId" "")
+    if ($subId -and $pidVal) {
+      if (-not $childrenByParent.ContainsKey($pidVal)) {
+        $childrenByParent[$pidVal] = [System.Collections.Generic.List[object]]::new()
+      }
+      $childrenByParent[$pidVal].Add($c)
+    }
+  }
+  if ($childrenByParent.Count -eq 0) { return $outAcks }
+
+  $doneCol = Get-BridgeDoneColumnId -Data $Data
+
+  # Mapa sub.id -> indice para ordenar igual que buildOneNoteTodosForCard en index.html
+  $subOrderMap = @{}
+  $bd27 = Get-Prop $Data "bd2027" $null
+  $bdTasks = @(Get-Prop $bd27 "tasks" @() | Where-Object { $null -ne $_ })
+  foreach ($bt in $bdTasks) {
+    $subs = @(Get-Prop $bt "subs" @() | Where-Object { $null -ne $_ })
+    for ($si = 0; $si -lt $subs.Count; $si++) {
+      $sid = [string](Get-Prop $subs[$si] "id" "")
+      if ($sid -and -not $subOrderMap.ContainsKey($sid)) {
+        $subOrderMap[$sid] = $si
+      }
+    }
+  }
+
+  $piBasic = Get-OneNoteEnum -EnumName "PageInfo" -MemberName "piBasic" -FallbackInt 0
+  $existingAcks = @(Get-Prop $Data "syncAcks" @())
+  $localFlatPages = $FlatPages
+  $treeExportedLocal = $false
+
+  foreach ($parentId in @($childrenByParent.Keys)) {
+    if ($null -ne $SkipCardIds -and $SkipCardIds.Contains($parentId)) { continue }
+    if (-not $cardById.ContainsKey($parentId)) { continue }
+    $parent = $cardById[$parentId]
+    $parentTitle = [string](Get-Prop $parent "title" $parentId)
+
+    $syncObj = Get-Prop $parent "sync" $null
+    $syncOn = Get-Prop $syncObj "onenote" $null
+    $onEnabled = [bool](Get-Prop $syncOn "enabled" $false)
+    if (-not $onEnabled) { continue }
+
+    $onObj = Get-Prop $parent "onenote" $null
+    $extId = [string](Get-Prop $syncOn "pageId" "")
+    if (-not $extId) { $extId = [string](Get-Prop $onObj "pageId" "") }
+    $desktopUri = [string](Get-Prop $onObj "desktopUri" "")
+    if (-not $extId -and -not $desktopUri) { continue }
+
+    $resolvedPageId = ""
+    $pageXml = ""
+
+    $candidates = [System.Collections.Generic.List[string]]::new()
+    if ($script:TodoPageIdCache.ContainsKey($parentId)) {
+      $cachedId = [string]$script:TodoPageIdCache[$parentId]
+      if ($cachedId) { $candidates.Add($cachedId) }
+    }
+    if ($extId -and -not $candidates.Contains($extId)) {
+      $candidates.Add($extId)
+    }
+
+    foreach ($cand in $candidates) {
+      try {
+        $tmpXml = ""
+        $OneNote.GetPageContent($cand, [ref]$tmpXml, $piBasic)
+        if ($tmpXml) {
+          $resolvedPageId = $cand
+          $pageXml = $tmpXml
+          break
+        }
+      } catch {
+        if (Test-TransientRpcError $_) { throw }
+      }
+    }
+
+    if (-not $pageXml) {
+      if ($null -eq $localFlatPages -and -not $treeExportedLocal) {
+        $treeExportedLocal = $true
+        try {
+          $expLocal = Export-OneNoteTree -OneNote $OneNote
+          $localFlatPages = @($expLocal.pages)
+        } catch {
+          if (Test-TransientRpcError $_) { throw }
+          $localFlatPages = @()
+        }
+      }
+      if ($null -ne $localFlatPages) {
+        $pseudo = [pscustomobject]@{
+          cardId     = $parentId
+          cardTitle  = $parentTitle
+          externalId = $extId
+          payload    = [pscustomobject]@{
+            desktopUri      = $desktopUri
+            desktopPageGuid = ""
+            title           = $parentTitle
+            sectionName     = ""
+          }
+        }
+        try {
+          $fallbackId = Resolve-ExistingPageComId -OneNote $OneNote -Op $pseudo -FlatPages @($localFlatPages)
+          if ($fallbackId) {
+            $tmpXml = ""
+            $OneNote.GetPageContent($fallbackId, [ref]$tmpXml, $piBasic)
+            if ($tmpXml) {
+              $resolvedPageId = $fallbackId
+              $pageXml = $tmpXml
+            }
+          }
+        } catch {
+          if (Test-TransientRpcError $_) { throw }
+        }
+      }
+    }
+
+    if (-not $pageXml) {
+      if (-not $script:TodoResolveWarned.Contains($parentId)) {
+        [void]$script:TodoResolveWarned.Add($parentId)
+        Write-Log "No se pudo resolver pagina OneNote para leer subtareas de '$parentTitle' ($parentId)." "WARN"
+      }
+      continue
+    }
+
+    $script:TodoPageIdCache[$parentId] = $resolvedPageId
+
+    $pageDoc = $null
+    $nsm = $null
+    try {
+      $pageDoc = [xml]$pageXml
+      $nsUri = $pageDoc.DocumentElement.NamespaceURI
+      $nsm = New-Object System.Xml.XmlNamespaceManager($pageDoc.NameTable)
+      $nsm.AddNamespace("one", $nsUri)
+    } catch {
+      continue
+    }
+
+    $block = Read-OneNoteTodoBlock -PageDoc $pageDoc -Nsm $nsm
+    if (-not $block.found -or @($block.items).Count -eq 0) { continue }
+    $onItems = @($block.items)
+
+    $sortedChildren = @($childrenByParent[$parentId] | Sort-Object `
+      @{ Expression = {
+           $to = Get-Prop $_ "treeOrder" $null
+           $num = 999999.0
+           if ($null -ne $to) {
+             $parsed = 0.0
+             if ([double]::TryParse([string]$to, [System.Globalization.NumberStyles]::Any, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$parsed)) { $num = $parsed }
+           }
+           $num
+         }
+       }, `
+      @{ Expression = {
+           $sid = [string](Get-Prop $_ "bd27SubId" "")
+           if ($sid -and $subOrderMap.ContainsKey($sid)) { [int]$subOrderMap[$sid] } else { 999999 }
+         }
+       })
+
+    # Emparejamiento: 1) titulo exacto (sin distinguir mayusculas), 2) posicion si los restantes coinciden en numero
+    $usedChildIdx = [System.Collections.Generic.HashSet[int]]::new()
+    $usedItemIdx = [System.Collections.Generic.HashSet[int]]::new()
+    $matchedPairs = [System.Collections.Generic.List[object]]::new()
+
+    for ($ii = 0; $ii -lt $onItems.Count; $ii++) {
+      $itemTitleNorm = ([string]$onItems[$ii].title).Trim().ToLowerInvariant()
+      if (-not $itemTitleNorm) { continue }
+      for ($ci = 0; $ci -lt $sortedChildren.Count; $ci++) {
+        if ($usedChildIdx.Contains($ci)) { continue }
+        $childTitleNorm = ([string](Get-Prop $sortedChildren[$ci] "title" "")).Trim().ToLowerInvariant()
+        if ($childTitleNorm -eq $itemTitleNorm) {
+          [void]$usedChildIdx.Add($ci)
+          [void]$usedItemIdx.Add($ii)
+          $matchedPairs.Add([pscustomobject]@{ item = $onItems[$ii]; child = $sortedChildren[$ci] })
+          break
+        }
+      }
+    }
+
+    $remItems = [System.Collections.Generic.List[object]]::new()
+    for ($ii = 0; $ii -lt $onItems.Count; $ii++) {
+      if (-not $usedItemIdx.Contains($ii)) { $remItems.Add($onItems[$ii]) }
+    }
+    $remChildren = [System.Collections.Generic.List[object]]::new()
+    for ($ci = 0; $ci -lt $sortedChildren.Count; $ci++) {
+      if (-not $usedChildIdx.Contains($ci)) { $remChildren.Add($sortedChildren[$ci]) }
+    }
+    if ($remItems.Count -gt 0 -and $remItems.Count -eq $remChildren.Count) {
+      for ($ri = 0; $ri -lt $remItems.Count; $ri++) {
+        $matchedPairs.Add([pscustomobject]@{ item = $remItems[$ri]; child = $remChildren[$ri] })
+      }
+    }
+
+    $changesList = [System.Collections.Generic.List[object]]::new()
+    foreach ($mp in $matchedPairs) {
+      $childCol = [string](Get-Prop $mp.child "columnId" "")
+      $jsonDone = ($childCol -eq $doneCol)
+      $onDone = [bool]$mp.item.done
+      if ($onDone -ne $jsonDone) {
+        $changesList.Add([ordered]@{
+          cardId = [string](Get-Prop $mp.child "id" "")
+          title  = [string](Get-Prop $mp.child "title" "")
+          done   = $onDone
+        })
+      }
+    }
+
+    if ($changesList.Count -gt 0) {
+      $sigParts = @($changesList | ForEach-Object { "$($_.cardId)=$($_.done)" } | Sort-Object)
+      $sig = Get-ShortStableHash ("$parentId|" + ($sigParts -join ";"))
+
+      $isDup = $false
+      foreach ($ea in $existingAcks) {
+        if ($null -eq $ea -or $ea -is [string]) { continue }
+        if ([string](Get-Prop $ea "action" "") -eq "inbound_todos" -and
+            [string](Get-Prop $ea "cardId" "") -eq $parentId -and
+            [string](Get-Prop $ea "signature" "") -eq $sig) {
+          $isDup = $true
+          break
+        }
+      }
+      if ($isDup) { continue }
+
+      $nowUtc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+      $ackObj = [ordered]@{
+        opId        = "in_on_todo_" + (Get-ShortStableHash "$parentId|$sig|$nowUtc")
+        cardId      = $parentId
+        cardTitle   = $parentTitle
+        target      = "onenote"
+        action      = "inbound_todos"
+        status      = "synced"
+        signature   = $sig
+        todos       = $changesList.ToArray()
+        processedAt = $nowUtc
+      }
+      $outAcks.Add($ackObj)
+      Write-Log "OneNote -> NEXUS (subtareas): '$parentTitle' $($changesList.Count) cambio(s)" "OK"
+    }
+  }
+
+  return $outAcks
 }
 
 function Invoke-OneNoteCreate {
@@ -2811,8 +3182,10 @@ function Sync-Cycle {
     [ref]$LastTreeHash,
     [ref]$LastOutlookImportAt,
     [ref]$LastOutlookRefreshToken,
+    [ref]$LastTodoPollAt,
     [int]$TreeIntervalSec,
     [int]$OutlookImportIntervalSec = 60,
+    [int]$TodoPollIntervalSec = 20,
     [int]$OutlookPastDays = 7,
     [int]$OutlookFutureDays = 45,
     [bool]$ForceTree = $false,
@@ -2851,8 +3224,9 @@ function Sync-Cycle {
   $canRunOutlook = $OutlookEnabled -and ($null -ne $OutlookCtx)
   $outlookOpsToRun = @(if ($canRunOutlook) { $pendingOutlook })
   $outlookImportDue = $canRunOutlook -and ($ForceOutlookImport -or $outlookRefreshRequested -or (((Get-Date) - $LastOutlookImportAt.Value).TotalSeconds -ge $OutlookImportIntervalSec))
+  $todoPollDue = ($null -ne $OneNote) -and ($TodoPollIntervalSec -gt 0) -and ($null -ne $LastTodoPollAt) -and (((Get-Date) - $LastTodoPollAt.Value).TotalSeconds -ge $TodoPollIntervalSec)
 
-  if (@($pendingOneNote).Count -eq 0 -and @($outlookOpsToRun).Count -eq 0 -and -not $treeDue -and -not $outlookImportDue) {
+  if (@($pendingOneNote).Count -eq 0 -and @($outlookOpsToRun).Count -eq 0 -and -not $treeDue -and -not $outlookImportDue -and -not $todoPollDue) {
     return
   }
 
@@ -2958,6 +3332,33 @@ function Sync-Cycle {
         if ($reqToken) { $LastRefreshToken.Value = $reqToken }
       }
     }
+  }
+
+  # 1b. OneNote -> NEXUS: casillas To Do de subtareas BD 2027 (solo tarjetas sin cambios NEXUS pendientes)
+  if ($null -eq $deferredError -and $todoPollDue) {
+    try {
+      $todoSkipIds = [System.Collections.Generic.HashSet[string]]::new()
+      foreach ($pOp in $pendingOneNote) {
+        $pCid = [string](Get-Prop $pOp "cardId" "")
+        if ($pCid) { [void]$todoSkipIds.Add($pCid) }
+      }
+      $todoFlat = $null
+      if ($null -ne $exported) { $todoFlat = @($exported.pages) }
+      $todoAcks = Sync-OneNoteTodosInbound -OneNote $OneNote -Data $data -SkipCardIds $todoSkipIds -FlatPages $todoFlat
+      foreach ($ta in @($todoAcks)) {
+        if ($null -ne $ta) {
+          $acks.Add($ta)
+          $shouldWriteJson = $true
+        }
+      }
+    } catch {
+      if (Test-TransientRpcError $_) {
+        if ($shouldWriteJson) { $deferredError = $_ } else { throw }
+      } else {
+        Write-Log "Aviso leyendo casillas To Do de OneNote: $($_.Exception.Message)" "WARN"
+      }
+    }
+    $LastTodoPollAt.Value = Get-Date
   }
 
   # 2. Procesar operaciones salientes de Outlook Desktop (NEXUS -> Outlook)
@@ -4129,6 +4530,7 @@ $lastReqToken = ""
 $lastTreeHash = ""
 $lastOutlookAt = [DateTime]::MinValue
 $lastOutlookReqToken = ""
+$lastTodoPollAt = [DateTime]::MinValue
 
 if ($Once) {
   try {
@@ -4143,8 +4545,8 @@ if ($Once) {
     if ($null -ne $oneNote -or $null -ne $outlookCtx) {
       Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
         -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) `
-        -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) `
-        -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
+        -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) -LastTodoPollAt ([ref]$lastTodoPollAt) `
+        -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -TodoPollIntervalSec $OneNoteTodoPollSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
         -ForceTree $true -ForceOutlookImport $true
     }
     if ($null -ne $githubMirrorCfg) {
@@ -4162,7 +4564,7 @@ if ($Once) {
 }
 
 $ghWatchLabel = if ($null -ne $githubMirrorCfg) { "; Espejo GitHub cada $($githubMirrorCfg.syncSeconds) s" } else { "" }
-Write-Log "Vigilando JSON cada $PollSeconds s (OneNote arbol cada $TreeRefreshSeconds s; Outlook entrante cada $OutlookImportSeconds s$ghWatchLabel; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
+Write-Log "Vigilando JSON cada $PollSeconds s (OneNote arbol cada $TreeRefreshSeconds s; To Do OneNote cada $OneNoteTodoPollSeconds s; Outlook entrante cada $OutlookImportSeconds s$ghWatchLabel; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
 $firstRun = $true
 $outlookWasConnected = ($null -ne $outlookCtx)
 while ($true) {
@@ -4202,8 +4604,8 @@ while ($true) {
 
     Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
       -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) `
-      -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) `
-      -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
+      -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) -LastTodoPollAt ([ref]$lastTodoPollAt) `
+      -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -TodoPollIntervalSec $OneNoteTodoPollSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
       -ForceTree $firstRun -ForceOutlookImport $firstRun
 
     if ($null -ne $githubMirrorCfg) {
