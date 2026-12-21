@@ -7637,7 +7637,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v36)">v3.6</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v37)">v3.7</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9888,8 +9888,9 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.6';
-      const PWA_CACHE_VERSION = 'v36';
+      const APP_VERSION = '3.7';
+      const PWA_CACHE_VERSION = 'v37';
+      const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
       const GITHUB_SYNC_STORAGE_KEY = 'nexus_github_sync_v1';
@@ -9966,6 +9967,7 @@
         return {
           protocolVersion: '1.0',
           lastWriter: 'nexus',
+          writerClientId: CLIENT_INSTANCE_ID,
           lastWriteAt: new Date().toISOString(),
           revision: 1,
           pendingCount: 0,
@@ -10113,6 +10115,10 @@
         storedHandle: null,
         fileName: '',
         githubLastSha: '',
+        lastSyncedBlobSha: '',
+        lastSyncedWriteAt: '',
+        lastFocusCheckAt: 0,
+        baseCardIds: new Set(),
         lastKnownModified: 0,
         lastSavedTimeStr: '',
         status: 'local', // 'local' | 'synced' | 'dirty' | 'saving' | 'needs_permission' | 'offline' | 'error'
@@ -14879,7 +14885,7 @@
         return base64ToUtf8(blobData.content);
       }
 
-      async function githubFetchRemoteFile(cfg) {
+      async function githubFetchRemoteFile(cfg, { skipTextIfShaMatches = '' } = {}) {
         const encodedPath = githubEncodePath(cfg.path);
         const branchQuery = cfg.branch ? `?ref=${encodeURIComponent(cfg.branch)}` : '';
         const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodedPath}${branchQuery}`;
@@ -14891,7 +14897,7 @@
 
         if (resp.status === 404) {
           const repoInfo = await githubVerifyRepoAccess(cfg);
-          return { notFound: true, sha: '', text: '', size: 0, repoInfo };
+          return { notFound: true, unchanged: false, sha: '', text: '', size: 0, repoInfo };
         }
 
         if (resp.status === 401) {
@@ -14921,9 +14927,12 @@
               const dirItems = await dirResp.json();
               const match = Array.isArray(dirItems) ? dirItems.find(it => it && it.name === baseName && it.sha) : null;
               if (match && match.sha) {
-                const text = await githubFetchBlobText(cfg, match.sha);
                 updateStoredGitHubSha(match.sha);
-                return { notFound: false, sha: match.sha, text, size: Number(match.size) || text.length };
+                if (skipTextIfShaMatches && match.sha === skipTextIfShaMatches) {
+                  return { notFound: false, unchanged: true, sha: match.sha, text: '', size: Number(match.size) || 0 };
+                }
+                const text = await githubFetchBlobText(cfg, match.sha);
+                return { notFound: false, unchanged: false, sha: match.sha, text, size: Number(match.size) || text.length };
               }
             }
           }
@@ -14940,15 +14949,25 @@
           throw new Error(`La ruta «${cfg.path}» es una carpeta en GitHub, no un archivo .json.`);
         }
         const sha = (data && typeof data.sha === 'string') ? data.sha : '';
+        if (sha) updateStoredGitHubSha(sha);
+        if (skipTextIfShaMatches && sha && sha === skipTextIfShaMatches) {
+          return {
+            notFound: false,
+            unchanged: true,
+            sha,
+            text: '',
+            size: Number(data && data.size) || 0
+          };
+        }
         let text = '';
         if (data && typeof data.content === 'string' && data.content.replace(/\s+/g, '').length > 0) {
           text = base64ToUtf8(data.content);
         } else if (sha) {
           text = await githubFetchBlobText(cfg, sha);
         }
-        if (sha) updateStoredGitHubSha(sha);
         return {
           notFound: false,
+          unchanged: false,
           sha,
           text,
           size: Number(data && data.size) || text.length
@@ -15620,6 +15639,73 @@
         }
       }
 
+      function recordSyncedBaseline({ blobSha = '' } = {}) {
+        syncState.lastSyncedWriteAt = (state && state.syncMeta && typeof state.syncMeta.lastWriteAt === 'string')
+          ? state.syncMeta.lastWriteAt
+          : new Date().toISOString();
+        if (blobSha) {
+          syncState.lastSyncedBlobSha = blobSha;
+        }
+        syncState.baseCardIds.clear();
+        if (state) {
+          (Array.isArray(state.cards) ? state.cards : []).forEach(c => {
+            if (c && c.id) syncState.baseCardIds.add(c.id);
+          });
+          (Array.isArray(state.archivedCards) ? state.archivedCards : []).forEach(c => {
+            if (c && c.id) syncState.baseCardIds.add(c.id);
+          });
+        }
+      }
+
+      let focusRemoteCheckRunning = false;
+
+      async function checkRemoteUpdatesOnWindowFocus() {
+        const provider = getActiveSyncProvider();
+        if (provider === 'none') return false;
+        if (syncState.hasPendingLocalChanges || syncState.isWriting || focusRemoteCheckRunning) return false;
+        if (document.visibilityState === 'hidden') return false;
+        // Evitar recargar mientras el usuario tiene abierto un formulario de edición
+        const editingModalOpen = Boolean(
+          (dom.cardModalBackdrop && dom.cardModalBackdrop.classList.contains('open')) ||
+          (dom.columnModalBackdrop && dom.columnModalBackdrop.classList.contains('open')) ||
+          (dom.columnGroupModalBackdrop && dom.columnGroupModalBackdrop.classList.contains('open')) ||
+          (dom.roleModalBackdrop && dom.roleModalBackdrop.classList.contains('open')) ||
+          (dom.bulkEditModalBackdrop && dom.bulkEditModalBackdrop.classList.contains('open'))
+        );
+        if (editingModalOpen) return false;
+
+        const nowMs = Date.now();
+        const minIntervalMs = provider === 'onedrive' ? 2000 : 15000;
+        if (nowMs - (syncState.lastFocusCheckAt || 0) < minIntervalMs) return false;
+        syncState.lastFocusCheckAt = nowMs;
+
+        focusRemoteCheckRunning = true;
+        try {
+          if (provider === 'onedrive') {
+            const file = await syncState.handle.getFile();
+            if (syncState.lastKnownModified > 0 && file.lastModified !== syncState.lastKnownModified) {
+              if (!syncState.hasPendingLocalChanges && !syncState.isWriting) {
+                return await readFromLinkedFile(true);
+              }
+            }
+          } else if (provider === 'github') {
+            const ghCfg = loadGitHubSyncConfig();
+            if (!ghCfg || !syncState.lastSyncedBlobSha) return false;
+            const probe = await githubFetchRemoteFile(ghCfg, { skipTextIfShaMatches: syncState.lastSyncedBlobSha });
+            if (!probe.notFound && !probe.unchanged && probe.sha && probe.sha !== syncState.lastSyncedBlobSha) {
+              if (!syncState.hasPendingLocalChanges && !syncState.isWriting) {
+                return await readFromLinkedFile(true);
+              }
+            }
+          }
+        } catch (_) {
+          // Comprobación silenciosa en foco: ignorar errores transitorios de red o bloqueo
+        } finally {
+          focusRemoteCheckRunning = false;
+        }
+        return false;
+      }
+
       async function readRemoteRawJsonPayload() {
         const provider = getActiveSyncProvider();
         if (provider === 'onedrive') {
@@ -15642,7 +15728,7 @@
         return { provider: 'none', text: '', lastModified: 0, notFound: true };
       }
 
-      async function readFromLinkedFile(notify = false, { silentNetworkError = false } = {}) {
+      async function readFromLinkedFile(notify = false, { silentNetworkError = false, customToast = '' } = {}) {
         const provider = getActiveSyncProvider();
         if (provider === 'none') return false;
         const sourceName = provider === 'github' ? 'GitHub' : 'OneDrive';
@@ -15690,6 +15776,7 @@
           saveLocalState();
           snapshotDispatchedOutboxOps();
           syncState.lastKnownModified = payload.lastModified || Date.now();
+          recordSyncedBaseline({ blobSha: payload.sha || syncState.githubLastSha || '' });
           setPendingLocalChanges(false);
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -15726,6 +15813,8 @@
               `${routedRemote.movedCount} tarjeta(s) de Outlook movidas a «Eventos › Agenda».`,
               'success'
             );
+          } else if (customToast) {
+            showToast(customToast, 'success');
           } else if (notify) {
             showToast(`Última versión cargada desde ${getActiveSyncDisplayTarget()}.`, 'success');
           }
@@ -15831,9 +15920,147 @@
         }
       }
 
+      // Fusión concurrente a 3 bandas cuando OTRO dispositivo NEXUS (ej. Android vs Windows)
+      // guardó cambios más recientes mientras esta pestaña también tenía ediciones locales sin subir.
+      function mergeConcurrentRemoteNexusState(rawRemote) {
+        let mergedCount = 0;
+        const validRemote = validateAndNormalizeSchema(rawRemote);
+        if (!validRemote || !state) return 0;
+
+        const baseSyncedTs = Date.parse(syncState.lastSyncedWriteAt) || 0;
+
+        // 1. Unir tombstones de tarjetas eliminadas
+        state.syncDeleted = mergeSyncDeletedLists(validRemote.syncDeleted, state.syncDeleted);
+        state.syncDeletedIds = buildSyncDeletedIds(state.syncDeleted);
+
+        // 2. Incorporar etiquetas, roles, bloques o columnas nuevas creadas en el otro dispositivo
+        const localTagNames = new Set((state.tags || []).map(t => (t && t.name ? t.name.toLowerCase() : '')).filter(Boolean));
+        (validRemote.tags || []).forEach(rt => {
+          if (rt && rt.name && !localTagNames.has(rt.name.toLowerCase())) {
+            state.tags.push(rt);
+            localTagNames.add(rt.name.toLowerCase());
+          }
+        });
+        const localRoleIds = new Set((state.roles || []).map(r => r && r.id).filter(Boolean));
+        (validRemote.roles || []).forEach(rr => {
+          if (rr && rr.id && !localRoleIds.has(rr.id)) {
+            state.roles.push(rr);
+            localRoleIds.add(rr.id);
+          }
+        });
+        const localGroupIds = new Set((state.columnGroups || []).map(g => g && g.id).filter(Boolean));
+        (validRemote.columnGroups || []).forEach(rg => {
+          if (rg && rg.id && !localGroupIds.has(rg.id)) {
+            state.columnGroups.push(rg);
+            localGroupIds.add(rg.id);
+          }
+        });
+        const localColIds = new Set((state.columns || []).map(c => c && c.id).filter(Boolean));
+        (validRemote.columns || []).forEach(rc => {
+          if (rc && rc.id && !localColIds.has(rc.id)) {
+            state.columns.push(rc);
+            localColIds.add(rc.id);
+          }
+        });
+
+        // 3. Fusión a 3 bandas de tarjetas activas y archivadas usando baseCardIds + updatedAt
+        const remoteActiveById = new Map();
+        const remoteArchivedById = new Map();
+        (validRemote.cards || []).forEach(c => { if (c && c.id) remoteActiveById.set(c.id, c); });
+        (validRemote.archivedCards || []).forEach(c => { if (c && c.id) remoteArchivedById.set(c.id, c); });
+
+        // 3a. Si una tarjeta existía en baseCardIds, ya NO existe en remoto (el otro dispositivo la borró)
+        // y aquí no fue editada después del último sync -> aplicar borrado remoto
+        if (syncState.baseCardIds.size > 0) {
+          const beforeLen = state.cards.length;
+          state.cards = state.cards.filter(lc => {
+            if (!lc || !lc.id) return false;
+            if (!syncState.baseCardIds.has(lc.id)) return true;
+            if (remoteActiveById.has(lc.id) || remoteArchivedById.has(lc.id)) return true;
+            const localUpdTs = Date.parse(lc.updatedAt) || 0;
+            return baseSyncedTs > 0 && localUpdTs > baseSyncedTs;
+          });
+          if (state.cards.length < beforeLen) {
+            mergedCount += (beforeLen - state.cards.length);
+          }
+        }
+
+        const localActiveById = new Map();
+        const localArchivedById = new Map();
+        state.cards.forEach(c => { if (c && c.id) localActiveById.set(c.id, c); });
+        state.archivedCards.forEach(c => { if (c && c.id) localArchivedById.set(c.id, c); });
+
+        // 3b. Aplicar tarjetas nuevas o editadas más recientemente en el otro dispositivo
+        (validRemote.cards || []).forEach(rc => {
+          if (!rc || !rc.id) return;
+          if (state.syncDeleted.some(t => cardMatchesDeletedTombstone(rc, t))) return;
+          const rTs = Date.parse(rc.updatedAt) || 0;
+          const lc = localActiveById.get(rc.id);
+          const lac = localArchivedById.get(rc.id);
+          if (lc) {
+            const lTs = Date.parse(lc.updatedAt) || 0;
+            if (rTs > lTs) {
+              Object.assign(lc, rc);
+              mergedCount++;
+            }
+          } else if (lac) {
+            const laTs = Date.parse(lac.archivedAt || lac.updatedAt) || 0;
+            if (rTs > laTs) {
+              state.archivedCards = state.archivedCards.filter(x => x && x.id !== rc.id);
+              localArchivedById.delete(rc.id);
+              state.cards.push(rc);
+              localActiveById.set(rc.id, rc);
+              mergedCount++;
+            }
+          } else if (!syncState.baseCardIds.has(rc.id)) {
+            state.cards.push(rc);
+            localActiveById.set(rc.id, rc);
+            mergedCount++;
+          }
+        });
+
+        (validRemote.archivedCards || []).forEach(rac => {
+          if (!rac || !rac.id) return;
+          if (state.syncDeleted.some(t => cardMatchesDeletedTombstone(rac, t))) return;
+          const raTs = Date.parse(rac.archivedAt || rac.updatedAt) || 0;
+          const lc = localActiveById.get(rac.id);
+          const lac = localArchivedById.get(rac.id);
+          if (lc) {
+            const lTs = Date.parse(lc.updatedAt) || 0;
+            if (raTs > lTs) {
+              state.cards = state.cards.filter(x => x && x.id !== rac.id);
+              localActiveById.delete(rac.id);
+              state.archivedCards.push(rac);
+              localArchivedById.set(rac.id, rac);
+              mergedCount++;
+            }
+          } else if (!lac && !syncState.baseCardIds.has(rac.id)) {
+            state.archivedCards.push(rac);
+            localArchivedById.set(rac.id, rac);
+            mergedCount++;
+          }
+        });
+
+        // 4. Conservar operaciones pendientes de syncOutbox del otro dispositivo que no colisionen
+        if (Array.isArray(validRemote.syncOutbox)) {
+          if (!Array.isArray(state.syncOutbox)) state.syncOutbox = [];
+          validRemote.syncOutbox.forEach(rop => {
+            if (!rop || rop.status !== 'pending') return;
+            const exists = state.syncOutbox.some(lop =>
+              lop && (lop.opId === rop.opId || (lop.cardId === rop.cardId && lop.target === rop.target && lop.status === 'pending'))
+            );
+            if (!exists) {
+              state.syncOutbox.push(rop);
+            }
+          });
+        }
+
+        pruneResurrectedCardsInState(state);
+        return mergedCount;
+      }
+
       // Absorción silenciosa antes de sobrescribir el JSON:
-      // Lee solo syncAcks (y el árbol de OneNote) para vincular IDs ya creados y evitar duplicados,
-      // manteniendo siempre intactos las tarjetas, columnas, fechas, etiquetas y borrados de la sesión actual.
+      // Lee syncAcks, árbol de OneNote, eventos Outlook y fusiona ediciones concurrentes de otro dispositivo NEXUS.
       async function absorbRemoteSyncAcksBeforeWrite() {
         const result = {
           ackedCount: 0,
@@ -15843,7 +16070,8 @@
           hierarchyUpdated: false,
           inboundOutlookCount: 0,
           inboundOutlookUpdated: 0,
-          inboundOutlookDeleted: 0
+          inboundOutlookDeleted: 0,
+          mergedRemoteCards: 0
         };
         if (!hasActiveRemoteSync() || !state) return result;
 
@@ -15859,6 +16087,17 @@
         } catch (err) {
           console.warn('No se pudieron pre-leer syncAcks remotos antes de sobrescribir (se continúa con la sesión local):', err);
           return result;
+        }
+
+        // 0. Si otro dispositivo NEXUS (Android / otro PC) guardó cambios más recientes mientras esta sesión tenía cambios locales, fusionar sin pisar
+        const remoteMeta = remote.syncMeta && typeof remote.syncMeta === 'object' ? remote.syncMeta : null;
+        if (remoteMeta && remoteMeta.lastWriter === 'nexus') {
+          const remoteWriteTs = Date.parse(remoteMeta.lastWriteAt) || 0;
+          const baseWriteTs = Date.parse(syncState.lastSyncedWriteAt) || 0;
+          const isOtherTab = !remoteMeta.writerClientId || remoteMeta.writerClientId !== CLIENT_INSTANCE_ID;
+          if (isOtherTab && (!baseWriteTs || remoteWriteTs > baseWriteTs)) {
+            result.mergedRemoteCards = mergeConcurrentRemoteNexusState(remote);
+          }
         }
 
         // 1. Conservar árbol de OneNote más reciente del puente COM
@@ -16327,7 +16566,8 @@
             absorbed.hierarchyUpdated ||
             absorbed.inboundOutlookCount > 0 ||
             absorbed.inboundOutlookUpdated > 0 ||
-            absorbed.inboundOutlookDeleted > 0
+            absorbed.inboundOutlookDeleted > 0 ||
+            absorbed.mergedRemoteCards > 0
           )
         );
       }
@@ -16412,12 +16652,58 @@
           treeUpdated: false,
           inboundOutlookCount: 0,
           inboundOutlookUpdated: 0,
-          inboundOutlookDeleted: 0
+          inboundOutlookDeleted: 0,
+          mergedRemoteCards: 0
         };
 
         try {
           syncState.status = 'saving';
           updateSyncUI();
+
+          // Sincronización bidireccional inteligente:
+          // Si esta pestaña NO tiene cambios locales pendientes, comprobar si OneDrive/GitHub tiene cambios nuevos
+          // (por ejemplo hechos desde Android o el otro PC) y CARGARLOS en lugar de sobrescribirlos con memoria antigua.
+          if (absorbAcks && !syncState.hasPendingLocalChanges) {
+            const localPendingOps = countPendingOutbox(state && state.syncOutbox).pendingCount;
+            if (provider === 'onedrive') {
+              const curFile = await syncState.handle.getFile();
+              const diskChanged = !syncState.lastKnownModified || curFile.lastModified !== syncState.lastKnownModified;
+              if (diskChanged) {
+                syncState.isWriting = false;
+                return await readFromLinkedFile(notify, {
+                  customToast: notify ? 'Sincronizado: cargados los últimos cambios desde OneDrive.' : ''
+                });
+              }
+              if (localPendingOps === 0) {
+                syncState.status = 'synced';
+                syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                syncState.isWriting = false;
+                updateSyncUI();
+                if (notify) showToast('Ya estás al día con OneDrive (sin cambios nuevos).', 'success');
+                return true;
+              }
+            } else if (provider === 'github') {
+              const ghCfg = loadGitHubSyncConfig();
+              if (ghCfg) {
+                const probe = await githubFetchRemoteFile(ghCfg, { skipTextIfShaMatches: syncState.lastSyncedBlobSha });
+                const ghChanged = !probe.notFound && !probe.unchanged && (!syncState.lastSyncedBlobSha || probe.sha !== syncState.lastSyncedBlobSha);
+                if (ghChanged) {
+                  syncState.isWriting = false;
+                  return await readFromLinkedFile(notify, {
+                    customToast: notify ? 'Sincronizado: cargados los últimos cambios desde GitHub.' : ''
+                  });
+                }
+                if (!probe.notFound && probe.unchanged && localPendingOps === 0) {
+                  syncState.status = 'synced';
+                  syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                  syncState.isWriting = false;
+                  updateSyncUI();
+                  if (notify) showToast('Ya estás al día con GitHub (sin cambios nuevos).', 'success');
+                  return true;
+                }
+              }
+            }
+          }
 
           if (absorbAcks) {
             ackAbsorb = await absorbRemoteSyncAcksBeforeWrite();
@@ -16436,6 +16722,7 @@
             .filter(op => op && op.opId && op.status === 'pending')
             .map(op => ({ opId: op.opId, updatedAt: op.updatedAt || '', action: op.action || '' }));
 
+          let writtenBlobSha = '';
           if (provider === 'onedrive') {
             writable = await syncState.handle.createWritable({ keepExistingData: false });
             if (typeof writable.truncate === 'function') {
@@ -16452,9 +16739,11 @@
             if (!ghCfg) {
               throw new Error('Configuración de GitHub no disponible.');
             }
-            await githubWriteRemoteFile(ghCfg, serializedPayload, syncState.githubLastSha);
+            writtenBlobSha = await githubWriteRemoteFile(ghCfg, serializedPayload, syncState.githubLastSha);
             syncState.lastKnownModified = Date.now();
           }
+
+          recordSyncedBaseline({ blobSha: writtenBlobSha || syncState.githubLastSha || '' });
 
           const mutatedDuringWrite = (syncState.stateMutationEpoch || 0) !== writeEpoch;
           if (!mutatedDuringWrite) {
@@ -16470,6 +16759,7 @@
           snapshotDispatchedOutboxOps(writtenOutboxSnapshot);
 
           if (hasAbsorbedChanges(ackAbsorb)) {
+            updateArchiveCounter();
             renderActiveView();
             if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
               renderBiSyncModal();
@@ -16498,6 +16788,11 @@
               showToast(
                 `JSON sincronizado en ${sourceName}, pero hubo ${ackAbsorb.errorCount} error(es) previo(s) en Outlook/OneNote. Revisa el Centro Bidireccional.`,
                 'warning'
+              );
+            } else if (ackAbsorb.mergedRemoteCards > 0) {
+              showToast(
+                `Sincronizado con ${sourceName} combinando ${ackAbsorb.mergedRemoteCards} cambio(s) recientes del otro dispositivo.`,
+                'success'
               );
             } else if (inboundSummary && counts.pendingCount > 0) {
               showToast(
@@ -16654,6 +16949,7 @@
         state.syncMeta = {
           protocolVersion: '1.0',
           lastWriter: writer,
+          writerClientId: writer === 'nexus' ? CLIENT_INSTANCE_ID : ((state.syncMeta && state.syncMeta.writerClientId) || ''),
           lastWriteAt: new Date().toISOString(),
           revision: writer === 'nexus' ? prevRev + 1 : prevRev,
           ...counts
@@ -29777,6 +30073,17 @@ self.addEventListener('fetch', (event) => {
           if (hasPendingSync) {
             e.preventDefault();
             e.returnValue = '';
+          }
+        });
+
+        // Al volver a enfocar una pestaña abierta (ej. volver a Windows tras editar en Android),
+        // comprobar automáticamente si OneDrive/GitHub tiene una versión más reciente y cargarla si no hay ediciones locales pendientes.
+        window.addEventListener('focus', () => {
+          checkRemoteUpdatesOnWindowFocus();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            checkRemoteUpdatesOnWindowFocus();
           }
         });
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Puente local Windows v3.7 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
+  Puente local Windows v3.8 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
 
 .DESCRIPTION
   1. OneNote Desktop (COM):
@@ -212,21 +212,18 @@ function Read-NexusJson {
 
 function Write-NexusJson {
   param([string]$Path, [object]$Data)
-  $jsonText = $Data | ConvertTo-Json -Depth 32
+  $jsonText = $Data | ConvertTo-Json -Depth 32 -Compress
   $tmpPath = "$Path.nexus.tmp"
   for ($attempt = 0; $attempt -lt 5; $attempt++) {
     try {
       [System.IO.File]::WriteAllText($tmpPath, $jsonText, $Utf8NoBom)
       if (Test-Path -LiteralPath $Path) {
-        try {
-          [System.IO.File]::Replace($tmpPath, $Path, $null, $true)
-        } catch {
-          [System.IO.File]::Copy($tmpPath, $Path, $true)
-          if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
-        }
+        [System.IO.File]::Copy($tmpPath, $Path, $true)
+        if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
       } else {
         [System.IO.File]::Move($tmpPath, $Path)
       }
+      try { [System.IO.File]::SetLastWriteTimeUtc($Path, [DateTime]::UtcNow) } catch {}
       return
     } catch {
       if ($attempt -eq 4) {
@@ -3310,10 +3307,11 @@ function Invoke-GitHubApiRequest {
   )
   $req = [System.Net.HttpWebRequest]::Create($Uri)
   $req.Method = $Method
-  $req.UserAgent = "NEXUS-Windows-Bridge/3.7"
+  $req.UserAgent = "NEXUS-Windows-Bridge/3.8"
   $req.Accept = "application/vnd.github+json"
   $req.Headers["Authorization"] = "Bearer $Token"
   $req.Headers["X-GitHub-Api-Version"] = "2022-11-28"
+  $req.CachePolicy = New-Object System.Net.Cache.HttpRequestCachePolicy([System.Net.Cache.HttpRequestCacheLevel]::NoCacheNoStore)
   $req.Timeout = 25000
   $req.ReadWriteTimeout = 25000
   if ($IfNoneMatch) {
@@ -3783,15 +3781,12 @@ function Invoke-GitHubMirrorPreCycle {
       $tmpPath = "$ResolvedJsonPath.nexus.gh.tmp"
       [System.IO.File]::WriteAllText($tmpPath, $remoteText.TrimStart([char]0xFEFF), $Utf8NoBom)
       if (Test-Path -LiteralPath $ResolvedJsonPath) {
-        try {
-          [System.IO.File]::Replace($tmpPath, $ResolvedJsonPath, $null, $true)
-        } catch {
-          [System.IO.File]::Copy($tmpPath, $ResolvedJsonPath, $true)
-          if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
-        }
+        [System.IO.File]::Copy($tmpPath, $ResolvedJsonPath, $true)
+        if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
       } else {
         [System.IO.File]::Move($tmpPath, $ResolvedJsonPath)
       }
+      try { [System.IO.File]::SetLastWriteTimeUtc($ResolvedJsonPath, [DateTime]::UtcNow) } catch {}
     }
 
     $newLocalSha = Get-FileSha256 -Path $ResolvedJsonPath
@@ -3962,7 +3957,7 @@ $githubMirrorState = Load-GitHubMirrorState -Config $githubMirrorCfg
 
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS Desktop Bridge v3.7 (OneNote + Outlook + GitHub Mirror) iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS Desktop Bridge v3.8 (OneNote + Outlook + GitHub Mirror) iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
   if ($null -ne $githubMirrorCfg) {
