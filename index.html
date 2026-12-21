@@ -862,6 +862,90 @@
       background-color: #dc2626;
     }
 
+    .sync-status-pill.offline {
+      background-color: var(--bg-muted);
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .sync-status-pill.offline .sync-dot {
+      background-color: #64748b;
+    }
+
+    .sync-status-pill.cloud-unlinked {
+      background-color: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+
+    .sync-status-pill.cloud-unlinked .sync-dot {
+      background-color: #2563eb;
+    }
+
+    .modal-gh-sync {
+      max-width: 620px;
+      width: calc(100vw - 24px);
+    }
+
+    .gh-sync-status-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-muted);
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .gh-sync-status-box.is-ok {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+
+    .gh-sync-status-box.is-warn {
+      background-color: var(--warning-bg);
+      border-color: var(--warning-border);
+      color: var(--warning);
+    }
+
+    .gh-sync-status-box.is-err {
+      background-color: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .gh-token-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .gh-token-input-row .input-control {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .gh-ps-cmd-box {
+      margin-top: 6px;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background-color: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
     /* Botón directo de sincronización manual, reconexión rápida y JSON en la barra superior */
     .manual-sync-btn,
     .quick-reconnect-btn,
@@ -7553,7 +7637,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v35)">v3.5</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v36)">v3.6</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -7815,9 +7899,9 @@
           <span id="quickExportJsonBtnText">Exportar JSON</span>
         </button>
 
-        <!-- Menú agrupado de Sincronización OneDrive -->
+        <!-- Menú agrupado de Sincronización (OneDrive / GitHub Privado) -->
         <div id="syncMenuWrap" class="toolbar-dropdown">
-          <button type="button" id="syncStatusPill" class="sync-status-pill" aria-haspopup="true" aria-expanded="false" title="Modo local (sin archivo OneDrive vinculado)">
+          <button type="button" id="syncStatusPill" class="sync-status-pill" aria-haspopup="true" aria-expanded="false" title="Modo local (sin archivo vinculado)">
             <span class="sync-dot" aria-hidden="true"></span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
@@ -7828,11 +7912,11 @@
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
-          <div id="syncMenu" class="toolbar-menu align-right" role="menu" aria-label="Sincronización OneDrive">
+          <div id="syncMenu" class="toolbar-menu align-right" role="menu" aria-label="Sincronización OneDrive y GitHub">
             <div class="multi-filter-menu-header">
-              <span>Sincronización OneDrive</span>
+              <span>Sincronización (OneDrive / Nube)</span>
             </div>
-            <div id="syncMenuStatusDetail" class="toolbar-menu-status">Modo local (sin archivo OneDrive vinculado)</div>
+            <div id="syncMenuStatusDetail" class="toolbar-menu-status">Modo local (sin archivo OneDrive ni nube vinculados)</div>
             <div class="toolbar-menu-actions">
               <button type="button" id="syncNowMenuBtn" class="toolbar-menu-item item-accent" hidden>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7840,7 +7924,7 @@
                   <polyline points="1 20 1 14 7 14"></polyline>
                   <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                 </svg>
-                <span>Sincronizar ahora (sobrescribir JSON)</span>
+                <span id="syncNowMenuBtnLabel">Sincronizar ahora (sobrescribir JSON)</span>
                 <span class="toolbar-menu-item-meta">Ctrl+S</span>
               </button>
               <button type="button" id="openBiSyncBtn" class="toolbar-menu-item item-accent">
@@ -7853,7 +7937,7 @@
                 <span>Bidireccional (Outlook / OneNote)</span>
                 <span id="biSyncMenuBadge" class="sync-menu-badge is-clean">0</span>
               </button>
-              <div class="toolbar-menu-divider"></div>
+              <div id="oneDriveMenuDivider" class="toolbar-menu-divider"></div>
               <button type="button" id="reconnectSyncBtn" class="toolbar-menu-item item-warning" hidden>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="23 4 23 10 17 10"></polyline>
@@ -7892,7 +7976,28 @@
                   <line x1="16" y1="19" x2="16" y2="22"></line>
                   <line x1="19" y1="16" x2="22" y2="16"></line>
                 </svg>
-                <span>Desvincular archivo</span>
+                <span>Desvincular archivo OneDrive</span>
+              </button>
+              <div id="githubMenuDivider" class="toolbar-menu-divider"></div>
+              <button type="button" id="openGitHubSyncBtn" class="toolbar-menu-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+                </svg>
+                <span id="openGitHubSyncBtnLabel">Nube GitHub (Android / Puente)…</span>
+              </button>
+              <button type="button" id="reloadGitHubBtn" class="toolbar-menu-item" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="1 4 1 10 7 10"></polyline>
+                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                </svg>
+                <span>Recargar desde GitHub</span>
+              </button>
+              <button type="button" id="unlinkGitHubBtn" class="toolbar-menu-item item-danger" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <span>Desconectar nube GitHub</span>
               </button>
             </div>
           </div>
@@ -9357,13 +9462,14 @@
           </details>
 
           <details class="help-section">
-            <summary>8. Sincronización con OneDrive, Puente COM (Windows) y Power Automate</summary>
+            <summary>8. Sincronización con OneDrive, Nube GitHub (Android), Puente COM y Power Automate</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Archivo compartido:</strong> Usa <em>Abrir JSON (OneDrive)</em> o <em>Crear JSON (OneDrive)</em> en el menú <em>Local / OneDrive</em> para vincular <span class="pwa-code-inline">onenote-kanban.json</span> (requiere Chrome, Edge o Brave en escritorio; tras reiniciar dispone del botón rápido <strong>Cargar OneDrive</strong>, y en móvil de <em>Cargar JSON</em> / <em>Exportar JSON</em>).</li>
-                <li><strong>Sincronización manual (manda la sesión actual):</strong> Al abrir la app se carga el último JSON de OneDrive. Mientras trabajas los cambios se guardan localmente en <span class="pwa-code-inline">localStorage</span>; cuando quieras subirlos pulsa <strong>Sincronizar</strong> (o <span class="help-kbd">Ctrl+S</span>) para absorber silenciosamente <span class="pwa-code-inline">syncAcks</span> y el árbol de OneNote y sobrescribir el JSON sin perder ediciones. Si hay cambios sin subir al cerrar la pestaña verás un aviso, y siempre puedes usar <em>Recargar desde OneDrive</em>.</li>
-                <li><strong>Puente local Windows COM (<span class="pwa-code-inline">scripts/nexus-onenote-bridge.ps1</span>):</strong> Procesa bidireccionalmente tanto <strong>OneNote Desktop</strong> (árbol real, creación con indentado N1–N3, actualización de bloque de estado sin tocar notas y borrado) como <strong>Outlook Desktop</strong> (importación de calendario y creación/edición/borrado, con parámetro <span class="pwa-code-inline">-OutlookAccount</span>), evitando conflictos de OneDrive.</li>
-                <li><strong>Power Automate (alternativa cloud para Outlook) y enrutado automático:</strong> Compatible con flujos de Outlook/OneNote mediante protección anti-bucle (<span class="pwa-code-inline">syncMeta.lastWriter</span> y conteos separados en <span class="pwa-code-inline">syncOutbox</span>). Toda tarjeta pendiente con etiqueta <span class="pwa-code-inline">outlook</span> se enruta automáticamente a <strong>Eventos › Agenda</strong>. Abre <em>OneDrive → Bidireccional (Outlook / OneNote)</em> (o <em>Más opciones (⋮) → Sincronización bidireccional…</em>) para ver el Outbox, configurar secciones y copiar los flujos.</li>
+                <li><strong>Escritorio (OneDrive directo):</strong> Usa <em>Abrir JSON (OneDrive)</em> o <em>Crear JSON (OneDrive)</em> en el menú de sincronización para vincular <span class="pwa-code-inline">onenote-kanban.json</span> (requiere Chrome, Edge o Brave en escritorio; tras reiniciar dispone del botón rápido <strong>Cargar OneDrive</strong>).</li>
+                <li><strong>Android / Móvil en 1 toque (Nube GitHub Privado ↔ OneDrive de empresa):</strong> Pulsa <strong>Conectar nube → Conectar nube GitHub (1 toque)…</strong> y vincula un repositorio <strong>Privado</strong> tuyo con un <em>Fine-Grained Personal Access Token</em> (<span class="pwa-code-inline">Contents: Read and write</span>, guardado solo en <span class="pwa-code-inline">localStorage</span> del móvil). Evita descargas y bloqueos Intune/MAM de OneDrive en Android: NEXUS carga al abrir y sincroniza en 1 toque con el botón <strong>Sincronizar</strong>.</li>
+                <li><strong>Sincronización manual (manda la sesión actual):</strong> Al abrir la app se carga la última versión sincronizada (respetando cambios offline pendientes si los hubiera). Al pulsar <strong>Sincronizar</strong> (o <span class="help-kbd">Ctrl+S</span>), NEXUS absorbe silenciosamente <span class="pwa-code-inline">syncAcks</span>, eventos entrantes de Outlook y el árbol de OneNote antes de guardar.</li>
+                <li><strong>Puente local Windows COM (<span class="pwa-code-inline">scripts/nexus-onenote-bridge.ps1</span>):</strong> Procesa bidireccionalmente <strong>OneNote Desktop</strong>, <strong>Outlook Desktop</strong> y, al pasar <span class="pwa-code-inline">-GitHubRepo</span> y <span class="pwa-code-inline">-GitHubToken</span> una sola vez, cifra el token localmente con Windows DPAPI y mantiene un espejo automático <span class="pwa-code-inline">OneDrive ↔ GitHub Privado</span> con peticiones condicionales <span class="pwa-code-inline">ETag</span>.</li>
+                <li><strong>Power Automate (alternativa cloud para Outlook) y enrutado automático:</strong> Compatible con flujos de Outlook/OneNote mediante protección anti-bucle (<span class="pwa-code-inline">syncMeta.lastWriter</span> y conteos separados en <span class="pwa-code-inline">syncOutbox</span>). Toda tarjeta pendiente con etiqueta <span class="pwa-code-inline">outlook</span> se enruta automáticamente a <strong>Eventos › Agenda</strong>.</li>
               </ul>
             </div>
           </details>
@@ -9697,6 +9803,81 @@
     </div>
   </div>
 
+  <!-- Modal Sincronización en Nube vía Repositorio Privado de GitHub (Android / Puente OneDrive) -->
+  <div id="githubSyncModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="githubSyncModalTitle">
+    <div class="modal modal-gh-sync">
+      <div class="modal-header">
+        <h2 id="githubSyncModalTitle" class="modal-title">Nube GitHub Privado · Android ↔ OneDrive</h2>
+        <button type="button" id="closeGitHubSyncModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="ghSyncStatusBox" class="gh-sync-status-box">
+          <span id="ghSyncStatusText">Sin configurar. Conecta un repositorio privado de GitHub para cargar y sincronizar tus cambios desde Android en 1 toque, sin descargas ni bloqueos de OneDrive de empresa.</span>
+        </div>
+
+        <div class="bisync-config-card">
+          <h3>Credenciales locales de este dispositivo</h3>
+          <div class="form-group">
+            <label for="ghSyncRepoInput" class="form-label">
+              <span>Repositorio privado (<span class="pwa-code-inline">propietario/repo</span> o URL)</span>
+              <span class="form-hint">Debe ser un repositorio <strong>Privado</strong> en tu cuenta de GitHub</span>
+            </label>
+            <input type="text" id="ghSyncRepoInput" class="input-control" placeholder="Ej. Alonseit/nexus-data" autocomplete="off" spellcheck="false">
+          </div>
+
+          <div class="form-group" style="margin-top:8px;">
+            <label for="ghSyncTokenInput" class="form-label">
+              <span>Fine-Grained Personal Access Token</span>
+              <span class="form-hint">Se guarda <strong>solo en localStorage</strong> de este navegador; nunca se escribe dentro del JSON</span>
+            </label>
+            <div class="gh-token-input-row">
+              <input type="password" id="ghSyncTokenInput" class="input-control" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+              <button type="button" id="ghSyncToggleTokenBtn" class="btn btn-sm">Mostrar</button>
+            </div>
+          </div>
+
+          <div class="form-row" style="margin-top:8px;">
+            <div class="form-group">
+              <label for="ghSyncPathInput" class="form-label">Archivo JSON en el repositorio</label>
+              <input type="text" id="ghSyncPathInput" class="input-control" value="onenote-kanban.json" placeholder="onenote-kanban.json" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="form-group">
+              <label for="ghSyncBranchInput" class="form-label">Rama (opcional)</label>
+              <input type="text" id="ghSyncBranchInput" class="input-control" placeholder="Rama por defecto (main)" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+            <button type="button" id="ghSyncSaveConnectBtn" class="btn btn-primary">Guardar y sincronizar</button>
+            <button type="button" id="ghSyncTestBtn" class="btn">Probar conexión</button>
+            <button type="button" id="ghSyncUnlinkModalBtn" class="btn btn-danger" hidden>Desconectar nube</button>
+          </div>
+        </div>
+
+        <div class="bisync-config-card" style="margin-top:12px;">
+          <h3>Cómo enlazarlo con tu OneDrive de empresa (2 minutos)</h3>
+          <ol style="margin:6px 0 0 18px; padding:0; font-size:12.5px; line-height:1.5; color:var(--text-secondary);">
+            <li>Crea un repositorio <strong>Privado</strong> vacío en GitHub (ej. <span class="pwa-code-inline">Alonseit/nexus-data</span>).</li>
+            <li>En GitHub ve a <strong>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</strong>:
+              en <em>Repository access</em> elige <strong>Only select repositories</strong> (<span class="pwa-code-inline">nexus-data</span>) y en <em>Repository permissions</em> activa <strong>Contents: Read and write</strong>.</li>
+            <li>En tu PC Windows con OneDrive de empresa, descarga el puente actualizado y ejecuta este comando <strong>una sola vez</strong> en PowerShell (cifra el token con Windows DPAPI en tu usuario local y espeja <span class="pwa-code-inline">OneDrive ↔ GitHub</span> automáticamente):</li>
+          </ol>
+          <pre id="ghSyncPsCommandPre" class="gh-ps-cmd-box">powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -GitHubRepo "Alonseit/nexus-data" -GitHubToken "PEGA_AQUI_TU_TOKEN" -InstallStartup</pre>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+            <button type="button" id="ghSyncCopyPsBtn" class="btn btn-sm btn-primary">Copiar comando PowerShell</button>
+            <button type="button" id="ghSyncDownloadBridgeBtn" class="btn btn-sm">Descargar puente (.ps1)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span class="form-hint">En Android: pulsa «Sincronizar» tras editar; el puente Windows vuelca los cambios a OneDrive, Outlook y OneNote.</span>
+        <button type="button" id="closeGitHubSyncFooterBtn" class="btn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Contenedor de notificaciones toast -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
@@ -9707,10 +9888,12 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.5';
-      const PWA_CACHE_VERSION = 'v35';
+      const APP_VERSION = '3.6';
+      const PWA_CACHE_VERSION = 'v36';
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
+      const GITHUB_SYNC_STORAGE_KEY = 'nexus_github_sync_v1';
+      const GITHUB_PENDING_LOCAL_KEY = 'nexus_github_pending_v1';
       const IDB_NAME = 'onenote_kanban_fs';
       const IDB_STORE = 'handles';
       const IDB_KEY = 'syncFile';
@@ -9920,18 +10103,19 @@
         (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints) > 1)
       );
 
-      // Estado de sincronización con OneDrive (estrategia manual: siempre manda la sesión activa)
-      // En móvil (Android/iOS) Chrome puede exponer showOpenFilePicker, pero OneDrive no monta carpeta local:
-      // se usa siempre el flujo manual Cargar JSON -> Editar -> Guardar JSON.
+      // Estado de sincronización con OneDrive o Nube GitHub Privado (estrategia manual: siempre manda la sesión activa)
+      // En móvil (Android/iOS) OneDrive no monta carpeta local: puede conectarse a un repositorio privado de GitHub
+      // espejado automáticamente con OneDrive de empresa mediante nexus-onenote-bridge.ps1 (o usar JSON manual).
       const syncState = {
         isMobile: isMobileDevice,
         supported: !isMobileDevice && typeof window.showOpenFilePicker === 'function' && typeof window.showSaveFilePicker === 'function',
         handle: null,
         storedHandle: null,
         fileName: '',
+        githubLastSha: '',
         lastKnownModified: 0,
         lastSavedTimeStr: '',
-        status: 'local', // 'local' | 'synced' | 'dirty' | 'saving' | 'needs_permission' | 'error'
+        status: 'local', // 'local' | 'synced' | 'dirty' | 'saving' | 'needs_permission' | 'offline' | 'error'
         hasPendingLocalChanges: false,
         stateMutationEpoch: 0,
         isWriting: false,
@@ -10080,13 +10264,36 @@
         syncOutboxPillBadge: document.getElementById('syncOutboxPillBadge'),
         syncMenuStatusDetail: document.getElementById('syncMenuStatusDetail'),
         syncNowMenuBtn: document.getElementById('syncNowMenuBtn'),
+        syncNowMenuBtnLabel: document.getElementById('syncNowMenuBtnLabel'),
         openBiSyncBtn: document.getElementById('openBiSyncBtn'),
         biSyncMenuBadge: document.getElementById('biSyncMenuBadge'),
+        oneDriveMenuDivider: document.getElementById('oneDriveMenuDivider'),
         reconnectSyncBtn: document.getElementById('reconnectSyncBtn'),
         openOneDriveBtn: document.getElementById('openOneDriveBtn'),
         createOneDriveBtn: document.getElementById('createOneDriveBtn'),
         reloadOneDriveBtn: document.getElementById('reloadOneDriveBtn'),
         unlinkOneDriveBtn: document.getElementById('unlinkOneDriveBtn'),
+        githubMenuDivider: document.getElementById('githubMenuDivider'),
+        openGitHubSyncBtn: document.getElementById('openGitHubSyncBtn'),
+        openGitHubSyncBtnLabel: document.getElementById('openGitHubSyncBtnLabel'),
+        reloadGitHubBtn: document.getElementById('reloadGitHubBtn'),
+        unlinkGitHubBtn: document.getElementById('unlinkGitHubBtn'),
+        githubSyncModalBackdrop: document.getElementById('githubSyncModalBackdrop'),
+        closeGitHubSyncModalBtn: document.getElementById('closeGitHubSyncModalBtn'),
+        closeGitHubSyncFooterBtn: document.getElementById('closeGitHubSyncFooterBtn'),
+        ghSyncStatusBox: document.getElementById('ghSyncStatusBox'),
+        ghSyncStatusText: document.getElementById('ghSyncStatusText'),
+        ghSyncRepoInput: document.getElementById('ghSyncRepoInput'),
+        ghSyncTokenInput: document.getElementById('ghSyncTokenInput'),
+        ghSyncToggleTokenBtn: document.getElementById('ghSyncToggleTokenBtn'),
+        ghSyncPathInput: document.getElementById('ghSyncPathInput'),
+        ghSyncBranchInput: document.getElementById('ghSyncBranchInput'),
+        ghSyncSaveConnectBtn: document.getElementById('ghSyncSaveConnectBtn'),
+        ghSyncTestBtn: document.getElementById('ghSyncTestBtn'),
+        ghSyncUnlinkModalBtn: document.getElementById('ghSyncUnlinkModalBtn'),
+        ghSyncPsCommandPre: document.getElementById('ghSyncPsCommandPre'),
+        ghSyncCopyPsBtn: document.getElementById('ghSyncCopyPsBtn'),
+        ghSyncDownloadBridgeBtn: document.getElementById('ghSyncDownloadBridgeBtn'),
         envBanner: document.getElementById('envBanner'),
         envBannerText: document.getElementById('envBannerText'),
         dismissEnvBannerBtn: document.getElementById('dismissEnvBannerBtn'),
@@ -11779,13 +11986,26 @@
         }
       }
 
+      function setPendingLocalChanges(isDirty) {
+        const next = Boolean(isDirty);
+        syncState.hasPendingLocalChanges = next;
+        try {
+          if (next) {
+            localStorage.setItem(GITHUB_PENDING_LOCAL_KEY, '1');
+          } else {
+            localStorage.removeItem(GITHUB_PENDING_LOCAL_KEY);
+          }
+        } catch (_) {}
+      }
+
       function persistState() {
         syncState.stateMutationEpoch = (syncState.stateMutationEpoch || 0) + 1;
         refreshSyncMeta('nexus');
         saveLocalState();
-        if (syncState.handle || syncState.storedHandle || !syncState.supported) {
-          syncState.hasPendingLocalChanges = true;
-          if (syncState.handle && !syncState.isWriting) {
+        const provider = getActiveSyncProvider();
+        if (provider !== 'none' || syncState.storedHandle || !syncState.supported) {
+          setPendingLocalChanges(true);
+          if (provider !== 'none' && !syncState.isWriting) {
             syncState.status = 'dirty';
           }
         }
@@ -14473,35 +14693,618 @@
         });
       }
 
+      /* ---- Sincronización en Nube vía Repositorio Privado de GitHub ---- */
+      function utf8ToBase64(str) {
+        const bytes = new TextEncoder().encode(String(str == null ? '' : str));
+        const chunkSize = 0x8000;
+        const chunks = [];
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+        }
+        return btoa(chunks.join(''));
+      }
+
+      function base64ToUtf8(b64) {
+        const clean = String(b64 || '').replace(/\s+/g, '');
+        if (!clean) return '';
+        const bin = atob(clean);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function normalizeGitHubRepoInput(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return '';
+        s = s
+          .replace(/^https?:\/\/(www\.)?github\.com\//i, '')
+          .replace(/^git@github\.com:/i, '')
+          .replace(/\.git$/i, '')
+          .replace(/^\/+|\/+$/g, '');
+        const parts = s.split('/').filter(Boolean);
+        if (parts.length < 2) return '';
+        const candidate = `${parts[0]}/${parts[1]}`;
+        return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(candidate) ? candidate : '';
+      }
+
+      function normalizeGitHubFilePath(raw) {
+        const cleaned = String(raw || '')
+          .trim()
+          .replace(/\\/g, '/')
+          .replace(/^\/+|\/+$/g, '');
+        return cleaned || 'onenote-kanban.json';
+      }
+
+      function loadGitHubSyncConfig() {
+        try {
+          const raw = localStorage.getItem(GITHUB_SYNC_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return null;
+          const repo = normalizeGitHubRepoInput(parsed.repo);
+          const token = typeof parsed.token === 'string' ? parsed.token.trim() : '';
+          const path = normalizeGitHubFilePath(parsed.path);
+          const branch = typeof parsed.branch === 'string' ? parsed.branch.trim() : '';
+          const lastSha = typeof parsed.lastSha === 'string' ? parsed.lastSha.trim() : '';
+          if (!repo || !token) return null;
+          return { repo, token, path, branch, lastSha };
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveGitHubSyncConfig(cfg) {
+        const repo = normalizeGitHubRepoInput(cfg && cfg.repo);
+        const token = cfg && typeof cfg.token === 'string' ? cfg.token.trim() : '';
+        const path = normalizeGitHubFilePath(cfg && cfg.path);
+        const branch = cfg && typeof cfg.branch === 'string' ? cfg.branch.trim() : '';
+        const lastSha = cfg && typeof cfg.lastSha === 'string' ? cfg.lastSha.trim() : (syncState.githubLastSha || '');
+        if (!repo || !token) return false;
+        const normalized = { repo, token, path, branch, lastSha };
+        try {
+          localStorage.setItem(GITHUB_SYNC_STORAGE_KEY, JSON.stringify(normalized));
+          if (lastSha) syncState.githubLastSha = lastSha;
+          return true;
+        } catch (err) {
+          console.warn('No se pudo guardar la configuración de GitHub en localStorage:', err);
+          return false;
+        }
+      }
+
+      function updateStoredGitHubSha(sha) {
+        const cleanSha = typeof sha === 'string' ? sha.trim() : '';
+        syncState.githubLastSha = cleanSha;
+        const cfg = loadGitHubSyncConfig();
+        if (cfg && cfg.lastSha !== cleanSha) {
+          cfg.lastSha = cleanSha;
+          try {
+            localStorage.setItem(GITHUB_SYNC_STORAGE_KEY, JSON.stringify(cfg));
+          } catch (_) {}
+        }
+      }
+
+      function clearGitHubSyncConfig() {
+        syncState.githubLastSha = '';
+        try {
+          localStorage.removeItem(GITHUB_SYNC_STORAGE_KEY);
+        } catch (_) {}
+      }
+
+      function isGitHubSyncConfigured() {
+        return Boolean(loadGitHubSyncConfig());
+      }
+
+      function getActiveSyncProvider() {
+        if (syncState.supported && syncState.handle) return 'onedrive';
+        if (isGitHubSyncConfigured()) return 'github';
+        return 'none';
+      }
+
+      function hasActiveRemoteSync() {
+        return getActiveSyncProvider() !== 'none';
+      }
+
+      function getActiveSyncDisplayTarget() {
+        const provider = getActiveSyncProvider();
+        if (provider === 'onedrive') {
+          return syncState.fileName || 'onenote-kanban.json';
+        }
+        if (provider === 'github') {
+          const cfg = loadGitHubSyncConfig();
+          return cfg ? `${cfg.repo}/${cfg.path}` : 'GitHub';
+        }
+        return syncState.fileName || 'onenote-kanban.json';
+      }
+
+      function githubApiHeaders(token) {
+        return {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28'
+        };
+      }
+
+      function githubEncodePath(filePath) {
+        return normalizeGitHubFilePath(filePath)
+          .split('/')
+          .filter(Boolean)
+          .map(seg => encodeURIComponent(seg))
+          .join('/');
+      }
+
+      async function githubVerifyRepoAccess(cfg) {
+        const resp = await fetch(`https://api.github.com/repos/${cfg.repo}`, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: githubApiHeaders(cfg.token)
+        });
+        if (resp.status === 401) {
+          throw new Error('Token de GitHub inválido o caducado (HTTP 401).');
+        }
+        if (resp.status === 403) {
+          let detail = '';
+          try { const j = await resp.json(); detail = j && j.message ? ` (${j.message})` : ''; } catch (_) {}
+          throw new Error(`Acceso denegado por GitHub (HTTP 403)${detail}. Revisa que el token tenga permiso Contents: Read and write.`);
+        }
+        if (resp.status === 404) {
+          throw new Error(`No se encontró el repositorio «${cfg.repo}» o el token no tiene acceso a él.`);
+        }
+        if (!resp.ok) {
+          throw new Error(`Error al verificar el repositorio en GitHub (HTTP ${resp.status}).`);
+        }
+        const info = await resp.json();
+        return {
+          ok: true,
+          private: Boolean(info && info.private),
+          defaultBranch: (info && info.default_branch) || 'main',
+          fullName: (info && info.full_name) || cfg.repo
+        };
+      }
+
+      async function githubFetchBlobText(cfg, blobSha) {
+        const blobResp = await fetch(`https://api.github.com/repos/${cfg.repo}/git/blobs/${encodeURIComponent(blobSha)}`, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: githubApiHeaders(cfg.token)
+        });
+        if (!blobResp.ok) {
+          throw new Error(`No se pudo descargar el blob JSON de GitHub (HTTP ${blobResp.status}).`);
+        }
+        const blobData = await blobResp.json();
+        if (!blobData || typeof blobData.content !== 'string') {
+          throw new Error('GitHub devolvió un blob sin contenido.');
+        }
+        return base64ToUtf8(blobData.content);
+      }
+
+      async function githubFetchRemoteFile(cfg) {
+        const encodedPath = githubEncodePath(cfg.path);
+        const branchQuery = cfg.branch ? `?ref=${encodeURIComponent(cfg.branch)}` : '';
+        const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodedPath}${branchQuery}`;
+        const resp = await fetch(url, {
+          method: 'GET',
+          cache: 'no-store',
+          headers: githubApiHeaders(cfg.token)
+        });
+
+        if (resp.status === 404) {
+          const repoInfo = await githubVerifyRepoAccess(cfg);
+          return { notFound: true, sha: '', text: '', size: 0, repoInfo };
+        }
+
+        if (resp.status === 401) {
+          throw new Error('Token de GitHub inválido o caducado (HTTP 401).');
+        }
+
+        if (resp.status === 403) {
+          let errJson = null;
+          try { errJson = await resp.json(); } catch (_) {}
+          const isTooLarge = Boolean(
+            errJson && Array.isArray(errJson.errors) && errJson.errors.some(e => e && e.code === 'too_large')
+          );
+          if (isTooLarge) {
+            const normPath = normalizeGitHubFilePath(cfg.path);
+            const slashIdx = normPath.lastIndexOf('/');
+            const parentDir = slashIdx >= 0 ? normPath.slice(0, slashIdx) : '';
+            const baseName = slashIdx >= 0 ? normPath.slice(slashIdx + 1) : normPath;
+            const dirUrl = parentDir
+              ? `https://api.github.com/repos/${cfg.repo}/contents/${githubEncodePath(parentDir)}${branchQuery}`
+              : `https://api.github.com/repos/${cfg.repo}/contents${branchQuery}`;
+            const dirResp = await fetch(dirUrl, {
+              method: 'GET',
+              cache: 'no-store',
+              headers: githubApiHeaders(cfg.token)
+            });
+            if (dirResp.ok) {
+              const dirItems = await dirResp.json();
+              const match = Array.isArray(dirItems) ? dirItems.find(it => it && it.name === baseName && it.sha) : null;
+              if (match && match.sha) {
+                const text = await githubFetchBlobText(cfg, match.sha);
+                updateStoredGitHubSha(match.sha);
+                return { notFound: false, sha: match.sha, text, size: Number(match.size) || text.length };
+              }
+            }
+          }
+          const detail = errJson && errJson.message ? ` (${errJson.message})` : '';
+          throw new Error(`GitHub rechazó la lectura (HTTP 403)${detail}.`);
+        }
+
+        if (!resp.ok) {
+          throw new Error(`Error leyendo JSON desde GitHub (HTTP ${resp.status}).`);
+        }
+
+        const data = await resp.json();
+        if (Array.isArray(data)) {
+          throw new Error(`La ruta «${cfg.path}» es una carpeta en GitHub, no un archivo .json.`);
+        }
+        const sha = (data && typeof data.sha === 'string') ? data.sha : '';
+        let text = '';
+        if (data && typeof data.content === 'string' && data.content.replace(/\s+/g, '').length > 0) {
+          text = base64ToUtf8(data.content);
+        } else if (sha) {
+          text = await githubFetchBlobText(cfg, sha);
+        }
+        if (sha) updateStoredGitHubSha(sha);
+        return {
+          notFound: false,
+          sha,
+          text,
+          size: Number(data && data.size) || text.length
+        };
+      }
+
+      async function githubWriteRemoteFile(cfg, jsonText, knownSha = '') {
+        const encodedPath = githubEncodePath(cfg.path);
+        const url = `https://api.github.com/repos/${cfg.repo}/contents/${encodedPath}`;
+        const encodedContent = utf8ToBase64(jsonText);
+        let shaToUse = knownSha || syncState.githubLastSha || cfg.lastSha || '';
+
+        if (!shaToUse) {
+          try {
+            const probe = await githubFetchRemoteFile(cfg);
+            if (!probe.notFound && probe.sha) {
+              shaToUse = probe.sha;
+            }
+          } catch (_) {}
+        }
+
+        const doPut = async (shaCandidate) => {
+          const body = {
+            message: `sync(nexus): actualización desde NEXUS${syncState.isMobile ? ' Android/Móvil' : ''} (${new Date().toISOString()})`,
+            content: encodedContent
+          };
+          if (shaCandidate) body.sha = shaCandidate;
+          if (cfg.branch) body.branch = cfg.branch;
+          return fetch(url, {
+            method: 'PUT',
+            cache: 'no-store',
+            headers: {
+              ...githubApiHeaders(cfg.token),
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+          });
+        };
+
+        let resp = await doPut(shaToUse);
+        if (resp.status === 409 || resp.status === 422) {
+          // El SHA remoto cambió justo antes de escribir: obtener el último SHA y reintentar una vez
+          const latest = await githubFetchRemoteFile(cfg);
+          resp = await doPut(latest.notFound ? '' : latest.sha);
+        }
+
+        if (resp.status === 401) {
+          throw new Error('Token de GitHub inválido o caducado (HTTP 401).');
+        }
+        if (resp.status === 403) {
+          let detail = '';
+          try { const j = await resp.json(); detail = j && j.message ? ` (${j.message})` : ''; } catch (_) {}
+          throw new Error(`Sin permiso de escritura en GitHub (HTTP 403)${detail}. Activa Contents: Read and write en el token.`);
+        }
+        if (resp.status === 404) {
+          throw new Error(`Repositorio «${cfg.repo}» o rama no encontrados, o el token no tiene permiso de escritura.`);
+        }
+        if (!resp.ok) {
+          let detail = '';
+          try { const j = await resp.json(); detail = j && j.message ? ` (${j.message})` : ''; } catch (_) {}
+          throw new Error(`Error guardando JSON en GitHub (HTTP ${resp.status})${detail}.`);
+        }
+
+        const result = await resp.json();
+        const newSha = (result && result.content && result.content.sha) || '';
+        if (newSha) updateStoredGitHubSha(newSha);
+        return newSha;
+      }
+
+      function isLikelyNetworkOfflineError(err) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+        const msg = String((err && err.message) || err || '');
+        return err instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(msg);
+      }
+
+      function setGitHubModalStatus(message, tone = '') {
+        if (!dom.ghSyncStatusBox || !dom.ghSyncStatusText) return;
+        dom.ghSyncStatusBox.className = 'gh-sync-status-box';
+        if (tone === 'ok') dom.ghSyncStatusBox.classList.add('is-ok');
+        else if (tone === 'warn') dom.ghSyncStatusBox.classList.add('is-warn');
+        else if (tone === 'err') dom.ghSyncStatusBox.classList.add('is-err');
+        dom.ghSyncStatusText.textContent = message;
+      }
+
+      function buildGitHubBridgePowerShellCommand({ includeRealToken = false } = {}) {
+        const repoRaw = dom.ghSyncRepoInput ? dom.ghSyncRepoInput.value : '';
+        const repo = normalizeGitHubRepoInput(repoRaw) || 'Alonseit/nexus-data';
+        const path = normalizeGitHubFilePath(dom.ghSyncPathInput ? dom.ghSyncPathInput.value : '');
+        const branch = dom.ghSyncBranchInput ? dom.ghSyncBranchInput.value.trim() : '';
+        const typedToken = dom.ghSyncTokenInput ? dom.ghSyncTokenInput.value.trim() : '';
+        const tokenArg = (includeRealToken && typedToken) ? typedToken : 'PEGA_AQUI_TU_TOKEN';
+        const escapePs = (v) => String(v).replace(/`/g, '``').replace(/"/g, '`"');
+
+        let cmd = `powershell -ExecutionPolicy Bypass -File .\\nexus-onenote-bridge.ps1 -GitHubRepo "${escapePs(repo)}" -GitHubToken "${escapePs(tokenArg)}"`;
+        if (path && path !== 'onenote-kanban.json') {
+          cmd += ` -GitHubFilePath "${escapePs(path)}"`;
+        }
+        if (branch) {
+          cmd += ` -GitHubBranch "${escapePs(branch)}"`;
+        }
+        cmd += ' -InstallStartup';
+        return cmd;
+      }
+
+      function updateGitHubModalPsPreview() {
+        if (!dom.ghSyncPsCommandPre) return;
+        dom.ghSyncPsCommandPre.textContent = buildGitHubBridgePowerShellCommand({ includeRealToken: false });
+      }
+
+      function readGitHubFormInputs() {
+        const repo = normalizeGitHubRepoInput(dom.ghSyncRepoInput ? dom.ghSyncRepoInput.value : '');
+        const token = dom.ghSyncTokenInput ? dom.ghSyncTokenInput.value.trim() : '';
+        const path = normalizeGitHubFilePath(dom.ghSyncPathInput ? dom.ghSyncPathInput.value : '');
+        const branch = dom.ghSyncBranchInput ? dom.ghSyncBranchInput.value.trim() : '';
+        if (!repo) {
+          setGitHubModalStatus('Introduce un repositorio válido en formato propietario/repositorio (ej. Alonseit/nexus-data).', 'warn');
+          if (dom.ghSyncRepoInput) dom.ghSyncRepoInput.focus();
+          return null;
+        }
+        if (!token) {
+          setGitHubModalStatus('Pega tu Personal Access Token de GitHub (ej. github_pat_...).', 'warn');
+          if (dom.ghSyncTokenInput) dom.ghSyncTokenInput.focus();
+          return null;
+        }
+        return { repo, token, path, branch };
+      }
+
+      function openGitHubSyncModal() {
+        if (!dom.githubSyncModalBackdrop) return;
+        const existing = loadGitHubSyncConfig();
+        if (dom.ghSyncRepoInput) dom.ghSyncRepoInput.value = existing ? existing.repo : '';
+        if (dom.ghSyncTokenInput) {
+          dom.ghSyncTokenInput.type = 'password';
+          dom.ghSyncTokenInput.value = existing ? existing.token : '';
+        }
+        if (dom.ghSyncToggleTokenBtn) dom.ghSyncToggleTokenBtn.textContent = 'Mostrar';
+        if (dom.ghSyncPathInput) dom.ghSyncPathInput.value = existing ? existing.path : 'onenote-kanban.json';
+        if (dom.ghSyncBranchInput) dom.ghSyncBranchInput.value = existing ? existing.branch : '';
+        if (dom.ghSyncUnlinkModalBtn) dom.ghSyncUnlinkModalBtn.hidden = !existing;
+
+        if (existing) {
+          const activeNote = (syncState.supported && syncState.handle)
+            ? ' (en este PC está activo el archivo local de OneDrive; el puente PowerShell espeja OneDrive ↔ GitHub en segundo plano)'
+            : '';
+          setGitHubModalStatus(
+            `Configurado con «${existing.repo}» → ${existing.path}${existing.branch ? ` (${existing.branch})` : ''}${activeNote}.`,
+            'ok'
+          );
+        } else {
+          setGitHubModalStatus(
+            'Sin configurar. Conecta un repositorio privado de GitHub para cargar y sincronizar tus cambios desde Android en 1 toque, sin descargas ni bloqueos de OneDrive de empresa.',
+            ''
+          );
+        }
+        updateGitHubModalPsPreview();
+        dom.githubSyncModalBackdrop.classList.add('open');
+      }
+
+      function closeGitHubSyncModal() {
+        if (!dom.githubSyncModalBackdrop) return;
+        if (dom.ghSyncTokenInput) dom.ghSyncTokenInput.type = 'password';
+        if (dom.ghSyncToggleTokenBtn) dom.ghSyncToggleTokenBtn.textContent = 'Mostrar';
+        dom.githubSyncModalBackdrop.classList.remove('open');
+      }
+
+      async function testGitHubSyncFromModal() {
+        const cfg = readGitHubFormInputs();
+        if (!cfg) return;
+        if (dom.ghSyncTestBtn) dom.ghSyncTestBtn.disabled = true;
+        setGitHubModalStatus(`Comprobando conexión con GitHub (${cfg.repo})…`, '');
+        try {
+          const repoInfo = await githubVerifyRepoAccess(cfg);
+          const fileProbe = await githubFetchRemoteFile(cfg);
+          const visLabel = repoInfo.private ? 'Privado ✓' : '⚠️ PÚBLICO (cámbialo a Privado en GitHub Settings)';
+          if (fileProbe.notFound) {
+            setGitHubModalStatus(
+              `Conexión correcta con «${repoInfo.fullName}» [${visLabel}]. El archivo «${cfg.path}» aún no existe: al pulsar «Guardar y sincronizar» se creará automáticamente.`,
+              repoInfo.private ? 'ok' : 'warn'
+            );
+          } else {
+            const kb = Math.max(1, Math.round((fileProbe.size || fileProbe.text.length) / 1024));
+            setGitHubModalStatus(
+              `Conexión correcta con «${repoInfo.fullName}» [${visLabel}]. Archivo «${cfg.path}» encontrado (${kb} KB).`,
+              repoInfo.private ? 'ok' : 'warn'
+            );
+          }
+        } catch (err) {
+          setGitHubModalStatus(err && err.message ? err.message : 'No se pudo conectar con GitHub.', 'err');
+        } finally {
+          if (dom.ghSyncTestBtn) dom.ghSyncTestBtn.disabled = false;
+        }
+      }
+
+      async function saveAndConnectGitHubSyncFromModal() {
+        const cfg = readGitHubFormInputs();
+        if (!cfg) return;
+        if (dom.ghSyncSaveConnectBtn) dom.ghSyncSaveConnectBtn.disabled = true;
+        setGitHubModalStatus(`Verificando repositorio «${cfg.repo}»…`, '');
+        try {
+          const repoInfo = await githubVerifyRepoAccess(cfg);
+          if (!repoInfo.private) {
+            const proceedPublic = window.confirm(
+              `⚠️ Atención: el repositorio «${repoInfo.fullName}» es PÚBLICO en GitHub.\n\n` +
+              `Se recomienda encarecidamente que sea un repositorio PRIVADO para proteger tus notas y tareas.\n\n` +
+              `¿Quieres continuar igualmente?`
+            );
+            if (!proceedPublic) {
+              setGitHubModalStatus('Conexión cancelada. Cambia la visibilidad del repositorio a Privado en GitHub → Settings → Danger Zone.', 'warn');
+              return;
+            }
+          }
+
+          const probe = await githubFetchRemoteFile(cfg);
+          saveGitHubSyncConfig({ ...cfg, lastSha: probe.sha || '' });
+          if (dom.ghSyncRepoInput) dom.ghSyncRepoInput.value = cfg.repo;
+          if (dom.ghSyncPathInput) dom.ghSyncPathInput.value = cfg.path;
+          if (dom.ghSyncUnlinkModalBtn) dom.ghSyncUnlinkModalBtn.hidden = false;
+
+          // Si en escritorio ya hay un handle local de OneDrive abierto, respetamos ese handle como principal
+          if (syncState.supported && syncState.handle) {
+            updateSyncUI();
+            setGitHubModalStatus(
+              `Guardado «${cfg.repo}». En este PC sigue activo el archivo local de OneDrive; copia abajo el comando PowerShell para que el puente sincronice OneDrive ↔ GitHub.`,
+              'ok'
+            );
+            showToast('Configuración GitHub guardada.', 'success');
+            return;
+          }
+
+          syncState.fileName = cfg.path;
+          if (!probe.notFound && probe.text.trim()) {
+            let shouldLoadRemote = true;
+            if (syncState.hasPendingLocalChanges) {
+              shouldLoadRemote = window.confirm(
+                `En «${cfg.repo}» ya existe «${cfg.path}».\n\n` +
+                `Pulsa Aceptar para CARGAR la versión de la nube en este dispositivo (recomendado al conectar Android), ` +
+                `o Cancelar para conservar tu sesión local pendiente y subirla cuando pulses «Sincronizar».`
+              );
+            }
+            if (shouldLoadRemote) {
+              const loaded = await readFromLinkedFile(true);
+              if (loaded) {
+                setGitHubModalStatus(`Conectado y sincronizado desde «${cfg.repo}/${cfg.path}».`, 'ok');
+                closeGitHubSyncModal();
+              } else {
+                setGitHubModalStatus('Conectado, pero el archivo remoto no pudo cargarse como JSON Kanban válido.', 'warn');
+              }
+            } else {
+              syncState.status = 'dirty';
+              updateSyncUI();
+              setGitHubModalStatus(`Conectado a «${cfg.repo}». Tus cambios locales siguen pendientes: pulsa «Sincronizar» para subirlos.`, 'warn');
+              closeGitHubSyncModal();
+            }
+          } else {
+            // El archivo aún no existe en el repositorio privado: inicializarlo con el estado actual
+            setGitHubModalStatus(`Subiendo «${cfg.path}» inicial a «${cfg.repo}»…`, '');
+            const created = await writeToLinkedFile({ absorbAcks: false, notify: false });
+            if (created) {
+              setGitHubModalStatus(`Conectado y creado «${cfg.path}» en «${cfg.repo}».`, 'ok');
+              showToast(`Nube GitHub conectada: creado «${cfg.path}» en ${cfg.repo}.`, 'success');
+              closeGitHubSyncModal();
+            } else {
+              setGitHubModalStatus('Se guardó la configuración, pero falló la subida inicial del archivo JSON.', 'err');
+            }
+          }
+        } catch (err) {
+          setGitHubModalStatus(err && err.message ? err.message : 'Error al conectar con GitHub.', 'err');
+        } finally {
+          if (dom.ghSyncSaveConnectBtn) dom.ghSyncSaveConnectBtn.disabled = false;
+        }
+      }
+
+      function unlinkGitHubSync() {
+        if (!isGitHubSyncConfigured()) return;
+        const cfg = loadGitHubSyncConfig();
+        const ok = window.confirm(
+          `¿Desconectar la sincronización en nube con «${cfg ? cfg.repo : 'GitHub'}» en este navegador?\n\n(Tus datos locales y el repositorio de GitHub no se borrarán.)`
+        );
+        if (!ok) return;
+        cancelPostSyncAckCheck();
+        clearGitHubSyncConfig();
+        if (!syncState.handle) {
+          syncState.fileName = '';
+          syncState.lastSavedTimeStr = '';
+          syncState.status = 'local';
+          setPendingLocalChanges(false);
+        }
+        if (dom.ghSyncUnlinkModalBtn) dom.ghSyncUnlinkModalBtn.hidden = true;
+        setGitHubModalStatus('Nube GitHub desconectada en este dispositivo.', '');
+        updateSyncUI();
+        showToast('Nube GitHub desconectada en este navegador.');
+      }
+
       function updateSyncUI() {
         dom.syncStatusPill.className = 'sync-status-pill';
 
         const isDesktopSync = Boolean(syncState.supported);
-        const hasActiveHandle = isDesktopSync && Boolean(syncState.handle);
-        const needsPerm = isDesktopSync && syncState.status === 'needs_permission' && Boolean(syncState.storedHandle);
+        const provider = getActiveSyncProvider(); // 'onedrive' | 'github' | 'none'
+        const hasActiveHandle = provider === 'onedrive';
+        const hasActiveGitHub = provider === 'github';
+        const hasAnyActiveRemote = provider !== 'none';
+        const githubConfigured = isGitHubSyncConfigured();
+        const ghCfg = githubConfigured ? loadGitHubSyncConfig() : null;
+        const needsPerm = isDesktopSync && !hasActiveHandle && syncState.status === 'needs_permission' && Boolean(syncState.storedHandle);
         const hasUnsynced = Boolean(syncState.hasPendingLocalChanges);
+        const targetLabel = getActiveSyncDisplayTarget();
 
-        if (dom.syncMenuWrap) dom.syncMenuWrap.hidden = !isDesktopSync;
-        if (dom.syncNowMenuBtn) dom.syncNowMenuBtn.hidden = !hasActiveHandle;
+        if (dom.syncMenuWrap) dom.syncMenuWrap.hidden = false;
+        if (dom.syncNowMenuBtn) dom.syncNowMenuBtn.hidden = !hasAnyActiveRemote;
+        if (dom.syncNowMenuBtnLabel) {
+          dom.syncNowMenuBtnLabel.textContent = hasActiveGitHub
+            ? 'Sincronizar ahora con GitHub'
+            : 'Sincronizar ahora (sobrescribir JSON)';
+        }
+
+        if (dom.oneDriveMenuDivider) dom.oneDriveMenuDivider.hidden = !isDesktopSync;
+        dom.openOneDriveBtn.hidden = !isDesktopSync;
+        dom.createOneDriveBtn.hidden = !isDesktopSync;
+        dom.openOneDriveBtn.disabled = !isDesktopSync;
+        dom.createOneDriveBtn.disabled = !isDesktopSync;
         dom.reloadOneDriveBtn.hidden = !hasActiveHandle;
-        dom.unlinkOneDriveBtn.hidden = !hasActiveHandle && !syncState.storedHandle;
+        dom.unlinkOneDriveBtn.hidden = !isDesktopSync || (!hasActiveHandle && !syncState.storedHandle);
         dom.reconnectSyncBtn.hidden = !needsPerm;
         if (dom.quickReconnectBtn) dom.quickReconnectBtn.hidden = !needsPerm;
-        if (dom.quickImportJsonBtn) dom.quickImportJsonBtn.hidden = isDesktopSync;
-        if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !hasActiveHandle;
-        if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !hasActiveHandle;
+
+        if (dom.openGitHubSyncBtn) {
+          dom.openGitHubSyncBtn.classList.toggle('item-accent', !hasAnyActiveRemote && !githubConfigured);
+        }
+        if (dom.openGitHubSyncBtnLabel) {
+          dom.openGitHubSyncBtnLabel.textContent = githubConfigured
+            ? `Nube GitHub (${ghCfg.repo})…`
+            : (isDesktopSync ? 'Nube GitHub (Android / Puente)…' : 'Conectar nube GitHub (1 toque)…');
+        }
+        if (dom.reloadGitHubBtn) dom.reloadGitHubBtn.hidden = !hasActiveGitHub;
+        if (dom.unlinkGitHubBtn) dom.unlinkGitHubBtn.hidden = !githubConfigured;
+
+        // En móvil ocultamos Cargar/Guardar JSON manuales de la barra en cuanto GitHub está conectado (siguen en ⋮)
+        if (dom.quickImportJsonBtn) dom.quickImportJsonBtn.hidden = isDesktopSync || hasActiveGitHub;
+        if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !hasAnyActiveRemote;
+        if (dom.biSyncReloadRemoteBtn) {
+          dom.biSyncReloadRemoteBtn.hidden = !hasAnyActiveRemote;
+          dom.biSyncReloadRemoteBtn.textContent = hasActiveGitHub ? 'Recargar desde GitHub' : 'Recargar desde OneDrive';
+        }
 
         if (dom.quickExportJsonBtn) {
+          dom.quickExportJsonBtn.hidden = !isDesktopSync && hasActiveGitHub;
           dom.quickExportJsonBtn.className = 'quick-json-btn';
           if (!isDesktopSync) {
             if (dom.quickExportJsonBtnText) dom.quickExportJsonBtnText.textContent = 'Guardar JSON';
             if (hasUnsynced) {
               dom.quickExportJsonBtn.classList.add('has-pending');
               if (dom.quickExportDot) dom.quickExportDot.hidden = false;
-              dom.quickExportJsonBtn.title = 'Hay cambios locales · Pulsa para descargar onenote-kanban.json y subirlo a OneDrive';
+              dom.quickExportJsonBtn.title = 'Hay cambios locales · Descargar JSON manual o conecta «Nube GitHub» para sincronizar en 1 toque';
             } else {
               if (dom.quickExportDot) dom.quickExportDot.hidden = true;
-              dom.quickExportJsonBtn.title = '2. Descargar onenote-kanban.json con tus cambios para subirlo a OneDrive';
+              dom.quickExportJsonBtn.title = 'Descargar copia JSON manual';
             }
           } else {
             if (dom.quickExportJsonBtnText) dom.quickExportJsonBtnText.textContent = 'Exportar JSON';
@@ -14511,14 +15314,14 @@
         }
 
         if (dom.manualSyncBtn) {
-          dom.manualSyncBtn.hidden = !hasActiveHandle;
+          dom.manualSyncBtn.hidden = !hasAnyActiveRemote;
           dom.manualSyncBtn.className = 'manual-sync-btn';
           if (syncState.isWriting || syncState.status === 'saving') {
             dom.manualSyncBtn.classList.add('is-syncing');
             dom.manualSyncBtn.disabled = true;
             if (dom.manualSyncDot) dom.manualSyncDot.hidden = true;
             if (dom.manualSyncBtnText) dom.manualSyncBtnText.textContent = 'Sincronizando…';
-            dom.manualSyncBtn.title = `Sobrescribiendo ${syncState.fileName}...`;
+            dom.manualSyncBtn.title = `Sincronizando con ${targetLabel}...`;
           } else {
             dom.manualSyncBtn.disabled = false;
             if (hasUnsynced || syncState.status === 'error') {
@@ -14527,11 +15330,11 @@
               if (dom.manualSyncBtnText) {
                 dom.manualSyncBtnText.textContent = syncState.status === 'error' ? 'Reintentar sync' : 'Sincronizar';
               }
-              dom.manualSyncBtn.title = `Hay cambios pendientes · Pulsa para sobrescribir ${syncState.fileName} con esta sesión (Ctrl+S)`;
+              dom.manualSyncBtn.title = `Hay cambios pendientes · Pulsa para sincronizar con ${targetLabel} (Ctrl+S)`;
             } else {
               if (dom.manualSyncDot) dom.manualSyncDot.hidden = true;
               if (dom.manualSyncBtnText) dom.manualSyncBtnText.textContent = 'Sincronizar';
-              dom.manualSyncBtn.title = `Forzar sincronización: sobrescribir ${syncState.fileName} con esta sesión (Ctrl+S)`;
+              dom.manualSyncBtn.title = `Forzar sincronización con ${targetLabel} (Ctrl+S)`;
             }
           }
         }
@@ -14544,54 +15347,103 @@
           }
         };
 
-        if (!isDesktopSync) {
-          dom.openOneDriveBtn.disabled = true;
-          dom.createOneDriveBtn.disabled = true;
-          setStatusLabels('JSON manual', 'Modo móvil/manual: usa «Cargar JSON» al abrir y «Guardar JSON» al terminar');
+        if (!isDesktopSync && !hasActiveGitHub) {
+          dom.syncStatusPill.classList.add('cloud-unlinked');
+          setStatusLabels(
+            'Conectar nube',
+            'Modo móvil: pulsa para conectar «Nube GitHub Privado» (sincronización en 1 toque con tu OneDrive de empresa)'
+          );
           updateBiSyncIndicators();
           return;
         }
 
+        const providerBadgeName = hasActiveGitHub ? 'GitHub' : 'OneDrive';
         switch (syncState.status) {
           case 'synced':
             dom.syncStatusPill.classList.add('synced');
-            setStatusLabels('OneDrive', `Sincronizado: ${syncState.fileName}${syncState.lastSavedTimeStr ? ` (${syncState.lastSavedTimeStr})` : ''} · Sincronización manual`);
+            setStatusLabels(
+              providerBadgeName,
+              `Sincronizado (${providerBadgeName}): ${targetLabel}${syncState.lastSavedTimeStr ? ` (${syncState.lastSavedTimeStr})` : ''} · Sincronización manual`
+            );
             break;
           case 'dirty':
             dom.syncStatusPill.classList.add('dirty');
-            setStatusLabels('Sin sincronizar', `Cambios locales en ${syncState.fileName} · Pulsa «Sincronizar» (Ctrl+S) para sobrescribir el JSON`);
+            setStatusLabels(
+              'Sin sincronizar',
+              `Cambios locales pendientes para ${targetLabel} · Pulsa «Sincronizar» para subirlos`
+            );
             break;
           case 'saving':
             dom.syncStatusPill.classList.add('saving');
-            setStatusLabels('Sincronizando…', `Sobrescribiendo ${syncState.fileName} desde esta sesión...`);
+            setStatusLabels('Sincronizando…', `Enviando esta sesión a ${targetLabel}...`);
             break;
           case 'needs_permission':
             dom.syncStatusPill.classList.add('warning');
             setStatusLabels('Reconectar', `Permiso pendiente: ${syncState.fileName || 'archivo OneDrive'} · Pulsa «Cargar OneDrive»`);
             break;
+          case 'offline':
+            dom.syncStatusPill.classList.add('offline');
+            setStatusLabels(
+              'Offline',
+              `Sin conexión a ${targetLabel} · Trabajando con copia local (pulsa «Sincronizar» cuando tengas red)`
+            );
+            break;
           case 'error':
             dom.syncStatusPill.classList.add('error');
-            setStatusLabels('Error sync', `Error sincronizando ${syncState.fileName} (respaldado localmente)`);
+            setStatusLabels('Error sync', `Error sincronizando con ${targetLabel} (tus cambios siguen seguros en local)`);
             break;
           default:
-            setStatusLabels('Local', 'Modo local (sin archivo OneDrive vinculado)');
+            setStatusLabels('Local', 'Modo local (sin archivo OneDrive ni nube GitHub vinculados)');
             break;
         }
         updateBiSyncIndicators();
       }
 
+      async function initGitHubSyncOnStartupIfConfigured() {
+        const ghCfg = loadGitHubSyncConfig();
+        if (!ghCfg) return false;
+        syncState.fileName = ghCfg.path;
+        if (ghCfg.lastSha) syncState.githubLastSha = ghCfg.lastSha;
+
+        let hadUnsyncedOffline = false;
+        try {
+          hadUnsyncedOffline = localStorage.getItem(GITHUB_PENDING_LOCAL_KEY) === '1';
+        } catch (_) {}
+
+        if (hadUnsyncedOffline) {
+          syncState.hasPendingLocalChanges = true;
+          syncState.status = 'dirty';
+          updateSyncUI();
+          showToast(
+            'Tienes cambios locales pendientes de una sesión anterior. Pulsa «Sincronizar» para enviarlos a GitHub/OneDrive.',
+            'warning',
+            5000
+          );
+          return true;
+        }
+
+        await readFromLinkedFile(false, { silentNetworkError: true });
+        return true;
+      }
+
       async function initSyncOnStartup() {
         if (!syncState.supported) {
-          updateSyncUI();
-          if (!syncState.isMobile) {
-            showEnvBanner('Tu navegador no soporta la File System Access API (requiere Chrome, Edge o Brave en escritorio). Usa «Cargar JSON» y «Guardar JSON».');
+          const usedGitHub = await initGitHubSyncOnStartupIfConfigured();
+          if (!usedGitHub) {
+            updateSyncUI();
+            if (!syncState.isMobile) {
+              showEnvBanner('Tu navegador no soporta la File System Access API. Puedes conectar «Nube GitHub» o usar «Importar / Exportar JSON».');
+            }
           }
           return;
         }
 
         const stored = await loadHandleFromIDB();
         if (!stored) {
-          updateSyncUI();
+          const usedGitHub = await initGitHubSyncOnStartupIfConfigured();
+          if (!usedGitHub) {
+            updateSyncUI();
+          }
           return;
         }
 
@@ -14768,21 +15620,52 @@
         }
       }
 
-      async function readFromLinkedFile(notify = false) {
-        if (!syncState.handle) return false;
-        try {
+      async function readRemoteRawJsonPayload() {
+        const provider = getActiveSyncProvider();
+        if (provider === 'onedrive') {
           const file = await syncState.handle.getFile();
           const text = await file.text();
-          const cleanText = text.replace(/^\uFEFF/, '');
+          return { provider, text, lastModified: file.lastModified, notFound: false };
+        }
+        if (provider === 'github') {
+          const ghCfg = loadGitHubSyncConfig();
+          if (!ghCfg) return { provider: 'none', text: '', lastModified: 0, notFound: true };
+          const remote = await githubFetchRemoteFile(ghCfg);
+          return {
+            provider,
+            text: remote.text || '',
+            lastModified: Date.now(),
+            notFound: Boolean(remote.notFound),
+            sha: remote.sha || ''
+          };
+        }
+        return { provider: 'none', text: '', lastModified: 0, notFound: true };
+      }
+
+      async function readFromLinkedFile(notify = false, { silentNetworkError = false } = {}) {
+        const provider = getActiveSyncProvider();
+        if (provider === 'none') return false;
+        const sourceName = provider === 'github' ? 'GitHub' : 'OneDrive';
+        try {
+          const payload = await readRemoteRawJsonPayload();
+          if (provider === 'github' && payload.notFound) {
+            syncState.status = syncState.hasPendingLocalChanges ? 'dirty' : 'local';
+            updateSyncUI();
+            if (notify) {
+              showToast('El archivo aún no existe en el repositorio privado de GitHub. Pulsa «Sincronizar» para subirlo.', 'warning');
+            }
+            return false;
+          }
+          const cleanText = String(payload.text || '').replace(/^\uFEFF/, '');
           if (!cleanText.trim()) {
-            console.warn('Archivo remoto vacío (posible sincronización en curso de OneDrive). Lectura omitida.');
-            if (notify) showToast('El archivo está vacío o sincronizándose. Intenta recargar en unos segundos.', 'warning');
+            console.warn(`Archivo remoto vacío en ${sourceName}. Lectura omitida.`);
+            if (notify) showToast('El archivo remoto está vacío o sincronizándose. Intenta recargar en unos segundos.', 'warning');
             return false;
           }
           const { parsed, recovered } = parseJsonWithTrailingRecovery(cleanText);
           const valid = validateAndNormalizeSchema(parsed);
           if (!valid) {
-            showToast('El archivo JSON de OneDrive no tiene un formato Kanban válido.', 'error');
+            showToast(`El archivo JSON de ${sourceName} no tiene un formato Kanban válido.`, 'error');
             return false;
           }
           const previousOutbox = state && Array.isArray(state.syncOutbox) ? state.syncOutbox : [];
@@ -14806,8 +15689,8 @@
           const routedRemote = routeOutlookCardsInState(state);
           saveLocalState();
           snapshotDispatchedOutboxOps();
-          syncState.lastKnownModified = file.lastModified;
-          syncState.hasPendingLocalChanges = false;
+          syncState.lastKnownModified = payload.lastModified || Date.now();
+          setPendingLocalChanges(false);
           syncState.status = 'synced';
           syncState.lastSavedTimeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           updateArchiveCounter();
@@ -14825,12 +15708,12 @@
           updateSyncUI();
           if (recovered) {
             showToast(
-              'Archivo JSON reparado al cargar (pulsa «Sincronizar» cuando quieras limpiar el archivo en OneDrive).',
+              `Archivo JSON reparado al cargar (pulsa «Sincronizar» cuando quieras limpiar el archivo en ${sourceName}).`,
               'warning'
             );
           } else if (ackSummary.errorCount > 0) {
             showToast(
-              `Power Automate/OneNote devolvió ${ackSummary.errorCount} error(es) de sincronización. Revisa el Centro Bidireccional.`,
+              `Outlook/OneNote devolvió ${ackSummary.errorCount} error(es) de sincronización. Revisa el Centro Bidireccional.`,
               'error'
             );
           } else if (ackSummary.ackedCount > 0) {
@@ -14844,31 +15727,35 @@
               'success'
             );
           } else if (notify) {
-            showToast(`Última versión cargada desde ${syncState.fileName}.`, 'success');
+            showToast(`Última versión cargada desde ${getActiveSyncDisplayTarget()}.`, 'success');
           }
           return true;
         } catch (err) {
-          console.error('Error leyendo archivo vinculado:', err);
-          if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') && syncState.storedHandle) {
+          console.error(`Error leyendo desde ${sourceName}:`, err);
+          if (provider === 'onedrive' && err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') && syncState.storedHandle) {
             syncState.handle = null;
             syncState.status = 'needs_permission';
             updateSyncUI();
             showToast('Se necesita permiso para leer el archivo de OneDrive. Pulsa «Cargar OneDrive».', 'warning');
+          } else if (provider === 'github' && silentNetworkError && isLikelyNetworkOfflineError(err)) {
+            syncState.status = syncState.hasPendingLocalChanges ? 'dirty' : 'offline';
+            updateSyncUI();
           } else {
-            syncState.status = 'error';
+            syncState.status = (provider === 'github' && isLikelyNetworkOfflineError(err)) ? 'offline' : 'error';
             updateSyncUI();
             const detail = err && (err.message || err.name) ? ` (${err.message || err.name})` : '';
-            showToast(`Error al leer el archivo de OneDrive${detail}.`, 'error');
+            showToast(`Error al leer desde ${sourceName}${detail}.`, 'error');
           }
           return false;
         }
       }
 
       async function confirmAndReloadFromLinkedFile() {
-        if (!syncState.handle) return false;
+        if (!hasActiveRemoteSync()) return false;
+        const target = getActiveSyncDisplayTarget();
         if (syncState.hasPendingLocalChanges) {
           const ok = window.confirm(
-            `Tienes cambios locales sin sincronizar en esta sesión.\n\n¿Seguro que quieres recargar desde ${syncState.fileName} y descartar los cambios locales?`
+            `Tienes cambios locales sin sincronizar en esta sesión.\n\n¿Seguro que quieres recargar desde ${target} y descartar los cambios locales?`
           );
           if (!ok) return false;
         }
@@ -14917,11 +15804,11 @@
       }
 
       async function absorbRemoteOneNoteTreeOnly() {
-        if (!syncState.handle || !state) return false;
+        if (!hasActiveRemoteSync() || !state) return false;
         try {
-          const file = await syncState.handle.getFile();
-          const text = await file.text();
-          const cleanText = text.replace(/^\uFEFF/, '');
+          const payload = await readRemoteRawJsonPayload();
+          if (payload.notFound) return false;
+          const cleanText = String(payload.text || '').replace(/^\uFEFF/, '');
           if (!cleanText.trim()) return false;
           const { parsed } = parseJsonWithTrailingRecovery(cleanText);
           if (!parsed || typeof parsed !== 'object') return false;
@@ -14958,13 +15845,13 @@
           inboundOutlookUpdated: 0,
           inboundOutlookDeleted: 0
         };
-        if (!syncState.handle || !state) return result;
+        if (!hasActiveRemoteSync() || !state) return result;
 
         let remote = null;
         try {
-          const file = await syncState.handle.getFile();
-          const text = await file.text();
-          const cleanText = text.replace(/^\uFEFF/, '');
+          const payload = await readRemoteRawJsonPayload();
+          if (payload.notFound) return result;
+          const cleanText = String(payload.text || '').replace(/^\uFEFF/, '');
           if (!cleanText.trim()) return result;
           const { parsed } = parseJsonWithTrailingRecovery(cleanText);
           if (!parsed || typeof parsed !== 'object') return result;
@@ -15447,19 +16334,19 @@
 
       function schedulePostSyncAckCheck(delaysMs = [5000, 12000], { checkInbound = false } = {}) {
         cancelPostSyncAckCheck();
-        if (!syncState.handle || !Array.isArray(delaysMs) || delaysMs.length === 0) return;
+        if (!hasActiveRemoteSync() || !Array.isArray(delaysMs) || delaysMs.length === 0) return;
         const seq = postSyncAckSeq;
         const [nextDelay, ...restDelays] = delaysMs;
         postSyncAckTimer = setTimeout(async () => {
           postSyncAckTimer = null;
-          if (seq !== postSyncAckSeq || !syncState.handle || syncState.isWriting || postSyncCheckRunning) return;
+          if (seq !== postSyncAckSeq || !hasActiveRemoteSync() || syncState.isWriting || postSyncCheckRunning) return;
           const countsBefore = countPendingOutbox(state && state.syncOutbox);
           if (countsBefore.pendingCount === 0 && !checkInbound) return;
 
           postSyncCheckRunning = true;
           try {
             const absorbed = await absorbRemoteSyncAcksBeforeWrite();
-            if (seq !== postSyncAckSeq || !syncState.handle || syncState.isWriting) return;
+            if (seq !== postSyncAckSeq || !hasActiveRemoteSync() || syncState.isWriting) return;
             const inboundSummary = formatInboundOutlookSummary(absorbed);
             if (hasAbsorbedChanges(absorbed)) {
               saveLocalState();
@@ -15494,12 +16381,15 @@
       }
 
       async function writeToLinkedFile({ absorbAcks = true, notify = true } = {}) {
-        if (!syncState.handle) {
+        const provider = getActiveSyncProvider();
+        if (provider === 'none') {
           if (notify) {
             if (syncState.status === 'needs_permission' && syncState.storedHandle) {
               showToast('Pulsa primero «Cargar OneDrive» para reconectar el archivo.', 'warning');
+            } else if (!syncState.supported) {
+              showToast('Conecta primero un repositorio privado en «Conectar nube → Nube GitHub».', 'warning');
             } else {
-              showToast('Vincula primero un archivo onenote-kanban.json desde el menú OneDrive.', 'warning');
+              showToast('Vincula primero un archivo onenote-kanban.json (OneDrive) o configura «Nube GitHub».', 'warning');
             }
           }
           return false;
@@ -15510,6 +16400,8 @@
           return false;
         }
 
+        const sourceName = provider === 'github' ? 'GitHub' : 'OneDrive';
+        const targetLabel = getActiveSyncDisplayTarget();
         cancelPostSyncAckCheck();
         syncState.isWriting = true;
         let writable = null;
@@ -15544,22 +16436,32 @@
             .filter(op => op && op.opId && op.status === 'pending')
             .map(op => ({ opId: op.opId, updatedAt: op.updatedAt || '', action: op.action || '' }));
 
-          writable = await syncState.handle.createWritable({ keepExistingData: false });
-          if (typeof writable.truncate === 'function') {
-            await writable.truncate(0);
-          }
-          await writable.write(serializedPayload);
-          await writable.close();
-          writable = null;
+          if (provider === 'onedrive') {
+            writable = await syncState.handle.createWritable({ keepExistingData: false });
+            if (typeof writable.truncate === 'function') {
+              await writable.truncate(0);
+            }
+            await writable.write(serializedPayload);
+            await writable.close();
+            writable = null;
 
-          const updatedFile = await syncState.handle.getFile();
-          syncState.lastKnownModified = updatedFile.lastModified;
+            const updatedFile = await syncState.handle.getFile();
+            syncState.lastKnownModified = updatedFile.lastModified;
+          } else {
+            const ghCfg = loadGitHubSyncConfig();
+            if (!ghCfg) {
+              throw new Error('Configuración de GitHub no disponible.');
+            }
+            await githubWriteRemoteFile(ghCfg, serializedPayload, syncState.githubLastSha);
+            syncState.lastKnownModified = Date.now();
+          }
+
           const mutatedDuringWrite = (syncState.stateMutationEpoch || 0) !== writeEpoch;
           if (!mutatedDuringWrite) {
-            syncState.hasPendingLocalChanges = false;
+            setPendingLocalChanges(false);
             syncState.status = 'synced';
           } else {
-            syncState.hasPendingLocalChanges = true;
+            setPendingLocalChanges(true);
             syncState.status = 'dirty';
             syncState.pendingWrite = true;
           }
@@ -15582,45 +16484,45 @@
           updateSyncUI();
 
           const counts = countPendingOutbox(state.syncOutbox);
+          const ackDelays = provider === 'github' ? [12000, 26000] : [5000, 12000];
+          const inboundOnlyDelays = provider === 'github' ? [14000] : [5000];
           if (counts.pendingCount > 0) {
-            // Comprobación puntual de solo lectura (5s y 12s) para recoger la confirmación del puente local (OneNote + Outlook)
-            schedulePostSyncAckCheck([5000, 12000], { checkInbound: true });
+            schedulePostSyncAckCheck(ackDelays, { checkInbound: true });
           } else if (absorbAcks) {
-            // Comprobación puntual de solo lectura a los 5s para recoger cambios entrantes recién leídos de Outlook Desktop
-            schedulePostSyncAckCheck([5000], { checkInbound: true });
+            schedulePostSyncAckCheck(inboundOnlyDelays, { checkInbound: true });
           }
 
           if (notify) {
             const inboundSummary = formatInboundOutlookSummary(ackAbsorb);
             if (ackAbsorb.errorCount > 0) {
               showToast(
-                `JSON sobrescrito en OneDrive, pero hubo ${ackAbsorb.errorCount} error(es) previo(s) en Outlook/OneNote. Revisa el Centro Bidireccional.`,
+                `JSON sincronizado en ${sourceName}, pero hubo ${ackAbsorb.errorCount} error(es) previo(s) en Outlook/OneNote. Revisa el Centro Bidireccional.`,
                 'warning'
               );
             } else if (inboundSummary && counts.pendingCount > 0) {
               showToast(
-                `Sincronizado: Outlook (${inboundSummary}) y ${counts.pendingCount} cambio(s) enviado(s).`,
+                `Sincronizado (${sourceName}): Outlook (${inboundSummary}) y ${counts.pendingCount} cambio(s) enviado(s).`,
                 'success'
               );
             } else if (inboundSummary) {
-              showToast(`Sincronizado con OneDrive · Outlook: ${inboundSummary}.`, 'success');
+              showToast(`Sincronizado con ${sourceName} · Outlook: ${inboundSummary}.`, 'success');
             } else if (ackAbsorb.ackedCount > 0 && counts.pendingCount > 0) {
               showToast(
-                `Sincronizado: ${ackAbsorb.ackedCount} confirmación(es) absorbida(s) y ${counts.pendingCount} cambio(s) enviado(s) al JSON.`,
+                `Sincronizado (${sourceName}): ${ackAbsorb.ackedCount} confirmación(es) absorbida(s) y ${counts.pendingCount} cambio(s) enviado(s).`,
                 'success'
               );
             } else if (ackAbsorb.ackedCount > 0) {
               showToast(
-                `Sincronizado con OneDrive (${ackAbsorb.ackedCount} confirmación(es) de Outlook/OneNote absorbida(s)).`,
+                `Sincronizado con ${sourceName} (${ackAbsorb.ackedCount} confirmación(es) de Outlook/OneNote absorbida(s)).`,
                 'success'
               );
             } else if (counts.pendingCount > 0) {
               showToast(
-                `Sincronizado con OneDrive (${counts.pendingCount} operación(es) enviadas a Outlook/OneNote).`,
+                `Sincronizado con ${sourceName} (${counts.pendingCount} operación(es) enviadas a Outlook/OneNote).`,
                 'success'
               );
             } else {
-              showToast(`Sincronizado: ${syncState.fileName} sobrescrito con esta sesión.`, 'success');
+              showToast(`Sincronizado: ${targetLabel} actualizado con esta sesión.`, 'success');
             }
           }
           return true;
@@ -15628,22 +16530,23 @@
           if (writable) {
             try { await writable.abort(); } catch (_) {}
           }
-          console.error('Error escribiendo en archivo vinculado:', err);
+          console.error(`Error escribiendo en ${sourceName}:`, err);
           syncState.isWriting = false;
-          if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') && syncState.storedHandle) {
+          if (provider === 'onedrive' && err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') && syncState.storedHandle) {
             syncState.handle = null;
             syncState.status = 'needs_permission';
             updateSyncUI();
             showToast('Se necesita permiso para escribir en OneDrive. Pulsa «Cargar OneDrive».', 'warning');
           } else {
-            syncState.status = 'error';
+            syncState.status = (provider === 'github' && isLikelyNetworkOfflineError(err)) ? 'offline' : 'error';
             updateSyncUI();
-            showToast('Error guardando en OneDrive (tus cambios siguen seguros en local).', 'error');
+            const detail = err && err.message ? ` ${err.message}` : '';
+            showToast(`Error guardando en ${sourceName} (tus cambios siguen seguros en local).${detail}`, 'error', 6000);
           }
           return false;
         } finally {
           syncState.isWriting = false;
-          if (syncState.pendingWrite && syncState.handle) {
+          if (syncState.pendingWrite && hasActiveRemoteSync()) {
             syncState.pendingWrite = false;
             writeToLinkedFile({ absorbAcks: true, notify });
           } else {
@@ -15656,15 +16559,16 @@
         cancelPostSyncAckCheck();
         syncState.handle = null;
         syncState.storedHandle = null;
-        syncState.fileName = '';
+        const ghCfg = loadGitHubSyncConfig();
+        syncState.fileName = ghCfg ? ghCfg.path : '';
         syncState.lastKnownModified = 0;
         syncState.lastSavedTimeStr = '';
-        syncState.hasPendingLocalChanges = false;
+        setPendingLocalChanges(false);
         syncState.isWriting = false;
         syncState.pendingWrite = false;
         syncState.dispatchedOps.clear();
         syncState.consumedAckKeys.clear();
-        syncState.status = 'local';
+        syncState.status = ghCfg ? 'synced' : 'local';
         await clearHandleFromIDB();
         updateSyncUI();
         showToast('Archivo de OneDrive desvinculado.');
@@ -17019,9 +17923,15 @@
         if (dom.biSyncMetricSynced) dom.biSyncMetricSynced.textContent = String(history.length);
         if (dom.biSyncMetricWriter) dom.biSyncMetricWriter.textContent = (state.syncMeta && state.syncMeta.lastWriter) || 'nexus';
 
-        if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !syncState.handle;
+        const activeRemote = hasActiveRemoteSync();
+        if (dom.biSyncForceSyncBtn) dom.biSyncForceSyncBtn.hidden = !activeRemote;
         if (dom.biSyncRetryErrorsBtn) dom.biSyncRetryErrorsBtn.hidden = errors.length === 0;
-        if (dom.biSyncReloadRemoteBtn) dom.biSyncReloadRemoteBtn.hidden = !syncState.handle;
+        if (dom.biSyncReloadRemoteBtn) {
+          dom.biSyncReloadRemoteBtn.hidden = !activeRemote;
+          dom.biSyncReloadRemoteBtn.textContent = getActiveSyncProvider() === 'github'
+            ? 'Recargar desde GitHub'
+            : 'Recargar desde OneDrive';
+        }
         if (dom.biSyncClearDeletedBtn) {
           const deletedCount = Array.isArray(state.syncDeleted) ? state.syncDeleted.length : 0;
           dom.biSyncClearDeletedBtn.hidden = deletedCount === 0;
@@ -17187,24 +18097,26 @@
         refreshSyncMeta('nexus');
         persistState();
 
-        if (!syncState.handle) {
-          showToast('Solicitud guardada localmente. Vincula primero tu archivo onenote-kanban.json de OneDrive para comunicarte con el puente.', 'warning');
+        const provider = getActiveSyncProvider();
+        if (provider === 'none') {
+          showToast('Solicitud guardada localmente. Vincula OneDrive o conecta «Nube GitHub» para comunicarte con el puente.', 'warning');
           return;
         }
 
         const written = await writeToLinkedFile({ absorbAcks: true, notify: false });
         if (!written) return;
 
+        const waitMs = provider === 'github' ? 15000 : 4500;
         showToast('Solicitud de refresco enviada al puente de OneNote Desktop. Comprobando árbol en unos segundos…', 'success');
         if (oneNoteTreeRefreshTimer) clearTimeout(oneNoteTreeRefreshTimer);
         oneNoteTreeRefreshTimer = setTimeout(async () => {
           oneNoteTreeRefreshTimer = null;
-          if (!syncState.handle) return;
+          if (!hasActiveRemoteSync()) return;
           const updated = await absorbRemoteOneNoteTreeOnly();
           if (updated) {
             showToast('Árbol de secciones y notas de OneNote actualizado.', 'success');
           }
-        }, 4500);
+        }, waitMs);
       }
 
       function renderBiSyncGuideTab() {
@@ -27652,9 +28564,9 @@
           if (shareFile) {
             try {
               await navigator.share({ files: [shareFile], title: fileName });
-              syncState.hasPendingLocalChanges = false;
+              if (!hasActiveRemoteSync()) setPendingLocalChanges(false);
               updateSyncUI();
-              showToast(`Compartido «${fileName}». En OneDrive elige la carpeta compartida y reemplaza el archivo.`, 'success');
+              showToast(`Compartido «${fileName}».`, 'success');
               return;
             } catch (err) {
               if (err && err.name === 'AbortError') return;
@@ -27666,9 +28578,9 @@
           }
         }
         downloadJsonBlob(json, fileName);
-        syncState.hasPendingLocalChanges = false;
+        if (!hasActiveRemoteSync()) setPendingLocalChanges(false);
         updateSyncUI();
-        showToast(`${failReason}. Descargado «${fileName}» en Descargas; súbelo a OneDrive.`, 'warning');
+        showToast(`${failReason}. Descargado «${fileName}» en Descargas.`, 'warning');
       }
 
       function importJsonFile(file) {
@@ -27703,7 +28615,12 @@
             const pruned = pruneResurrectedCardsInState(state);
             const routed = routeOutlookCardsInState(state);
             saveLocalState();
-            syncState.hasPendingLocalChanges = false;
+            if (hasActiveRemoteSync()) {
+              setPendingLocalChanges(true);
+              syncState.status = 'dirty';
+            } else {
+              setPendingLocalChanges(false);
+            }
             updateArchiveCounter();
             updateSyncUI();
             renderActiveView();
@@ -28784,6 +29701,69 @@ self.addEventListener('fetch', (event) => {
           closeAllFilterDropdowns();
           unlinkOneDriveFile();
         });
+        if (dom.openGitHubSyncBtn) {
+          dom.openGitHubSyncBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            openGitHubSyncModal();
+          });
+        }
+        if (dom.reloadGitHubBtn) {
+          dom.reloadGitHubBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            confirmAndReloadFromLinkedFile();
+          });
+        }
+        if (dom.unlinkGitHubBtn) {
+          dom.unlinkGitHubBtn.addEventListener('click', () => {
+            closeAllFilterDropdowns();
+            unlinkGitHubSync();
+          });
+        }
+        if (dom.closeGitHubSyncModalBtn) {
+          dom.closeGitHubSyncModalBtn.addEventListener('click', closeGitHubSyncModal);
+        }
+        if (dom.closeGitHubSyncFooterBtn) {
+          dom.closeGitHubSyncFooterBtn.addEventListener('click', closeGitHubSyncModal);
+        }
+        if (dom.githubSyncModalBackdrop) {
+          dom.githubSyncModalBackdrop.addEventListener('click', (e) => {
+            if (e.target === dom.githubSyncModalBackdrop) closeGitHubSyncModal();
+          });
+        }
+        if (dom.ghSyncToggleTokenBtn && dom.ghSyncTokenInput) {
+          dom.ghSyncToggleTokenBtn.addEventListener('click', () => {
+            const nextType = dom.ghSyncTokenInput.type === 'password' ? 'text' : 'password';
+            dom.ghSyncTokenInput.type = nextType;
+            dom.ghSyncToggleTokenBtn.textContent = nextType === 'password' ? 'Mostrar' : 'Ocultar';
+          });
+        }
+        [dom.ghSyncRepoInput, dom.ghSyncPathInput, dom.ghSyncBranchInput].forEach(inp => {
+          if (inp) inp.addEventListener('input', updateGitHubModalPsPreview);
+        });
+        if (dom.ghSyncTestBtn) {
+          dom.ghSyncTestBtn.addEventListener('click', testGitHubSyncFromModal);
+        }
+        if (dom.ghSyncSaveConnectBtn) {
+          dom.ghSyncSaveConnectBtn.addEventListener('click', saveAndConnectGitHubSyncFromModal);
+        }
+        if (dom.ghSyncUnlinkModalBtn) {
+          dom.ghSyncUnlinkModalBtn.addEventListener('click', unlinkGitHubSync);
+        }
+        if (dom.ghSyncCopyPsBtn) {
+          dom.ghSyncCopyPsBtn.addEventListener('click', () => {
+            const hasTypedToken = Boolean(dom.ghSyncTokenInput && dom.ghSyncTokenInput.value.trim());
+            const cmd = buildGitHubBridgePowerShellCommand({ includeRealToken: hasTypedToken });
+            copyTextToClipboard(
+              cmd,
+              hasTypedToken
+                ? 'Comando PowerShell copiado (con tu token listo para pegar en Windows).'
+                : 'Comando PowerShell copiado (sustituye PEGA_AQUI_TU_TOKEN por tu token).'
+            );
+          });
+        }
+        if (dom.ghSyncDownloadBridgeBtn) {
+          dom.ghSyncDownloadBridgeBtn.addEventListener('click', downloadOneNoteBridgeScript);
+        }
         dom.dismissEnvBannerBtn.addEventListener('click', () => {
           dom.envBanner.hidden = true;
         });
@@ -28791,7 +29771,7 @@ self.addEventListener('fetch', (event) => {
         // Aviso anti-olvido al salir si hay cambios locales sin sincronizar al JSON
         window.addEventListener('beforeunload', (e) => {
           const hasPendingSync = Boolean(
-            (syncState.handle && (syncState.hasPendingLocalChanges || syncState.isWriting)) ||
+            (hasActiveRemoteSync() && (syncState.hasPendingLocalChanges || syncState.isWriting)) ||
             (!syncState.supported && syncState.hasPendingLocalChanges)
           );
           if (hasPendingSync) {
@@ -29440,7 +30420,7 @@ self.addEventListener('fetch', (event) => {
         document.addEventListener('keydown', (e) => {
           if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
             e.preventDefault();
-            if (syncState.supported && syncState.handle) {
+            if (hasActiveRemoteSync()) {
               writeToLinkedFile({ absorbAcks: true, notify: true });
             } else {
               exportJsonFile();
@@ -29458,7 +30438,8 @@ self.addEventListener('fetch', (event) => {
             dom.archiveModalBackdrop.classList.contains('open') ||
             dom.pwaModalBackdrop.classList.contains('open') ||
             dom.helpModalBackdrop.classList.contains('open') ||
-            (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open'));
+            (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) ||
+            (dom.githubSyncModalBackdrop && dom.githubSyncModalBackdrop.classList.contains('open'));
 
           if (e.key === 'Escape') {
             const hadOpenDropdown = [
@@ -29476,6 +30457,8 @@ self.addEventListener('fetch', (event) => {
             if (anyModalOpen) {
               if (dom.tagManagerModalBackdrop.classList.contains('open')) {
                 closeTagManagerModal();
+              } else if (dom.githubSyncModalBackdrop && dom.githubSyncModalBackdrop.classList.contains('open')) {
+                closeGitHubSyncModal();
               } else if (dom.biSyncModalBackdrop && dom.biSyncModalBackdrop.classList.contains('open')) {
                 closeBiSyncModal();
               } else if (dom.bulkEditModalBackdrop.classList.contains('open')) {

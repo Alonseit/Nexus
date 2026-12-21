@@ -15,14 +15,16 @@ Aplicación web progresiva (PWA) sin servidor intermedio que unifica **tablero K
 - **Integración con OneNote y Outlook:** pegado inteligente de vínculos de escritorio (`onenote:...`) y web, compatible con flujos de Power Automate.
 - **Sincronización bidireccional (Outbox en JSON + Power Automate):** cualquier cambio hecho en NEXUS (título, fecha/hora, todo el día, etiquetas/categorías, columna, prioridad, completada, archivada, creación o borrado en OneNote) se encola automáticamente en `syncOutbox` con protección anti-bucle (`syncMeta.lastWriter`), sin necesidad de licencia Premium ni apps de Azure/Entra ID. Consulta [`POWER_AUTOMATE_SYNC.md`](./POWER_AUTOMATE_SYNC.md).
 - **Sincronización manual sin servidor (OneDrive / File System Access API):** carga la última versión al abrir la app, trabaja en local sin observación ni escrituras continuas, y fuerza la sobrescritura del JSON desde la sesión activa con el botón **Sincronizar** (`Ctrl+S`), absorbiendo silenciosamente los `syncAcks` y avisando antes de cerrar si quedan cambios sin subir.
+- **Sincronización Android / Móvil en 1 toque (Nube GitHub Privado ↔ Espejo OneDrive):** evita las restricciones Intune/MAM y la falta de sobrescritura de OneDrive en Android leyendo y guardando directamente por HTTPS contra un repositorio privado de GitHub, espejado automáticamente con tu `onenote-kanban.json` de OneDrive de empresa mediante `scripts/nexus-onenote-bridge.ps1` (con token cifrado localmente mediante Windows DPAPI).
 - **Instalable como PWA:** funciona en ventana propia en Chrome, Edge, Android e iOS con soporte offline gracias a `manifest.json` y `sw.js`.
 
 ## Uso rápido
 
 1. Abre **https://alonseit.github.io/Nexus/** en Chrome, Edge o Brave.
 2. *(Opcional)* Pulsa **Instalar App** en la barra superior para añadir **NEXUS** como aplicación de escritorio o móvil.
-3. Pulsa **Abrir JSON (OneDrive)** o **Crear JSON (OneDrive)** para vincular tu archivo `onenote-kanban.json`.
-4. Abre **OneDrive → Bidireccional (Outlook / OneNote)** para consultar la cola de cambios, configurar tus secciones de OneNote y copiar los flujos de Power Automate.
+3. **En PC:** pulsa **Abrir JSON (OneDrive)** o **Crear JSON (OneDrive)** para vincular tu archivo `onenote-kanban.json`.
+4. **En Android / Móvil:** pulsa **Conectar nube → Conectar nube GitHub (1 toque)…**, introduce tu repositorio privado (ej. `Alonseit/nexus-data`) y un *Fine-Grained Token* (`Contents: Read and write`), y ejecuta una vez en tu PC el comando PowerShell mostrado para enlazar `OneDrive ↔ GitHub`.
+5. Abre **Sincronización → Bidireccional (Outlook / OneNote)** para consultar la cola de cambios, configurar tus secciones de OneNote y descargar el puente Windows.
 
 ## Estructura del proyecto
 

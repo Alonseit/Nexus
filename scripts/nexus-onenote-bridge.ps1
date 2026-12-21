@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Puente local Windows v3.6 para NEXUS <-> OneNote Desktop + Outlook Desktop (API COM nativa).
+  Puente local Windows v3.7 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
 
 .DESCRIPTION
   1. OneNote Desktop (COM):
@@ -11,14 +11,18 @@
      - Procesa `outlook:create`, `outlook:update` y `outlook:delete` directamente sobre tu calendario local de Outlook.
      - Importa y actualiza eventos entrantes desde tu calendario de Outlook hacia NEXUS (`Eventos > Agenda`),
        respetando `syncDeletedIds` y vinculando automaticamente eventos previos sin duplicarlos.
-     - Registra toda la actividad de OneNote y Outlook en el mismo archivo `.log`.
-     - Permite apagar los flujos de Power Automate sobre `onenote-kanban.json`, eliminando conflictos de OneDrive.
+     - Registra toda la actividad de OneNote, Outlook y GitHub en el mismo archivo `.log`.
+  3. Espejo Bidireccional OneDrive <-> GitHub Privado (para Android / Movil en 1 clic):
+     - Sincroniza automaticamente tu `onenote-kanban.json` de OneDrive de empresa con un repositorio privado de GitHub
+       usando cabeceras `If-None-Match` (ETag, coste 0 de cuota cuando no hay cambios) y cifrando el token localmente
+       con Windows DPAPI en `%LOCALAPPDATA%\Nexus\github-sync.config.json` (nunca dentro del JSON ni en argumentos de Inicio).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -JsonPath "C:\Users\TuUsuario\OneDrive\onenote-kanban.json" -InstallStartup
+  powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -GitHubRepo "Alonseit/nexus-data" -GitHubToken "github_pat_..." -InstallStartup
+
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -Stop
 #>
@@ -33,6 +37,12 @@ param(
   [int]$OutlookFutureDays = 45,
   [switch]$DisableOutlook,
   [string]$OutlookAccount = "",
+  [string]$GitHubRepo = "",
+  [string]$GitHubToken = "",
+  [string]$GitHubFilePath = "onenote-kanban.json",
+  [string]$GitHubBranch = "",
+  [int]$GitHubSyncSeconds = 10,
+  [switch]$ClearGitHubConfig,
   [string]$LogPath = "",
   [int]$MaxLogKB = 512,
   [switch]$Once,
@@ -44,7 +54,14 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-# Codificacion UTF-8 sin BOM para evitar problemas con JSON / OneDrive / Power Automate
+try {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  if ($null -ne [System.Net.WebRequest]::DefaultWebProxy) {
+    [System.Net.WebRequest]::DefaultWebProxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials
+  }
+} catch {}
+
+# Codificacion UTF-8 sin BOM para evitar problemas con JSON / OneDrive / Power Automate / GitHub
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
@@ -3027,9 +3044,841 @@ function Sync-Cycle {
   }
 }
 
+# ==================== ESPEJO BIDIRECCIONAL ONEDRIVE <-> GITHUB PRIVADO ====================
+
+function Get-NexusLocalAppDataDir {
+  $baseDir = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } elseif ($env:APPDATA) { $env:APPDATA } else { $ScriptDir }
+  $dir = Join-Path $baseDir "Nexus"
+  if (-not (Test-Path -LiteralPath $dir)) {
+    [void](New-Item -ItemType Directory -Path $dir -Force)
+  }
+  return $dir
+}
+
+function Get-GitHubMirrorConfigPath {
+  return (Join-Path (Get-NexusLocalAppDataDir) "github-sync.config.json")
+}
+
+function Get-GitHubMirrorStatePath {
+  return (Join-Path (Get-NexusLocalAppDataDir) "github-sync.state.json")
+}
+
+function Normalize-GitHubRepoName {
+  param([string]$RawRepo)
+  if (-not $RawRepo) { return "" }
+  $s = $RawRepo.Trim()
+  $s = $s -replace '^https?://(www\.)?github\.com/', ''
+  $s = $s -replace '^git@github\.com:', ''
+  $s = $s -replace '\.git$', ''
+  $s = $s.Trim('/')
+  $parts = @($s.Split('/') | Where-Object { $_ -ne "" })
+  if ($parts.Count -lt 2) { return "" }
+  $candidate = "$($parts[0])/$($parts[1])"
+  if ($candidate -match '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') {
+    return $candidate
+  }
+  return ""
+}
+
+function Normalize-GitHubFilePath {
+  param([string]$RawPath)
+  if (-not $RawPath) { return "onenote-kanban.json" }
+  $p = ($RawPath.Trim() -replace '\\', '/').Trim('/')
+  if (-not $p) { return "onenote-kanban.json" }
+  return $p
+}
+
+function Protect-DpapiString {
+  param([string]$PlainText)
+  if (-not $PlainText) { return "" }
+  $sec = ConvertTo-SecureString -String $PlainText -AsPlainText -Force
+  return (ConvertFrom-SecureString -SecureString $sec)
+}
+
+function Unprotect-DpapiString {
+  param([string]$EncryptedText)
+  if (-not $EncryptedText) { return "" }
+  $sec = ConvertTo-SecureString -String $EncryptedText
+  $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+  try {
+    return [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  } finally {
+    if ($bstr -ne [IntPtr]::Zero) {
+      [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+  }
+}
+
+function Save-GitHubMirrorConfig {
+  param(
+    [string]$Repo,
+    [string]$Token,
+    [string]$FilePath,
+    [string]$Branch,
+    [int]$SyncSeconds
+  )
+  $normRepo = Normalize-GitHubRepoName -RawRepo $Repo
+  if (-not $normRepo) {
+    throw "Formato de repositorio GitHub no valido: '$Repo'. Usa 'propietario/repositorio' (ej. Alonseit/nexus-data)."
+  }
+  $cleanToken = if ($Token) { $Token.Trim() } else { "" }
+  if (-not $cleanToken) {
+    throw "El token de GitHub (-GitHubToken) no puede estar vacio."
+  }
+  $normPath = Normalize-GitHubFilePath -RawPath $FilePath
+  $cleanBranch = if ($Branch) { $Branch.Trim() } else { "" }
+  $secVal = if ($SyncSeconds -ge 5) { $SyncSeconds } else { 10 }
+
+  $cfgObj = [ordered]@{
+    repo           = $normRepo
+    filePath       = $normPath
+    branch         = $cleanBranch
+    syncSeconds    = $secVal
+    encryptedToken = (Protect-DpapiString -PlainText $cleanToken)
+    updatedAt      = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+  }
+  $cfgPath = Get-GitHubMirrorConfigPath
+  [System.IO.File]::WriteAllText($cfgPath, ($cfgObj | ConvertTo-Json -Depth 5), $Utf8NoBom)
+  return $cfgPath
+}
+
+function Clear-GitHubMirrorSavedConfig {
+  $cfgPath = Get-GitHubMirrorConfigPath
+  $statePath = Get-GitHubMirrorStatePath
+  $removed = $false
+  if (Test-Path -LiteralPath $cfgPath) {
+    Remove-Item -LiteralPath $cfgPath -Force -ErrorAction SilentlyContinue
+    $removed = $true
+  }
+  if (Test-Path -LiteralPath $statePath) {
+    Remove-Item -LiteralPath $statePath -Force -ErrorAction SilentlyContinue
+  }
+  return $removed
+}
+
+function Resolve-GitHubMirrorConfig {
+  param(
+    [string]$CliRepo,
+    [string]$CliToken,
+    [string]$CliFilePath,
+    [string]$CliBranch,
+    [int]$CliSyncSeconds,
+    [bool]$BoundFilePath = $false,
+    [bool]$BoundBranch = $false,
+    [bool]$BoundSyncSeconds = $false
+  )
+  $saved = $null
+  $cfgPath = Get-GitHubMirrorConfigPath
+  if (Test-Path -LiteralPath $cfgPath) {
+    try {
+      $raw = [System.IO.File]::ReadAllText($cfgPath, $Utf8NoBom)
+      if ($raw -and $raw.Trim()) {
+        $saved = $raw | ConvertFrom-Json
+      }
+    } catch {
+      Write-Log "Aviso leyendo configuracion GitHub guardada ($cfgPath): $($_.Exception.Message)" "WARN"
+    }
+  }
+
+  $repoCandidate = if ($CliRepo -and $CliRepo.Trim()) {
+    $CliRepo
+  } elseif ($env:NEXUS_GITHUB_REPO) {
+    $env:NEXUS_GITHUB_REPO
+  } elseif ($null -ne $saved) {
+    [string](Get-Prop $saved "repo" "")
+  } else {
+    ""
+  }
+
+  $tokenCandidate = if ($CliToken -and $CliToken.Trim()) {
+    $CliToken.Trim()
+  } elseif ($env:NEXUS_GITHUB_TOKEN) {
+    $env:NEXUS_GITHUB_TOKEN.Trim()
+  } elseif ($null -ne $saved) {
+    $enc = [string](Get-Prop $saved "encryptedToken" "")
+    if ($enc) {
+      try { Unprotect-DpapiString -EncryptedText $enc } catch {
+        Write-Log "No se pudo descifrar el token GitHub guardado con DPAPI. Ejecuta de nuevo pasando -GitHubToken." "WARN"
+        ""
+      }
+    } else { "" }
+  } else {
+    ""
+  }
+
+  $normRepo = Normalize-GitHubRepoName -RawRepo $repoCandidate
+  if (-not $normRepo -or -not $tokenCandidate) {
+    return $null
+  }
+
+  $resolvedFilePath = if ($BoundFilePath -and $CliFilePath) {
+    Normalize-GitHubFilePath -RawPath $CliFilePath
+  } elseif ($null -ne $saved -and (Get-Prop $saved "filePath" "")) {
+    Normalize-GitHubFilePath -RawPath ([string](Get-Prop $saved "filePath" "onenote-kanban.json"))
+  } else {
+    Normalize-GitHubFilePath -RawPath $CliFilePath
+  }
+
+  $resolvedBranch = if ($BoundBranch) {
+    if ($CliBranch) { $CliBranch.Trim() } else { "" }
+  } elseif ($null -ne $saved) {
+    [string](Get-Prop $saved "branch" "")
+  } else {
+    if ($CliBranch) { $CliBranch.Trim() } else { "" }
+  }
+
+  $resolvedSec = if ($BoundSyncSeconds -and $CliSyncSeconds -ge 5) {
+    $CliSyncSeconds
+  } elseif ($null -ne $saved -and [int](Get-Prop $saved "syncSeconds" 0) -ge 5) {
+    [int](Get-Prop $saved "syncSeconds" 10)
+  } elseif ($CliSyncSeconds -ge 5) {
+    $CliSyncSeconds
+  } else {
+    10
+  }
+
+  return @{
+    repo        = $normRepo
+    token       = $tokenCandidate
+    filePath    = $resolvedFilePath
+    branch      = $resolvedBranch
+    syncSeconds = $resolvedSec
+  }
+}
+
+function Load-GitHubMirrorState {
+  param([hashtable]$Config)
+  $state = @{
+    lastCheckAt               = [DateTime]::MinValue
+    cachedEtag                = ""
+    cachedRemoteSha           = ""
+    lastSyncedLocalSha256     = ""
+    lastSyncedGitHubBlobSha   = ""
+  }
+  if ($null -eq $Config) { return $state }
+  $statePath = Get-GitHubMirrorStatePath
+  if (Test-Path -LiteralPath $statePath) {
+    try {
+      $raw = [System.IO.File]::ReadAllText($statePath, $Utf8NoBom)
+      if ($raw -and $raw.Trim()) {
+        $parsed = $raw | ConvertFrom-Json
+        $savedRepo = [string](Get-Prop $parsed "repo" "")
+        $savedPath = [string](Get-Prop $parsed "filePath" "")
+        $savedBranch = [string](Get-Prop $parsed "branch" "")
+        if ($savedRepo -eq $Config.repo -and $savedPath -eq $Config.filePath -and $savedBranch -eq $Config.branch) {
+          $state.lastSyncedLocalSha256 = [string](Get-Prop $parsed "lastSyncedLocalSha256" "")
+          $state.lastSyncedGitHubBlobSha = [string](Get-Prop $parsed "lastSyncedGitHubBlobSha" "")
+          $state.cachedRemoteSha = $state.lastSyncedGitHubBlobSha
+        }
+      }
+    } catch {}
+  }
+  return $state
+}
+
+function Save-GitHubMirrorState {
+  param([hashtable]$Config, [hashtable]$MirrorState)
+  if ($null -eq $Config -or $null -eq $MirrorState) { return }
+  try {
+    $obj = [ordered]@{
+      repo                    = $Config.repo
+      filePath                = $Config.filePath
+      branch                  = $Config.branch
+      lastSyncedLocalSha256   = [string]$MirrorState.lastSyncedLocalSha256
+      lastSyncedGitHubBlobSha = [string]$MirrorState.lastSyncedGitHubBlobSha
+      updatedAt               = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+    }
+    $statePath = Get-GitHubMirrorStatePath
+    [System.IO.File]::WriteAllText($statePath, ($obj | ConvertTo-Json -Depth 5), $Utf8NoBom)
+  } catch {}
+}
+
+function Encode-GitHubApiPath {
+  param([string]$FilePath)
+  $norm = Normalize-GitHubFilePath -RawPath $FilePath
+  $segments = @($norm.Split('/') | Where-Object { $_ -ne "" } | ForEach-Object { [System.Uri]::EscapeDataString($_) })
+  return ($segments -join '/')
+}
+
+function Invoke-GitHubApiRequest {
+  param(
+    [string]$Method,
+    [string]$Uri,
+    [string]$Token,
+    [string]$IfNoneMatch = "",
+    [string]$BodyJson = ""
+  )
+  $req = [System.Net.HttpWebRequest]::Create($Uri)
+  $req.Method = $Method
+  $req.UserAgent = "NEXUS-Windows-Bridge/3.7"
+  $req.Accept = "application/vnd.github+json"
+  $req.Headers["Authorization"] = "Bearer $Token"
+  $req.Headers["X-GitHub-Api-Version"] = "2022-11-28"
+  $req.Timeout = 25000
+  $req.ReadWriteTimeout = 25000
+  if ($IfNoneMatch) {
+    $req.Headers["If-None-Match"] = $IfNoneMatch
+  }
+  if ($BodyJson) {
+    $bytes = $Utf8NoBom.GetBytes($BodyJson)
+    $req.ContentType = "application/json; charset=utf-8"
+    $req.ContentLength = $bytes.Length
+    $reqStream = $req.GetRequestStream()
+    try {
+      $reqStream.Write($bytes, 0, $bytes.Length)
+    } finally {
+      $reqStream.Dispose()
+    }
+  }
+
+  $httpResp = $null
+  try {
+    $httpResp = [System.Net.HttpWebResponse]$req.GetResponse()
+    $status = [int]$httpResp.StatusCode
+    $etag = [string]$httpResp.Headers["ETag"]
+    $bodyText = ""
+    $respStream = $httpResp.GetResponseStream()
+    if ($null -ne $respStream) {
+      $reader = New-Object System.IO.StreamReader($respStream, $Utf8NoBom)
+      try { $bodyText = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    }
+    return @{ status = $status; etag = $etag; body = $bodyText }
+  } catch [System.Net.WebException] {
+    $httpResp = $_.Exception.Response -as [System.Net.HttpWebResponse]
+    if ($null -eq $httpResp) { throw }
+    $status = [int]$httpResp.StatusCode
+    $etag = [string]$httpResp.Headers["ETag"]
+    $bodyText = ""
+    try {
+      $errStream = $httpResp.GetResponseStream()
+      if ($null -ne $errStream) {
+        $reader = New-Object System.IO.StreamReader($errStream, $Utf8NoBom)
+        try { $bodyText = $reader.ReadToEnd() } finally { $reader.Dispose() }
+      }
+    } catch {}
+    return @{ status = $status; etag = $etag; body = $bodyText }
+  } finally {
+    if ($null -ne $httpResp) {
+      try { $httpResp.Dispose() } catch {}
+    }
+  }
+}
+
+function Test-GitHubMirrorConnection {
+  param([hashtable]$Config)
+  $uri = "https://api.github.com/repos/$($Config.repo)"
+  $resp = Invoke-GitHubApiRequest -Method "GET" -Uri $uri -Token $Config.token
+  if ($resp.status -eq 401) {
+    throw "Token de GitHub invalido o caducado (HTTP 401)."
+  }
+  if ($resp.status -eq 403) {
+    throw "Acceso denegado por GitHub (HTTP 403). Verifica el permiso Contents: Read and write del token."
+  }
+  if ($resp.status -eq 404) {
+    throw "No se encontro el repositorio '$($Config.repo)' o el token no tiene acceso a el (HTTP 404)."
+  }
+  if ($resp.status -lt 200 -or $resp.status -ge 300) {
+    throw "Error verificando repositorio GitHub '$($Config.repo)' (HTTP $($resp.status))."
+  }
+  $info = $resp.body | ConvertFrom-Json
+  return @{
+    fullName      = [string](Get-Prop $info "full_name" $Config.repo)
+    isPrivate     = [bool](Get-Prop $info "private" $false)
+    defaultBranch = [string](Get-Prop $info "default_branch" "main")
+  }
+}
+
+function Get-GitHubBlobTextBySha {
+  param([hashtable]$Config, [string]$BlobSha)
+  $blobUri = "https://api.github.com/repos/$($Config.repo)/git/blobs/$([System.Uri]::EscapeDataString($BlobSha))"
+  $resp = Invoke-GitHubApiRequest -Method "GET" -Uri $blobUri -Token $Config.token
+  if ($resp.status -lt 200 -or $resp.status -ge 300) {
+    throw "No se pudo descargar el blob '$BlobSha' de GitHub (HTTP $($resp.status))."
+  }
+  $parsed = $resp.body | ConvertFrom-Json
+  $b64 = ([string](Get-Prop $parsed "content" "")) -replace '\s+', ''
+  if (-not $b64) { return "" }
+  return $Utf8NoBom.GetString([Convert]::FromBase64String($b64))
+}
+
+function Get-GitHubRemoteFileSnapshot {
+  param(
+    [hashtable]$Config,
+    [string]$IfNoneMatch = "",
+    [bool]$DecodeContentIfShaDiffersFrom = $true,
+    [string]$KnownSyncedSha = ""
+  )
+  $encPath = Encode-GitHubApiPath -FilePath $Config.filePath
+  $branchQuery = if ($Config.branch) { "?ref=$([System.Uri]::EscapeDataString($Config.branch))" } else { "" }
+  $uri = "https://api.github.com/repos/$($Config.repo)/contents/$encPath$branchQuery"
+  $resp = Invoke-GitHubApiRequest -Method "GET" -Uri $uri -Token $Config.token -IfNoneMatch $IfNoneMatch
+
+  if ($resp.status -eq 304) {
+    return @{ notModified = $true; notFound = $false; sha = $KnownSyncedSha; etag = $(if ($resp.etag) { $resp.etag } else { $IfNoneMatch }); text = "" }
+  }
+  if ($resp.status -eq 404) {
+    [void](Test-GitHubMirrorConnection -Config $Config)
+    return @{ notModified = $false; notFound = $true; sha = ""; etag = ""; text = "" }
+  }
+  if ($resp.status -eq 401) {
+    throw "Token de GitHub invalido o caducado (HTTP 401)."
+  }
+  if ($resp.status -eq 403) {
+    # Si el archivo supera 1 MB y /contents devuelve too_large, resolver SHA listando directorio padre y leer via /git/blobs
+    $isTooLarge = ($resp.body -like "*too_large*")
+    if ($isTooLarge) {
+      $normPath = Normalize-GitHubFilePath -RawPath $Config.filePath
+      $slashIdx = $normPath.LastIndexOf('/')
+      $parentDir = if ($slashIdx -ge 0) { $normPath.Substring(0, $slashIdx) } else { "" }
+      $baseName = if ($slashIdx -ge 0) { $normPath.Substring($slashIdx + 1) } else { $normPath }
+      $dirUri = if ($parentDir) {
+        "https://api.github.com/repos/$($Config.repo)/contents/$(Encode-GitHubApiPath -FilePath $parentDir)$branchQuery"
+      } else {
+        "https://api.github.com/repos/$($Config.repo)/contents$branchQuery"
+      }
+      $dirResp = Invoke-GitHubApiRequest -Method "GET" -Uri $dirUri -Token $Config.token
+      if ($dirResp.status -ge 200 -and $dirResp.status -lt 300) {
+        $items = @($dirResp.body | ConvertFrom-Json)
+        $match = $items | Where-Object { [string](Get-Prop $_ "name" "") -eq $baseName } | Select-Object -First 1
+        if ($null -ne $match) {
+          $mSha = [string](Get-Prop $match "sha" "")
+          $txt = ""
+          if ($mSha -and (-not $DecodeContentIfShaDiffersFrom -or $mSha -ne $KnownSyncedSha)) {
+            $txt = Get-GitHubBlobTextBySha -Config $Config -BlobSha $mSha
+          }
+          return @{ notModified = $false; notFound = $false; sha = $mSha; etag = $dirResp.etag; text = $txt }
+        }
+      }
+    }
+    throw "GitHub rechazo la lectura de '$($Config.filePath)' (HTTP 403)."
+  }
+  if ($resp.status -lt 200 -or $resp.status -ge 300) {
+    throw "Error leyendo '$($Config.filePath)' desde GitHub (HTTP $($resp.status))."
+  }
+
+  $data = $resp.body | ConvertFrom-Json
+  if ($data -is [System.Array]) {
+    throw "La ruta '$($Config.filePath)' en GitHub es un directorio, no un archivo JSON."
+  }
+  $sha = [string](Get-Prop $data "sha" "")
+  $text = ""
+  $needsText = (-not $DecodeContentIfShaDiffersFrom) -or ($sha -ne $KnownSyncedSha)
+  if ($needsText) {
+    $b64 = ([string](Get-Prop $data "content" "")) -replace '\s+', ''
+    if ($b64) {
+      $text = $Utf8NoBom.GetString([Convert]::FromBase64String($b64))
+    } elseif ($sha) {
+      $text = Get-GitHubBlobTextBySha -Config $Config -BlobSha $sha
+    }
+  }
+  return @{
+    notModified = $false
+    notFound    = $false
+    sha         = $sha
+    etag        = [string]$resp.etag
+    text        = $text
+  }
+}
+
+function Publish-LocalJsonToGitHub {
+  param(
+    [hashtable]$Config,
+    [string]$JsonText,
+    [string]$KnownRemoteSha = ""
+  )
+  $encPath = Encode-GitHubApiPath -FilePath $Config.filePath
+  $uri = "https://api.github.com/repos/$($Config.repo)/contents/$encPath"
+  $b64Content = [Convert]::ToBase64String($Utf8NoBom.GetBytes($JsonText))
+
+  $shaToUse = $KnownRemoteSha
+  if (-not $shaToUse) {
+    $probe = Get-GitHubRemoteFileSnapshot -Config $Config -DecodeContentIfShaDiffersFrom $true -KnownSyncedSha "__probe_skip_body__"
+    if (-not $probe.notFound -and $probe.sha) {
+      $shaToUse = $probe.sha
+    }
+  }
+
+  for ($attempt = 0; $attempt -lt 2; $attempt++) {
+    $payload = [ordered]@{
+      message = "sync(bridge): espejo OneDrive -> GitHub ($((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')))"
+      content = $b64Content
+    }
+    if ($shaToUse) { $payload["sha"] = $shaToUse }
+    if ($Config.branch) { $payload["branch"] = $Config.branch }
+    $bodyJson = $payload | ConvertTo-Json -Depth 5 -Compress
+
+    $resp = Invoke-GitHubApiRequest -Method "PUT" -Uri $uri -Token $Config.token -BodyJson $bodyJson
+    if ($resp.status -ge 200 -and $resp.status -lt 300) {
+      $resObj = $resp.body | ConvertFrom-Json
+      $contentObj = Get-Prop $resObj "content" $null
+      $newSha = [string](Get-Prop $contentObj "sha" "")
+      return $newSha
+    }
+    if (($resp.status -eq 409 -or $resp.status -eq 422) -and $attempt -eq 0) {
+      $fresh = Get-GitHubRemoteFileSnapshot -Config $Config -DecodeContentIfShaDiffersFrom $true -KnownSyncedSha "__probe_skip_body__"
+      $shaToUse = if ($fresh.notFound) { "" } else { $fresh.sha }
+      continue
+    }
+    throw "Error subiendo '$($Config.filePath)' a GitHub '$($Config.repo)' (HTTP $($resp.status)): $($resp.body)"
+  }
+  return ""
+}
+
+function Parse-JsonTextSafe {
+  param([string]$RawText)
+  if (-not $RawText) { return $null }
+  $clean = $RawText.TrimStart([char]0xFEFF).Trim()
+  if (-not $clean) { return $null }
+  try {
+    return ($clean | ConvertFrom-Json)
+  } catch {
+    return $null
+  }
+}
+
+function Get-IsoTimestampTicks {
+  param([string]$IsoStr)
+  if (-not $IsoStr) { return [long]0 }
+  $dt = [DateTimeOffset]::MinValue
+  if ([DateTimeOffset]::TryParse($IsoStr, [ref]$dt)) {
+    return $dt.UtcTicks
+  }
+  return [long]0
+}
+
+function Merge-LocalBridgeArtifactsIntoRemoteData {
+  param(
+    [object]$RemoteData,
+    [object]$LocalData
+  )
+  $didMutate = $false
+  if ($null -eq $RemoteData -or $null -eq $LocalData) { return $false }
+
+  # 1. Conservar arbol de OneNote local si es mas reciente que el de GitHub
+  $localSyncCfg = Get-Prop $LocalData "syncConfig" $null
+  $localOnCfg = Get-Prop $localSyncCfg "onenote" $null
+  $localTree = Get-Prop $localOnCfg "tree" $null
+  $localNbs = Get-Prop $localTree "notebooks" $null
+  if ($null -ne $localTree -and $null -ne $localNbs -and @($localNbs).Count -gt 0) {
+    $remoteSyncCfg = Ensure-Prop -Obj $RemoteData -Name "syncConfig" -DefaultValue ([pscustomobject]@{})
+    $remoteOnCfg = Ensure-Prop -Obj $remoteSyncCfg -Name "onenote" -DefaultValue ([pscustomobject]@{})
+    $remoteTree = Get-Prop $remoteOnCfg "tree" $null
+    $remoteNbs = Get-Prop $remoteTree "notebooks" $null
+    $localTreeTicks = Get-IsoTimestampTicks -IsoStr ([string](Get-Prop $localTree "updatedAt" ""))
+    $remoteTreeTicks = Get-IsoTimestampTicks -IsoStr ([string](Get-Prop $remoteTree "updatedAt" ""))
+    if ($null -eq $remoteTree -or $null -eq $remoteNbs -or @($remoteNbs).Count -eq 0 -or ($localTreeTicks -gt $remoteTreeTicks)) {
+      Set-Prop -Obj $remoteOnCfg -Name "tree" -Value $localTree
+      $localSecs = Get-Prop $localOnCfg "sections" $null
+      if ($null -ne $localSecs -and @($localSecs).Count -gt 0) {
+        $remoteSecs = Get-Prop $remoteOnCfg "sections" $null
+        $mergedSecs = Merge-OneNoteSectionsPreservingManual -ExportedSections @($localSecs) -ExistingSectionsRaw $remoteSecs
+        Set-Prop -Obj $remoteOnCfg -Name "sections" -Value $mergedSecs
+      }
+      $didMutate = $true
+    }
+  }
+
+  # 2. Conservar syncAcks locales pendientes de ser absorbidos por el navegador/movil
+  $localAcksRaw = Get-Prop $LocalData "syncAcks" $null
+  if ($null -ne $localAcksRaw -and @($localAcksRaw).Count -gt 0) {
+    $remoteAcksRaw = Get-Prop $RemoteData "syncAcks" $null
+    $ackKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $combinedAcks = [System.Collections.Generic.List[object]]::new()
+    if ($null -ne $remoteAcksRaw) {
+      foreach ($ra in @($remoteAcksRaw)) {
+        if ($null -eq $ra) { continue }
+        $k = "$([string](Get-Prop $ra 'opId' ''))|$([string](Get-Prop $ra 'cardId' ''))|$([string](Get-Prop $ra 'target' ''))|$([string](Get-Prop $ra 'processedAt' ''))"
+        [void]$ackKeys.Add($k)
+        $combinedAcks.Add($ra)
+      }
+    }
+    foreach ($la in @($localAcksRaw)) {
+      if ($null -eq $la) { continue }
+      $k = "$([string](Get-Prop $la 'opId' ''))|$([string](Get-Prop $la 'cardId' ''))|$([string](Get-Prop $la 'target' ''))|$([string](Get-Prop $la 'processedAt' ''))"
+      if (-not $ackKeys.Contains($k)) {
+        [void]$ackKeys.Add($k)
+        $combinedAcks.Add($la)
+        $didMutate = $true
+      }
+    }
+    if ($didMutate) {
+      Set-Prop -Obj $RemoteData -Name "syncAcks" -Value $combinedAcks.ToArray()
+    }
+  }
+
+  # 3. Conservar eventos entrantes importados recientemente por Outlook Desktop Bridge que aun no estaban en movil (salvo que movil los borrara)
+  $localCardsRaw = Get-Prop $LocalData "cards" $null
+  $remoteCardsRaw = Get-Prop $RemoteData "cards" $null
+  if ($null -ne $localCardsRaw -and $null -ne $remoteCardsRaw) {
+    $remoteIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $remoteEventIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($rc in @($remoteCardsRaw)) {
+      if ($null -eq $rc) { continue }
+      $rid = [string](Get-Prop $rc "id" "")
+      if ($rid) { [void]$remoteIds.Add($rid) }
+      $rev = [string](Get-Prop $rc "outlookEventId" "")
+      if ($rev) { [void]$remoteEventIds.Add($rev) }
+    }
+    $remoteArchRaw = Get-Prop $RemoteData "archivedCards" $null
+    if ($null -ne $remoteArchRaw) {
+      foreach ($ac in @($remoteArchRaw)) {
+        if ($null -eq $ac) { continue }
+        $aid = [string](Get-Prop $ac "id" "")
+        if ($aid) { [void]$remoteIds.Add($aid) }
+        $aev = [string](Get-Prop $ac "outlookEventId" "")
+        if ($aev) { [void]$remoteEventIds.Add($aev) }
+      }
+    }
+    $deletedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $rawDelIds = Get-Prop $RemoteData "syncDeletedIds" $null
+    if ($null -ne $rawDelIds) {
+      foreach ($did in @($rawDelIds)) {
+        if ($did) { [void]$deletedIds.Add([string]$did) }
+      }
+    }
+    $rawDelObjs = Get-Prop $RemoteData "syncDeleted" $null
+    if ($null -ne $rawDelObjs) {
+      foreach ($dObj in @($rawDelObjs)) {
+        if ($null -eq $dObj) { continue }
+        $dcid = [string](Get-Prop $dObj "cardId" "")
+        $devid = [string](Get-Prop $dObj "outlookEventId" "")
+        if ($dcid) { [void]$deletedIds.Add($dcid) }
+        if ($devid) { [void]$deletedIds.Add($devid) }
+      }
+    }
+
+    $cardsList = [System.Collections.Generic.List[object]]::new()
+    foreach ($rc in @($remoteCardsRaw)) { $cardsList.Add($rc) }
+    $addedInbound = 0
+    foreach ($lc in @($localCardsRaw)) {
+      if ($null -eq $lc) { continue }
+      $lcid = [string](Get-Prop $lc "id" "")
+      $lev = [string](Get-Prop $lc "outlookEventId" "")
+      if (($lcid -and $remoteIds.Contains($lcid)) -or ($lev -and $remoteEventIds.Contains($lev))) { continue }
+      if (($lcid -and $deletedIds.Contains($lcid)) -or ($lev -and $deletedIds.Contains($lev))) { continue }
+      $lSync = Get-Prop $lc "sync" $null
+      $lOut = Get-Prop $lSync "outlook" $null
+      $lSrc = [string](Get-Prop $lOut "source" "")
+      if ($lSrc -eq "outlook_desktop_bridge" -or ($lcid.StartsWith("out_") -and $lev)) {
+        $cardsList.Add($lc)
+        if ($lcid) { [void]$remoteIds.Add($lcid) }
+        if ($lev) { [void]$remoteEventIds.Add($lev) }
+        $addedInbound++
+      }
+    }
+    if ($addedInbound -gt 0) {
+      Set-Prop -Obj $RemoteData -Name "cards" -Value $cardsList.ToArray()
+      $didMutate = $true
+    }
+  }
+
+  return $didMutate
+}
+
+function Invoke-GitHubMirrorPreCycle {
+  param(
+    [string]$ResolvedJsonPath,
+    [hashtable]$Config,
+    [hashtable]$MirrorState,
+    [bool]$ForceCheck = $false
+  )
+  $outcome = @{
+    checked         = $false
+    remoteNotFound  = $false
+    pulledToLocal   = $false
+    needsPostPush   = $false
+  }
+  if ($null -eq $Config -or $null -eq $MirrorState) { return $outcome }
+
+  $localShaNow = Get-FileSha256 -Path $ResolvedJsonPath
+  $localChanged = ($localShaNow -ne "") -and ($localShaNow -ne $MirrorState.lastSyncedLocalSha256)
+  $elapsedSec = ((Get-Date) - $MirrorState.lastCheckAt).TotalSeconds
+  $checkDue = $ForceCheck -or $localChanged -or ($elapsedSec -ge $Config.syncSeconds)
+  if (-not $checkDue) { return $outcome }
+
+  $outcome.checked = $true
+  $MirrorState.lastCheckAt = Get-Date
+
+  $etagToUse = if ($MirrorState.cachedRemoteSha) { $MirrorState.cachedEtag } else { "" }
+  $knownSha = if ($MirrorState.lastSyncedGitHubBlobSha) { $MirrorState.lastSyncedGitHubBlobSha } else { $MirrorState.cachedRemoteSha }
+  $snap = Get-GitHubRemoteFileSnapshot -Config $Config -IfNoneMatch $etagToUse -DecodeContentIfShaDiffersFrom $true -KnownSyncedSha $knownSha
+
+  if ($snap.notFound) {
+    $outcome.remoteNotFound = $true
+    $outcome.needsPostPush = $true
+    $MirrorState.cachedRemoteSha = ""
+    $MirrorState.cachedEtag = ""
+    return $outcome
+  }
+
+  if ($snap.etag) { $MirrorState.cachedEtag = $snap.etag }
+  if (-not $snap.notModified -and $snap.sha) {
+    $MirrorState.cachedRemoteSha = $snap.sha
+  }
+
+  $remoteSha = $MirrorState.cachedRemoteSha
+  $remoteChanged = ($remoteSha -ne "") -and ($remoteSha -ne $MirrorState.lastSyncedGitHubBlobSha)
+
+  if (-not $remoteChanged) {
+    if ($localChanged) { $outcome.needsPostPush = $true }
+    return $outcome
+  }
+
+  # El archivo remoto en GitHub cambio respecto al ultimo estado sincronizado: asegurar contenido descargado
+  $remoteText = $snap.text
+  if (-not $remoteText) {
+    $fullSnap = Get-GitHubRemoteFileSnapshot -Config $Config -IfNoneMatch "" -DecodeContentIfShaDiffersFrom $false -KnownSyncedSha ""
+    $remoteText = $fullSnap.text
+    if ($fullSnap.sha) {
+      $remoteSha = $fullSnap.sha
+      $MirrorState.cachedRemoteSha = $remoteSha
+    }
+    if ($fullSnap.etag) { $MirrorState.cachedEtag = $fullSnap.etag }
+  }
+
+  $remoteData = Parse-JsonTextSafe -RawText $remoteText
+  if ($null -eq $remoteData -or $null -eq (Get-Prop $remoteData "cards" $null) -or $null -eq (Get-Prop $remoteData "columns" $null)) {
+    Write-Log "Aviso GitHub: el JSON remoto en '$($Config.repo)/$($Config.filePath)' esta vacio o no tiene esquema Kanban valido; se omite descarga." "WARN"
+    return $outcome
+  }
+
+  $localData = $null
+  try { $localData = Read-NexusJson -Path $ResolvedJsonPath } catch {}
+
+  $shouldApplyRemoteToLocal = $true
+  $mergedLocalArtifacts = $false
+
+  if ($localChanged -and $null -ne $localData) {
+    $rMeta = Get-Prop $remoteData "syncMeta" $null
+    $lMeta = Get-Prop $localData "syncMeta" $null
+    $rTicks = Get-IsoTimestampTicks -IsoStr ([string](Get-Prop $rMeta "lastWriteAt" ""))
+    $lTicks = Get-IsoTimestampTicks -IsoStr ([string](Get-Prop $lMeta "lastWriteAt" ""))
+    $rWriter = [string](Get-Prop $rMeta "lastWriter" "")
+    $lWriter = [string](Get-Prop $lMeta "lastWriter" "")
+    $wasPreviouslyPaired = ($MirrorState.lastSyncedGitHubBlobSha -ne "")
+
+    if ($wasPreviouslyPaired -and $lWriter -eq "nexus_desktop_bridge" -and $rWriter -eq "nexus") {
+      # El cambio local fue solo un sondeo automatico del puente mientras el usuario sincronizo desde Android: priorizar Android fusionando arbol/ACKs/Outlook
+      $shouldApplyRemoteToLocal = $true
+    } elseif ($rTicks -gt $lTicks) {
+      $shouldApplyRemoteToLocal = $true
+    } else {
+      # El archivo local de OneDrive tiene una edicion manual de escritorio mas reciente que GitHub
+      $shouldApplyRemoteToLocal = $false
+      $MirrorState.lastSyncedGitHubBlobSha = $remoteSha
+      $outcome.needsPostPush = $true
+      Write-Log "Espejo GitHub: OneDrive local es mas reciente que GitHub; se subira la version local tras el ciclo." "INFO"
+    }
+  }
+
+  if ($shouldApplyRemoteToLocal) {
+    if ($null -ne $localData) {
+      $mergedLocalArtifacts = Merge-LocalBridgeArtifactsIntoRemoteData -RemoteData $remoteData -LocalData $localData
+    }
+    if ($mergedLocalArtifacts) {
+      Write-NexusJson -Path $ResolvedJsonPath -Data $remoteData
+      $outcome.needsPostPush = $true
+    } else {
+      # Escribir exactamente el texto UTF-8 recibido para conservar formato y evitar re-subida innecesaria si no hay ops COM pendientes
+      $tmpPath = "$ResolvedJsonPath.nexus.gh.tmp"
+      [System.IO.File]::WriteAllText($tmpPath, $remoteText.TrimStart([char]0xFEFF), $Utf8NoBom)
+      if (Test-Path -LiteralPath $ResolvedJsonPath) {
+        try {
+          [System.IO.File]::Replace($tmpPath, $ResolvedJsonPath, $null, $true)
+        } catch {
+          [System.IO.File]::Copy($tmpPath, $ResolvedJsonPath, $true)
+          if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
+        }
+      } else {
+        [System.IO.File]::Move($tmpPath, $ResolvedJsonPath)
+      }
+    }
+
+    $newLocalSha = Get-FileSha256 -Path $ResolvedJsonPath
+    $MirrorState.lastSyncedLocalSha256 = $newLocalSha
+    $MirrorState.lastSyncedGitHubBlobSha = $remoteSha
+    Save-GitHubMirrorState -Config $Config -MirrorState $MirrorState
+    $outcome.pulledToLocal = $true
+    Write-Log "GitHub -> OneDrive sincronizado desde '$($Config.repo)/$($Config.filePath)'." "OK"
+  }
+
+  return $outcome
+}
+
+function Invoke-GitHubMirrorPostCycle {
+  param(
+    [string]$ResolvedJsonPath,
+    [hashtable]$Config,
+    [hashtable]$MirrorState,
+    [bool]$ForcePush = $false
+  )
+  if ($null -eq $Config -or $null -eq $MirrorState) { return }
+  $afterSha = Get-FileSha256 -Path $ResolvedJsonPath
+  if (-not $afterSha) { return }
+
+  $shouldPush = $ForcePush -or ($afterSha -ne $MirrorState.lastSyncedLocalSha256)
+  if (-not $shouldPush) { return }
+
+  $rawText = [System.IO.File]::ReadAllText($ResolvedJsonPath, $Utf8NoBom)
+  $cleanText = $rawText.TrimStart([char]0xFEFF)
+  $validObj = Parse-JsonTextSafe -RawText $cleanText
+  if ($null -eq $validObj -or $null -eq (Get-Prop $validObj "cards" $null)) {
+    Write-Log "Aviso GitHub: archivo local temporalmente vacio o en escritura; subida pospuesta al siguiente ciclo." "WARN"
+    return
+  }
+
+  $newBlobSha = Publish-LocalJsonToGitHub -Config $Config -JsonText $cleanText -KnownRemoteSha $MirrorState.cachedRemoteSha
+  if ($newBlobSha) {
+    $MirrorState.lastSyncedLocalSha256 = (Get-FileSha256 -Path $ResolvedJsonPath)
+    $MirrorState.lastSyncedGitHubBlobSha = $newBlobSha
+    $MirrorState.cachedRemoteSha = $newBlobSha
+    $MirrorState.cachedEtag = ""
+    Save-GitHubMirrorState -Config $Config -MirrorState $MirrorState
+    Write-Log "OneDrive -> GitHub sincronizado en '$($Config.repo)/$($Config.filePath)'." "OK"
+  }
+}
+
+function Stop-RunningBridgeInstances {
+  $stopped = 0
+  try {
+    $procs = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object {
+      $_.ProcessId -ne $PID -and $_.CommandLine -like "*nexus-onenote-bridge*"
+    })
+    foreach ($pr in $procs) {
+      Stop-Process -Id $pr.ProcessId -Force -ErrorAction SilentlyContinue
+      $stopped++
+    }
+  } catch {}
+  return $stopped
+}
+
 function Get-StartupShortcutPath {
   $startupDir = [Environment]::GetFolderPath("Startup")
   return (Join-Path $startupDir "NEXUS OneNote Bridge.lnk")
+}
+
+if ($ClearGitHubConfig) {
+  $wasCleared = Clear-GitHubMirrorSavedConfig
+  if ($wasCleared) {
+    Write-Log "Configuracion local de GitHub eliminada de %LOCALAPPDATA%\Nexus." "OK"
+  } else {
+    Write-Log "No existia configuracion local de GitHub guardada." "INFO"
+  }
+  if (-not $InstallStartup -and -not $UninstallStartup -and -not $Stop -and -not $Once) {
+    exit 0
+  }
+}
+
+# Si el usuario pasa -GitHubRepo y -GitHubToken, guardarlos cifrados con Windows DPAPI para este usuario
+if ($GitHubRepo -and $GitHubToken) {
+  $savedCfgPath = Save-GitHubMirrorConfig -Repo $GitHubRepo -Token $GitHubToken -FilePath $GitHubFilePath -Branch $GitHubBranch -SyncSeconds $GitHubSyncSeconds
+  $testCfg = Resolve-GitHubMirrorConfig -CliRepo $GitHubRepo -CliToken $GitHubToken -CliFilePath $GitHubFilePath -CliBranch $GitHubBranch -CliSyncSeconds $GitHubSyncSeconds `
+    -BoundFilePath $PSBoundParameters.ContainsKey("GitHubFilePath") `
+    -BoundBranch $PSBoundParameters.ContainsKey("GitHubBranch") `
+    -BoundSyncSeconds $PSBoundParameters.ContainsKey("GitHubSyncSeconds")
+  $repoMeta = Test-GitHubMirrorConnection -Config $testCfg
+  $privTxt = if ($repoMeta.isPrivate) { "Privado" } else { "PUBLICO - se recomienda cambiarlo a Privado en GitHub" }
+  Write-Log "Credenciales GitHub verificadas con '$($repoMeta.fullName)' [$privTxt] y cifradas con Windows DPAPI en: $savedCfgPath" $(if ($repoMeta.isPrivate) { "OK" } else { "WARN" })
 }
 
 if ($UninstallStartup) {
@@ -3049,6 +3898,7 @@ if ($InstallStartup) {
     throw "No se pudo determinar la ruta del script actual."
   }
   $lnkPath = Get-StartupShortcutPath
+  # Nota de seguridad: -GitHubToken nunca se escribe en texto plano en los argumentos del acceso directo (se lee cifrado con DPAPI desde %LOCALAPPDATA%\Nexus)
   $psArgs = "-WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptFullPath`""
   if ($JsonPath) {
     $psArgs = "$psArgs -JsonPath `"$JsonPath`""
@@ -3068,28 +3918,30 @@ if ($InstallStartup) {
     $shortcut.Arguments = $psArgs
     $shortcut.WorkingDirectory = Split-Path -Parent $scriptFullPath
     $shortcut.WindowStyle = 7
-    $shortcut.Description = "NEXUS Desktop Bridge (OneNote + Outlook en segundo plano)"
+    $shortcut.Description = "NEXUS Desktop Bridge (OneNote + Outlook + Espejo GitHub en segundo plano)"
     $shortcut.Save()
   } finally {
     Release-ComObject $shortcut
     Release-ComObject $wshell
   }
   Write-Log "Inicio automatico instalado en: $lnkPath" "OK"
-  Write-Log "El puente arrancara oculto al iniciar sesion en Windows. Puedes quitarlo con -UninstallStartup." "INFO"
+
+  $prevStopped = Stop-RunningBridgeInstances
+  if ($prevStopped -gt 0) {
+    Write-Log "Reiniciando puente activo ($prevStopped instancia(s) previa(s) detenida(s))..." "INFO"
+  }
+  try {
+    $bgProc = Start-Process -FilePath "powershell.exe" -ArgumentList $psArgs -WorkingDirectory (Split-Path -Parent $scriptFullPath) -WindowStyle Hidden -PassThru
+    Write-Log "Puente NEXUS iniciado ahora mismo en segundo plano (PID $($bgProc.Id)). Ya no necesitas esperar a reiniciar Windows." "OK"
+  } catch {
+    Write-Log "El puente arrancara al iniciar sesion en Windows (no se pudo lanzar proceso oculto inmediato: $($_.Exception.Message))." "WARN"
+  }
+  Write-Log "Puedes consultar la actividad en '$ResolvedLogPath' o quitar el autoarranque con -UninstallStartup." "INFO"
   exit 0
 }
 
 if ($Stop) {
-  $stopped = 0
-  try {
-    $procs = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction SilentlyContinue | Where-Object {
-      $_.ProcessId -ne $PID -and $_.CommandLine -like "*nexus-onenote-bridge*"
-    })
-    foreach ($pr in $procs) {
-      Stop-Process -Id $pr.ProcessId -Force -ErrorAction SilentlyContinue
-      $stopped++
-    }
-  } catch {}
+  $stopped = Stop-RunningBridgeInstances
   if ($stopped -gt 0) {
     Write-Log "Detenido(s) $stopped proceso(s) del puente NEXUS." "OK"
   } else {
@@ -3102,12 +3954,20 @@ if ($Stop) {
 $oneNote = $null
 $outlookCtx = $null
 $outlookEnabled = -not [bool]$DisableOutlook
+$githubMirrorCfg = Resolve-GitHubMirrorConfig -CliRepo $GitHubRepo -CliToken $GitHubToken -CliFilePath $GitHubFilePath -CliBranch $GitHubBranch -CliSyncSeconds $GitHubSyncSeconds `
+  -BoundFilePath $PSBoundParameters.ContainsKey("GitHubFilePath") `
+  -BoundBranch $PSBoundParameters.ContainsKey("GitHubBranch") `
+  -BoundSyncSeconds $PSBoundParameters.ContainsKey("GitHubSyncSeconds")
+$githubMirrorState = Load-GitHubMirrorState -Config $githubMirrorCfg
 
 try {
   $resolvedPath = Find-NexusJsonFile -ExplicitPath $JsonPath
-  Write-Log "NEXUS Desktop Bridge v3.6 (OneNote + Outlook) iniciado (PID $PID)." "OK"
+  Write-Log "NEXUS Desktop Bridge v3.7 (OneNote + Outlook + GitHub Mirror) iniciado (PID $PID)." "OK"
   Write-Log "Archivo JSON: $resolvedPath"
   Write-Log "Archivo log: $ResolvedLogPath"
+  if ($null -ne $githubMirrorCfg) {
+    Write-Log "Espejo GitHub activo: $($githubMirrorCfg.repo)/$($githubMirrorCfg.filePath) (comprobacion cada $($githubMirrorCfg.syncSeconds) s con ETag)." "OK"
+  }
   Check-OneDriveConflictCopies -ResolvedJsonPath $resolvedPath
 
   try {
@@ -3128,7 +3988,7 @@ try {
     Write-Log "Outlook Desktop COM desactivado por parametro -DisableOutlook." "INFO"
   }
 
-  if ($null -eq $oneNote -and $null -eq $outlookCtx) {
+  if ($null -eq $oneNote -and $null -eq $outlookCtx -and $null -eq $githubMirrorCfg) {
     Write-Log "Ni OneNote Desktop ni Outlook Desktop estan disponibles aun; el puente esperara y reconectara automaticamente." "WARN"
   }
 } catch {
@@ -3145,15 +4005,24 @@ $lastOutlookReqToken = ""
 
 if ($Once) {
   try {
-    if ($null -eq $oneNote -and $null -eq $outlookCtx) {
-      Write-Log "Ejecucion -Once omitida: abre OneNote Desktop u Outlook Desktop antes de sincronizar." "WARN"
+    if ($null -eq $oneNote -and $null -eq $outlookCtx -and $null -eq $githubMirrorCfg) {
+      Write-Log "Ejecucion -Once omitida: abre OneNote Desktop u Outlook Desktop (o configura GitHub) antes de sincronizar." "WARN"
       exit 0
     }
-    Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
-      -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) `
-      -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) `
-      -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
-      -ForceTree $true -ForceOutlookImport $true
+    $preOnce = @{ needsPostPush = $false }
+    if ($null -ne $githubMirrorCfg) {
+      $preOnce = Invoke-GitHubMirrorPreCycle -ResolvedJsonPath $resolvedPath -Config $githubMirrorCfg -MirrorState $githubMirrorState -ForceCheck $true
+    }
+    if ($null -ne $oneNote -or $null -ne $outlookCtx) {
+      Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
+        -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) `
+        -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) `
+        -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
+        -ForceTree $true -ForceOutlookImport $true
+    }
+    if ($null -ne $githubMirrorCfg) {
+      Invoke-GitHubMirrorPostCycle -ResolvedJsonPath $resolvedPath -Config $githubMirrorCfg -MirrorState $githubMirrorState -ForcePush ([bool]$preOnce.needsPostPush)
+    }
   } catch {
     $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }
     Write-Log "Error en ejecucion -Once (linea $lineNum): $($_.Exception.Message)" "ERROR"
@@ -3165,7 +4034,8 @@ if ($Once) {
   exit 0
 }
 
-Write-Log "Vigilando JSON cada $PollSeconds s (OneNote arbol cada $TreeRefreshSeconds s; Outlook entrante cada $OutlookImportSeconds s; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
+$ghWatchLabel = if ($null -ne $githubMirrorCfg) { "; Espejo GitHub cada $($githubMirrorCfg.syncSeconds) s" } else { "" }
+Write-Log "Vigilando JSON cada $PollSeconds s (OneNote arbol cada $TreeRefreshSeconds s; Outlook entrante cada $OutlookImportSeconds s$ghWatchLabel; solo escribe si hay cambios). Pulsa Ctrl+C para detener."
 $firstRun = $true
 $outlookWasConnected = ($null -ne $outlookCtx)
 while ($true) {
@@ -3193,11 +4063,30 @@ while ($true) {
         }
       }
     }
+
+    $ghPre = @{ needsPostPush = $false }
+    if ($null -ne $githubMirrorCfg) {
+      try {
+        $ghPre = Invoke-GitHubMirrorPreCycle -ResolvedJsonPath $resolvedPath -Config $githubMirrorCfg -MirrorState $githubMirrorState -ForceCheck $firstRun
+      } catch {
+        Write-Log "Aviso en lectura espejo GitHub: $($_.Exception.Message)" "WARN"
+      }
+    }
+
     Sync-Cycle -ResolvedJsonPath $resolvedPath -OneNote $oneNote -OutlookCtx $outlookCtx -OutlookEnabled $outlookEnabled `
       -LastTreeExportAt ([ref]$lastTreeAt) -LastRefreshToken ([ref]$lastReqToken) -LastTreeHash ([ref]$lastTreeHash) `
       -LastOutlookImportAt ([ref]$lastOutlookAt) -LastOutlookRefreshToken ([ref]$lastOutlookReqToken) `
       -TreeIntervalSec $TreeRefreshSeconds -OutlookImportIntervalSec $OutlookImportSeconds -OutlookPastDays $OutlookPastDays -OutlookFutureDays $OutlookFutureDays `
       -ForceTree $firstRun -ForceOutlookImport $firstRun
+
+    if ($null -ne $githubMirrorCfg) {
+      try {
+        Invoke-GitHubMirrorPostCycle -ResolvedJsonPath $resolvedPath -Config $githubMirrorCfg -MirrorState $githubMirrorState -ForcePush ([bool]$ghPre.needsPostPush)
+      } catch {
+        Write-Log "Aviso en subida espejo GitHub: $($_.Exception.Message)" "WARN"
+      }
+    }
+
     $firstRun = $false
   } catch {
     $lineNum = if ($_.InvocationInfo) { $_.InvocationInfo.ScriptLineNumber } else { "?" }

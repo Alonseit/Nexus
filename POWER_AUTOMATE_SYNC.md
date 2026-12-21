@@ -281,3 +281,24 @@ El puente sustituye por completo las ramas de OneNote en Power Automate y desblo
 - **Ejecuta `onenote:create` con posición e indentado exactos** (`insertAfterPageId`, `indentMode: "same" | "child"`, `targetPageLevel: 1..3`), saltando subpáginas existentes cuando se inserta al mismo nivel para no adoptarlas, y devolviendo `externalId`, `desktopUri` y `webUrl` en `syncAcks`.
 - **Ejecuta `onenote:update` y `onenote:delete`** (mueve la página a la papelera del bloc en OneNote Desktop).
 - **Cero conflictos con Power Automate:** solo procesa `target == "onenote"`, deja intactas las operaciones `outlook` en `syncOutbox` y mantiene `syncMeta.lastWriter` sin alterar si todavía queda alguna operación de Outlook pendiente (`pendingOutlookCount > 0`).
+
+---
+
+## 5. Sincronización Android / Móvil en 1 toque (Repositorio Privado GitHub ↔ Espejo OneDrive)
+
+En Android, las políticas corporativas Intune / MAM / Perfil de Trabajo y el menú *Compartir* de OneDrive impiden sobrescribir directamente `onenote-kanban.json` desde el navegador. Para trabajar desde Android en 1 toque:
+
+1. **Crea un repositorio Privado en GitHub** (por ejemplo `Alonseit/nexus-data`).
+2. **Crea un Fine-Grained Personal Access Token** en *GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens*:
+   - **Repository access:** *Only select repositories* → selecciona únicamente `nexus-data`.
+   - **Repository permissions:** *Contents* → **Read and write**.
+3. **En tu PC Windows (una sola vez):** ejecuta el puente pasando `-GitHubRepo` y `-GitHubToken` junto con `-InstallStartup`:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\nexus-onenote-bridge.ps1 -GitHubRepo "Alonseit/nexus-data" -GitHubToken "github_pat_..." -InstallStartup
+   ```
+   - El script verifica el acceso, cifra el token localmente con **Windows DPAPI** en `%LOCALAPPDATA%\Nexus\github-sync.config.json` (sin exponerlo nunca en el JSON ni en los argumentos del acceso directo de Inicio), reinicia el puente en segundo plano y sube tu `onenote-kanban.json` actual de OneDrive al repositorio privado.
+   - El puente comprueba cambios cada 10 s mediante cabeceras condicionales `If-None-Match` (`ETag`, coste 0 de cuota en respuestas `304 Not Modified`).
+   - Para borrar la configuración guardada en el PC en cualquier momento: añade `-ClearGitHubConfig`.
+4. **En Android:** abre NEXUS, pulsa **Conectar nube → Conectar nube GitHub (1 toque)…**, introduce `Alonseit/nexus-data` y el mismo token, y pulsa **Guardar y sincronizar**.
+   - Al abrir NEXUS en Android se descarga automáticamente la última versión (conservando cualquier edición offline pendiente si cerraste sin sincronizar).
+   - Al pulsar **Sincronizar**, NEXUS absorbe primero `syncAcks`, árbol de OneNote y eventos entrantes de Outlook, guarda en GitHub, y el puente Windows vuelca los cambios a tu OneDrive de empresa y ejecuta al instante las acciones de Outlook y OneNote.
