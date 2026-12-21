@@ -7637,7 +7637,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v37)">v3.7</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v38)">v3.8</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9503,7 +9503,7 @@
                 <li><strong>Propósito:</strong> Gestiona el plan estratégico de Desarrollo de Negocio 2027 (Metas <span class="pwa-code-inline">M1</span>–<span class="pwa-code-inline">M6</span>, Objetivos, Países, Trimestres <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridades, tareas y subtareas) en una vista dedicada sin saturar tu tablero Kanban diario.</li>
                 <li><strong>Persistencia unificada:</strong> Una vez cargado, todo el plan vive en <span class="pwa-code-inline">state.bd2027</span> dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose con OneDrive al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>) sin necesidad de mantener un JSON secundario.</li>
                 <li><strong>Importar / Exportar:</strong> Usa <strong>Importar JSON</strong> para cargar <span class="pwa-code-inline">seguimiento_bd2027.json</span> inicialmente y <strong>Exportar JSON</strong> si deseas descargar una copia independiente.</li>
-                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada).</li>
+                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada), sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (sin página propia en OneNote) y se incorporan dentro de la nota padre de OneNote con la etiqueta nativa <strong>To Do</strong>.</li>
               </ul>
             </div>
           </details>
@@ -9888,8 +9888,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.7';
-      const PWA_CACHE_VERSION = 'v37';
+      const APP_VERSION = '3.8';
+      const PWA_CACHE_VERSION = 'v38';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -10073,6 +10073,7 @@
       let calWeeklyShowAll = false;
       let calWeeklyHideDone = false;
       let hideSubtasks = false;
+      let bd27TodoPropagating = false;
       let treeGroupBy = 'hierarchy'; // 'hierarchy' | 'column' | 'full' | 'tasks' | 'tag'
       let treeCollapsedIds = new Set();
       let treeHideDone = false;
@@ -17081,10 +17082,22 @@
       function buildOneNoteCreatePageHtml(card, statusHtml) {
         const safeTitle = escapeHtmlForOneNote(card.title || 'Sin título');
         const createdIso = new Date().toISOString();
+        const todos = typeof buildOneNoteTodosForCard === 'function' ? buildOneNoteTodosForCard(card) : [];
+        const todosHtml = todos.length > 0
+          ? (
+              `<div data-id="nexus-todos">` +
+              `<p><strong>Subtareas (NEXUS):</strong></p>` +
+              todos.map(td => {
+                const tagAttr = td.done ? 'to-do:completed' : 'to-do';
+                return `<p data-tag="${tagAttr}">${escapeHtmlForOneNote(td.title || 'Sin título')}</p>`;
+              }).join('') +
+              `</div>`
+            )
+          : '';
         return (
           `<!DOCTYPE html><html><head><title>${safeTitle}</title>` +
           `<meta name="created" content="${createdIso}" /></head>` +
-          `<body>${statusHtml}<p><br /></p></body></html>`
+          `<body>${statusHtml}${todosHtml}<p><br /></p></body></html>`
         );
       }
 
@@ -17119,6 +17132,7 @@
         const isDeleted = action === 'delete';
         const statusHtml = buildOneNoteStatusHtml(card, { isArchived, isDeleted });
         const createPageHtml = action === 'create' ? buildOneNoteCreatePageHtml(card, statusHtml) : '';
+        const todos = typeof buildOneNoteTodosForCard === 'function' ? buildOneNoteTodosForCard(card) : [];
 
         const graphPatchCommands = [];
         if (action === 'update') {
@@ -17184,6 +17198,7 @@
             : Boolean(cfg.onenote.syncTitle && (changedFields.includes('title') || changedFields.includes('force'))),
           syncStatusBlock: Boolean(cfg.onenote.syncStatusBlock),
           ...(hierarchyMove ? { hierarchyMove } : {}),
+          todos,
           statusHtml,
           createPageHtml,
           graphPatchCommands
@@ -17298,6 +17313,43 @@
       }
 
       function enqueueSyncForCardChange(prevCard, nextCard, { force = false, isArchived = false, extraChangedFields = [], hierarchyMove = null } = {}) {
+        // Propagación inversa para subtareas originadas en BD 2027 (antes del early return por cfg.enabled)
+        if (nextCard && nextCard.bd27SubId && !bd27TodoPropagating) {
+          const titleChanged = Boolean(prevCard && prevCard.title !== nextCard.title);
+          const doneChanged = Boolean(prevCard && isCardDone(prevCard) !== isCardDone(nextCard));
+          const dueChanged = Boolean(prevCard && (prevCard.dueDate || '') !== (nextCard.dueDate || ''));
+          if (titleChanged || doneChanged || dueChanged) {
+            const bd27Data = state && state.bd2027 && Array.isArray(state.bd2027.tasks) ? state.bd2027 : null;
+            if (bd27Data) {
+              const bdTask = bd27Data.tasks.find(t =>
+                t && (
+                  (nextCard.bd27TaskId && String(t.id) === String(nextCard.bd27TaskId)) ||
+                  (Array.isArray(t.subs) && t.subs.some(s => s && String(s.id) === String(nextCard.bd27SubId)))
+                )
+              );
+              const bdSub = bdTask && Array.isArray(bdTask.subs)
+                ? bdTask.subs.find(s => s && String(s.id) === String(nextCard.bd27SubId))
+                : null;
+              if (bdSub) {
+                bdSub.title = nextCard.title || bdSub.title;
+                bdSub.done = isCardDone(nextCard);
+                if (dueChanged) bdSub.due = nextCard.dueDate || '';
+                bd27Data.savedAt = new Date().toISOString();
+              }
+            }
+          }
+          if ((titleChanged || doneChanged || isArchived) && nextCard.parentId && state && Array.isArray(state.cards)) {
+            const parentCard = state.cards.find(c => c.id === nextCard.parentId);
+            if (parentCard) {
+              bd27TodoPropagating = true;
+              try {
+                enqueueSyncForCardChange({ ...parentCard }, parentCard, { extraChangedFields: ['todos'] });
+              } finally {
+                bd27TodoPropagating = false;
+              }
+            }
+          }
+        }
         const cfg = getSyncConfig();
         if (!cfg.enabled || !nextCard) return { outlookQueued: false, onenoteQueued: false };
         const syncStruct = ensureCardSyncStruct(nextCard);
@@ -28041,6 +28093,7 @@
             const linkedTask = bd27Data.tasks.find(x => String(x.id) === String(pendingBd27LinkTaskId));
             if (linkedTask) {
               linkedTask.nexusCardId = newCard.id;
+              syncBd27SubtasksToNexus(linkedTask, { enqueue: false });
               bd27Data.savedAt = new Date().toISOString();
             }
             pendingBd27LinkTaskId = null;
@@ -30881,12 +30934,241 @@ self.addEventListener('fetch', (event) => {
         return ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0] || {}).id || '');
       }
 
+      function findCardAnywhere(cardId) {
+        if (!cardId || !state) return null;
+        if (Array.isArray(state.cards)) {
+          const active = state.cards.find(c => c.id === cardId);
+          if (active) return active;
+        }
+        if (Array.isArray(state.archivedCards)) {
+          const archived = state.archivedCards.find(c => c.id === cardId);
+          if (archived) return archived;
+        }
+        return null;
+      }
+
+      function buildBd27ChildCard(parentCard, task, sub) {
+        const now = new Date().toISOString();
+        const doneColId = typeof getDoneColumnId === 'function' ? getDoneColumnId() : null;
+        const isDone = Boolean(sub && sub.done);
+        const targetColId = (isDone && doneColId) ? doneColId : parentCard.columnId;
+        const orderInCol = Array.isArray(state.cards)
+          ? state.cards.filter(c => c.columnId === targetColId).length
+          : 0;
+        const treeOrder = Array.isArray(state.cards)
+          ? state.cards.filter(c => (c.parentId || '') === parentCard.id).length
+          : 0;
+        const parentLevel = Number(parentCard.sync && parentCard.sync.onenote && parentCard.sync.onenote.targetPageLevel);
+        const targetPageLevel = Number.isFinite(parentLevel) && parentLevel >= 1
+          ? Math.min(3, Math.round(parentLevel) + 1)
+          : 2;
+        const card = {
+          id: generateId('crd'),
+          columnId: targetColId,
+          order: orderInCol,
+          treeOrder,
+          parentId: parentCard.id,
+          title: (sub && typeof sub.title === 'string' && sub.title.trim()) ? sub.title.trim() : 'Sin título',
+          priority: parentCard.priority || 'medium',
+          tags: Array.isArray(parentCard.tags) ? [...parentCard.tags] : [],
+          startDate: '',
+          dueDate: (sub && typeof sub.due === 'string') ? sub.due : '',
+          dueWeek: '',
+          dueTime: '',
+          dueEndTime: '',
+          isMilestone: false,
+          progress: null,
+          dependencies: [],
+          onenote: {
+            desktopUri: '',
+            webUrl: '',
+            targetType: 'page'
+          },
+          sync: {
+            outlook: {
+              enabled: false,
+              eventId: '',
+              status: 'idle',
+              lastSyncedAt: '',
+              lastError: ''
+            },
+            onenote: {
+              enabled: false,
+              pageId: '',
+              sectionId: '',
+              sectionName: '',
+              notebookName: '',
+              sectionGroupPath: '',
+              insertAfterPageId: '',
+              insertAfterPageTitle: '',
+              indentMode: 'same',
+              targetPageLevel,
+              pendingCreate: false,
+              status: 'idle',
+              lastSyncedAt: '',
+              lastError: ''
+            }
+          },
+          bd27TaskId: task.id,
+          bd27SubId: sub.id,
+          createdAt: now,
+          updatedAt: now
+        };
+        if (isDone && doneColId && parentCard.columnId !== doneColId) {
+          card.previousColumnId = parentCard.columnId;
+        }
+        return card;
+      }
+
+      function syncBd27SubtasksToNexus(task, { enqueue = true } = {}) {
+        if (!task || !task.nexusCardId || !Array.isArray(task.subs) || !state || !Array.isArray(state.cards)) {
+          return false;
+        }
+        const parent = state.cards.find(c => c.id === task.nexusCardId);
+        if (!parent) return false;
+        const doneColId = typeof getDoneColumnId === 'function' ? getDoneColumnId() : null;
+        const now = new Date().toISOString();
+        let changed = false;
+
+        task.subs.forEach((sub, i) => {
+          if (!sub || typeof sub !== 'object') return;
+          if (!sub.id) {
+            sub.id = `S${Date.now()}_${i}`;
+            changed = true;
+          }
+          const cleanTitle = (typeof sub.title === 'string' && sub.title.trim()) ? sub.title.trim() : 'Sin título';
+          const wantDone = Boolean(sub.done);
+          const wantDue = typeof sub.due === 'string' ? sub.due : '';
+
+          if (sub.nexusCardId) {
+            const existing = findCardAnywhere(sub.nexusCardId);
+            if (!existing) {
+              // El usuario eliminó la tarjeta subtarea manualmente: no recrear
+              return;
+            }
+            let cardChanged = false;
+            if (existing.title !== cleanTitle) {
+              existing.title = cleanTitle;
+              cardChanged = true;
+            }
+            if ((existing.dueDate || '') !== wantDue) {
+              existing.dueDate = wantDue;
+              cardChanged = true;
+            }
+            const curDone = isCardDone(existing);
+            if (curDone !== wantDone && doneColId) {
+              if (wantDone) {
+                if (existing.columnId !== doneColId) {
+                  existing.previousColumnId = existing.columnId;
+                  existing.columnId = doneColId;
+                  cardChanged = true;
+                }
+              } else {
+                const cols = Array.isArray(state.columns) ? state.columns : [];
+                const prevValid = existing.previousColumnId &&
+                  existing.previousColumnId !== doneColId &&
+                  cols.some(c => c.id === existing.previousColumnId);
+                const targetColId = prevValid ? existing.previousColumnId : parent.columnId;
+                if (targetColId && targetColId !== existing.columnId) {
+                  existing.columnId = targetColId;
+                  delete existing.previousColumnId;
+                  cardChanged = true;
+                }
+              }
+            }
+            if (cardChanged) {
+              existing.updatedAt = now;
+              changed = true;
+            }
+            return;
+          }
+
+          // Sin nexusCardId: intentar adoptar tarjeta existente con el mismo bd27SubId
+          const adopted = state.cards.find(c => c.bd27SubId === sub.id) ||
+            (Array.isArray(state.archivedCards) ? state.archivedCards.find(c => c.bd27SubId === sub.id) : null);
+          if (adopted) {
+            sub.nexusCardId = adopted.id;
+            changed = true;
+            return;
+          }
+
+          const child = buildBd27ChildCard(parent, task, { ...sub, title: cleanTitle, done: wantDone, due: wantDue });
+          if (typeof clearTombstonesMatchingCard === 'function') {
+            clearTombstonesMatchingCard(child);
+          }
+          state.cards.push(child);
+          sub.nexusCardId = child.id;
+          changed = true;
+        });
+
+        if (changed) {
+          const d = getBd27Data();
+          d.savedAt = now;
+          if (enqueue && typeof enqueueSyncForCardChange === 'function' && !bd27TodoPropagating) {
+            bd27TodoPropagating = true;
+            try {
+              enqueueSyncForCardChange({ ...parent }, parent, { extraChangedFields: ['todos'] });
+            } finally {
+              bd27TodoPropagating = false;
+            }
+          }
+        }
+        return changed;
+      }
+
+      function backfillBd27Subtasks() {
+        const d = getBd27Data();
+        if (!Array.isArray(d.tasks)) return false;
+        let anyChanged = false;
+        d.tasks.forEach(t => {
+          if (t && t.nexusCardId && Array.isArray(t.subs) && t.subs.length > 0) {
+            if (syncBd27SubtasksToNexus(t, { enqueue: true })) {
+              anyChanged = true;
+            }
+          }
+        });
+        if (anyChanged && typeof persistState === 'function') {
+          persistState();
+        }
+        return anyChanged;
+      }
+
+      function buildOneNoteTodosForCard(card) {
+        if (!card || !state || !Array.isArray(state.cards)) return [];
+        const children = state.cards.filter(c => c.parentId === card.id && c.bd27SubId);
+        if (!children.length) return [];
+        const bd27Tasks = (state.bd2027 && Array.isArray(state.bd2027.tasks)) ? state.bd2027.tasks : [];
+        const linkedTask = bd27Tasks.find(t => t && t.nexusCardId === card.id) || null;
+        const subOrderMap = new Map();
+        if (linkedTask && Array.isArray(linkedTask.subs)) {
+          linkedTask.subs.forEach((s, idx) => {
+            if (s && s.id) subOrderMap.set(String(s.id), idx);
+          });
+        }
+        children.sort((a, b) => {
+          const ao = typeof a.treeOrder === 'number' && Number.isFinite(a.treeOrder) ? a.treeOrder : 999999;
+          const bo = typeof b.treeOrder === 'number' && Number.isFinite(b.treeOrder) ? b.treeOrder : 999999;
+          if (ao !== bo) return ao - bo;
+          const as = subOrderMap.has(String(a.bd27SubId)) ? subOrderMap.get(String(a.bd27SubId)) : 999999;
+          const bs = subOrderMap.has(String(b.bd27SubId)) ? subOrderMap.get(String(b.bd27SubId)) : 999999;
+          return as - bs;
+        });
+        return children.map(c => ({
+          id: c.id,
+          title: c.title || 'Sin título',
+          done: isCardDone(c)
+        }));
+      }
+
       function sendBd27TaskToKanban(taskId) {
         const d = getBd27Data();
         const t = d.tasks.find(x => String(x.id) === String(taskId));
         if (!t) return;
         const existing = t.nexusCardId ? state.cards.find(c => c.id === t.nexusCardId) : null;
         if (existing) {
+          if (syncBd27SubtasksToNexus(t)) {
+            persistState();
+          }
           openCardModal(existing);
           return;
         }
@@ -30988,9 +31270,24 @@ self.addEventListener('fetch', (event) => {
           const title = backdrop.querySelector('#bd27FTitle').value.trim();
           if (!title) { alert('El título es obligatorio.'); return; }
           const subsRaw = backdrop.querySelector('#bd27FSubs').value.split('\n').map(l => l.trim()).filter(Boolean);
+          const prevSubsByTitle = new Map();
+          if (t && Array.isArray(t.subs)) {
+            t.subs.forEach(oldSub => {
+              if (!oldSub || typeof oldSub !== 'object') return;
+              const key = String(oldSub.title || '').trim();
+              if (!key) return;
+              if (!prevSubsByTitle.has(key)) prevSubsByTitle.set(key, []);
+              prevSubsByTitle.get(key).push(oldSub);
+            });
+          }
           const subs = subsRaw.map((line, i) => {
             const done = /^\[x\]/i.test(line);
-            return { id: `S${Date.now()}_${i}`, title: line.replace(/^\[x\]\s*/i, ''), done, due: '' };
+            const cleanTitle = line.replace(/^\[x\]\s*/i, '').trim();
+            const bucket = prevSubsByTitle.get(cleanTitle);
+            const prevSub = bucket && bucket.length > 0 ? bucket.shift() : null;
+            return prevSub
+              ? { ...prevSub, title: cleanTitle, done }
+              : { id: `S${Date.now()}_${i}`, title: cleanTitle, done, due: '' };
           });
           const payload = {
             obj: backdrop.querySelector('#bd27FObj').value,
@@ -31006,6 +31303,9 @@ self.addEventListener('fetch', (event) => {
           };
           if (t) {
             Object.assign(t, payload);
+            if (t.nexusCardId) {
+              syncBd27SubtasksToNexus(t);
+            }
           } else {
             const id = `T${d.nextId || (d.tasks.length + 1)}`;
             d.nextId = (d.nextId || d.tasks.length + 1) + 1;
@@ -31367,6 +31667,7 @@ self.addEventListener('fetch', (event) => {
             const idx = Number(el.getAttribute('data-bd27-sub-idx'));
             if (!t || !Array.isArray(t.subs) || !t.subs[idx]) return;
             t.subs[idx].done = e.target.checked;
+            syncBd27SubtasksToNexus(t);
             saveBd27();
             renderBd2027View();
           });
@@ -31386,6 +31687,7 @@ self.addEventListener('fetch', (event) => {
         updateArchiveCounter();
         updateBiSyncIndicators();
         bindEvents();
+        try { backfillBd27Subtasks(); } catch (err) { console.warn('BD27 backfill error:', err); }
         renderActiveView();
         initSyncOnStartup();
         initPwaSupport();

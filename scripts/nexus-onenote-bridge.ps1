@@ -673,6 +673,138 @@ function Update-PageTitleAndMeta {
     }
   }
 
+  # 3. Actualizar, insertar o eliminar bloque de subtareas (To Do nativo de OneNote) si payload.todos viene presente
+  $hasTodosProp = $false
+  $rawTodos = $null
+  if ($null -ne $payload) {
+    if ($payload -is [System.Collections.IDictionary]) {
+      if ($payload.Contains("todos")) {
+        $hasTodosProp = $true
+        $rawTodos = $payload["todos"]
+      }
+    } else {
+      $todosProp = $payload.PSObject.Properties["todos"]
+      if ($null -ne $todosProp) {
+        $hasTodosProp = $true
+        $rawTodos = $todosProp.Value
+      }
+    }
+  }
+  if ($hasTodosProp -and $null -ne $rawTodos) {
+    $todoItems = @($rawTodos | Where-Object { $null -ne $_ })
+
+    # Buscar bloque existente por su one:T directo (evita confundir InnerText de nodos hijos)
+    $existingTodoBlock = $null
+    $candidateOes = @($pageDoc.SelectNodes("//one:OE[one:T]", $nsm))
+    foreach ($candOe in $candidateOes) {
+      $directT = $candOe.SelectSingleNode("one:T", $nsm)
+      if ($null -ne $directT -and ([string]$directT.InnerText) -match 'Subtareas\s*\(NEXUS\)') {
+        $existingTodoBlock = $candOe
+        break
+      }
+    }
+
+    if ($todoItems.Count -eq 0) {
+      if ($null -ne $existingTodoBlock -and $null -ne $existingTodoBlock.ParentNode) {
+        [void]$existingTodoBlock.ParentNode.RemoveChild($existingTodoBlock)
+      }
+    } else {
+      # Asegurar TagDef "To Do" (symbol="3") al inicio de one:Page (orden de esquema obligatorio)
+      $todoTagDef = $pageDoc.SelectSingleNode("//one:TagDef[@symbol='3']", $nsm)
+      $todoTagIndex = "0"
+      if ($null -ne $todoTagDef) {
+        $todoTagIndex = [string]$todoTagDef.GetAttribute("index")
+      } else {
+        $existingTagDefs = @($pageDoc.SelectNodes("one:Page/one:TagDef", $nsm))
+        if ($existingTagDefs.Count -eq 0) {
+          $existingTagDefs = @($pageDoc.SelectNodes("//one:TagDef", $nsm))
+        }
+        $maxIdx = -1
+        foreach ($td in $existingTagDefs) {
+          $parsedIdx = -1
+          if ([int]::TryParse([string]$td.GetAttribute("index"), [ref]$parsedIdx) -and $parsedIdx -gt $maxIdx) {
+            $maxIdx = $parsedIdx
+          }
+        }
+        $todoTagIndex = [string]($maxIdx + 1)
+        $newTagDef = $pageDoc.CreateElement("one", "TagDef", $nsUri)
+        $newTagDef.SetAttribute("index", $todoTagIndex)
+        $newTagDef.SetAttribute("type", "0")
+        $newTagDef.SetAttribute("symbol", "3")
+        $newTagDef.SetAttribute("fontColor", "automatic")
+        $newTagDef.SetAttribute("highlightColor", "none")
+        $newTagDef.SetAttribute("name", "To Do")
+        if ($existingTagDefs.Count -gt 0) {
+          $lastTagDef = $existingTagDefs[$existingTagDefs.Count - 1]
+          [void]$pageDoc.DocumentElement.InsertAfter($newTagDef, $lastTagDef)
+        } else {
+          $firstEl = $null
+          foreach ($child in $pageDoc.DocumentElement.ChildNodes) {
+            if ($child.NodeType -eq [System.Xml.XmlNodeType]::Element) {
+              $firstEl = $child
+              break
+            }
+          }
+          if ($null -ne $firstEl) {
+            [void]$pageDoc.DocumentElement.InsertBefore($newTagDef, $firstEl)
+          } else {
+            [void]$pageDoc.DocumentElement.AppendChild($newTagDef)
+          }
+        }
+      }
+
+      # Construir nuevo bloque one:OE ("Subtareas (NEXUS):") con hijos one:OE que llevan one:Tag + one:T
+      $blockOe = $pageDoc.CreateElement("one", "OE", $nsUri)
+      $blockT = $pageDoc.CreateElement("one", "T", $nsUri)
+      [void]$blockT.AppendChild($pageDoc.CreateCDataSection("<b>Subtareas (NEXUS):</b>"))
+      [void]$blockOe.AppendChild($blockT)
+      $blockChildren = $pageDoc.CreateElement("one", "OEChildren", $nsUri)
+
+      foreach ($todo in $todoItems) {
+        $todoTitle = [string](Get-Prop $todo "title" "Sin titulo")
+        if (-not $todoTitle) { $todoTitle = "Sin titulo" }
+        $todoDone = [bool](Get-Prop $todo "done" $false)
+        $itemOe = $pageDoc.CreateElement("one", "OE", $nsUri)
+        $tagEl = $pageDoc.CreateElement("one", "Tag", $nsUri)
+        $tagEl.SetAttribute("index", $todoTagIndex)
+        $tagEl.SetAttribute("completed", $(if ($todoDone) { "true" } else { "false" }))
+        [void]$itemOe.AppendChild($tagEl)
+        $itemT = $pageDoc.CreateElement("one", "T", $nsUri)
+        $escapedTitle = Escape-XmlCData ([System.Security.SecurityElement]::Escape($todoTitle))
+        [void]$itemT.AppendChild($pageDoc.CreateCDataSection($escapedTitle))
+        [void]$itemOe.AppendChild($itemT)
+        [void]$blockChildren.AppendChild($itemOe)
+      }
+      [void]$blockOe.AppendChild($blockChildren)
+
+      if ($null -ne $existingTodoBlock -and $null -ne $existingTodoBlock.ParentNode) {
+        [void]$existingTodoBlock.ParentNode.InsertBefore($blockOe, $existingTodoBlock)
+        [void]$existingTodoBlock.ParentNode.RemoveChild($existingTodoBlock)
+      } else {
+        $todoOeChildren = $null
+        $allOutlines = @($pageDoc.SelectNodes("//one:Outline", $nsm))
+        foreach ($ol in $allOutlines) {
+          if ($ol.InnerText -like "*NEXUS * Tarea:*") {
+            $todoOeChildren = $ol.SelectSingleNode("one:OEChildren", $nsm)
+            if ($null -ne $todoOeChildren) { break }
+          }
+        }
+        if ($null -eq $todoOeChildren) {
+          $todoOeChildren = $pageDoc.SelectSingleNode("//one:Outline/one:OEChildren", $nsm)
+        }
+        if ($null -ne $todoOeChildren) {
+          [void]$todoOeChildren.AppendChild($blockOe)
+        } else {
+          $todoOutline = $pageDoc.CreateElement("one", "Outline", $nsUri)
+          $todoOeChildren = $pageDoc.CreateElement("one", "OEChildren", $nsUri)
+          [void]$todoOeChildren.AppendChild($blockOe)
+          [void]$todoOutline.AppendChild($todoOeChildren)
+          [void]$pageDoc.DocumentElement.AppendChild($todoOutline)
+        }
+      }
+    }
+  }
+
   $OneNote.UpdatePageContent($pageDoc.OuterXml)
 }
 

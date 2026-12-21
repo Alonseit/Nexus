@@ -280,6 +280,7 @@ El puente sustituye por completo las ramas de OneNote en Power Automate y desblo
 - **Responde al botón «Actualizar árbol»** de NEXUS (`syncConfig.onenote.treeRefreshRequestedAt`) en menos de 3 segundos.
 - **Ejecuta `onenote:create` con posición e indentado exactos** (`insertAfterPageId`, `indentMode: "same" | "child"`, `targetPageLevel: 1..3`), saltando subpáginas existentes cuando se inserta al mismo nivel para no adoptarlas, y devolviendo `externalId`, `desktopUri` y `webUrl` en `syncAcks`.
 - **Ejecuta `onenote:update` y `onenote:delete`** (mueve la página a la papelera del bloc en OneNote Desktop).
+- **Subtareas de BD 2027 como *To Do* en OneNote (`payload.todos`):** cada operación de OneNote (`create` y `update`) incluye opcionalmente `payload.todos` (`[{ id, title, done }]`), generado a partir de las subtareas vinculadas del proyecto BD 2027 (`bd27SubId`). En `onenote:create`, el HTML incluye `<div data-id="nexus-todos">` con párrafos `<p data-tag="to-do">` / `<p data-tag="to-do:completed">`. En el puente Windows COM, `Update-PageTitleAndMeta` mantiene un bloque `Subtareas (NEXUS):` usando el `TagDef` nativo **To Do** (`symbol="3"`) y casillas `completed="true|false"` sincronizadas desde NEXUS.
 - **Cero conflictos con Power Automate:** solo procesa `target == "onenote"`, deja intactas las operaciones `outlook` en `syncOutbox` y mantiene `syncMeta.lastWriter` sin alterar si todavía queda alguna operación de Outlook pendiente (`pendingOutlookCount > 0`).
 
 ---
