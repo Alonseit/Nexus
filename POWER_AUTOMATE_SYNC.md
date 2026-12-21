@@ -281,7 +281,7 @@ El puente sustituye por completo las ramas de OneNote en Power Automate y desblo
 - **Ejecuta `onenote:create` con posición e indentado exactos** (`insertAfterPageId`, `indentMode: "same" | "child"`, `targetPageLevel: 1..3`), saltando subpáginas existentes cuando se inserta al mismo nivel para no adoptarlas, y devolviendo `externalId`, `desktopUri` y `webUrl` en `syncAcks`.
 - **Ejecuta `onenote:update` y `onenote:delete`** (mueve la página a la papelera del bloc en OneNote Desktop).
 - **Subtareas de BD 2027 como *To Do* en OneNote (`payload.todos`):** cada operación de OneNote (`create` y `update`) incluye opcionalmente `payload.todos` (`[{ id, title, done }]`), generado a partir de las subtareas vinculadas del proyecto BD 2027 (`bd27SubId`). En `onenote:create`, el HTML incluye `<div data-id="nexus-todos">` con párrafos `<p data-tag="to-do">` / `<p data-tag="to-do:completed">`. En el puente Windows COM, `Update-PageTitleAndMeta` mantiene un bloque `Subtareas (NEXUS):` usando el `TagDef` nativo **To Do** (`symbol="3"`) y casillas `completed="true|false"` sincronizadas desde NEXUS.
-- **Sincronización de vuelta *To Do* OneNote → NEXUS (`inbound_todos`):** cada `-OneNoteTodoPollSeconds` (por defecto `20` s; `0` para desactivar), el puente Windows lee el bloque `Subtareas (NEXUS):` de cada página padre con subtareas BD 2027 (solo si esa tarjeta no tiene una operación `onenote` pendiente en `syncOutbox`). Si el estado de alguna casilla difiere del JSON, emite un ACK exclusivo del puente de escritorio:
+- **Sincronización de vuelta *To Do* OneNote → NEXUS (`inbound_todos`):** cada `-OneNoteTodoPollSeconds` (por defecto `20` s; `0` para desactivar), el puente Windows lee el bloque `Subtareas (NEXUS):` de cada página padre vinculada a BD 2027 (solo si esa tarjeta no tiene una operación `onenote` pendiente en `syncOutbox`), tanto si ya tiene subtareas como si todavía no tiene ninguna. Si cambia el estado de una casilla o se añaden nuevas líneas *To Do* en ese bloque, emite un ACK exclusivo del puente de escritorio:
   ```json
   {
     "opId": "in_on_todo_<hash>",
@@ -291,11 +291,14 @@ El puente sustituye por completo las ramas de OneNote en Power Automate y desblo
     "action": "inbound_todos",
     "status": "synced",
     "signature": "<hash>",
-    "todos": [{ "cardId": "<childCardId>", "title": "<título>", "done": true }],
+    "todos": [
+      { "cardId": "<childCardId>", "title": "<título>", "done": true },
+      { "cardId": "", "title": "<nueva subtarea>", "done": false, "isNew": true }
+    ],
     "processedAt": "2026-12-21T10:00:00Z"
   }
   ```
-  NEXUS aplica `inbound_todos` antes del manejo genérico de ACKs (sin tocar `syncOutbox`), mueve cada subtarea a/desde la columna Hecho, actualiza `sub.done` en BD 2027 y omite cualquier tarjeta cuyo `updatedAt` local sea posterior a `processedAt`.
+  NEXUS aplica `inbound_todos` antes del manejo genérico de ACKs (sin tocar `syncOutbox`): mueve cada subtarea existente a/desde la columna Hecho, actualiza `sub.done` en BD 2027 (omitiendo tarjetas cuyo `updatedAt` local sea posterior a `processedAt`), y para los elementos `isNew: true` crea la subtarea en `bd2027.tasks[].subs` y su tarjeta hija correspondiente en NEXUS (evitando duplicados por título).
 - **Cero conflictos con Power Automate:** solo procesa `target == "onenote"`, deja intactas las operaciones `outlook` en `syncOutbox` y mantiene `syncMeta.lastWriter` sin alterar si todavía queda alguna operación de Outlook pendiente (`pendingOutlookCount > 0`).
 
 ---

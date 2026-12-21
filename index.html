@@ -7637,7 +7637,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v39)">v3.9</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v310)">v3.10</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9503,7 +9503,7 @@
                 <li><strong>Propósito:</strong> Gestiona el plan estratégico de Desarrollo de Negocio 2027 (Metas <span class="pwa-code-inline">M1</span>–<span class="pwa-code-inline">M6</span>, Objetivos, Países, Trimestres <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridades, tareas y subtareas) en una vista dedicada sin saturar tu tablero Kanban diario.</li>
                 <li><strong>Persistencia unificada:</strong> Una vez cargado, todo el plan vive en <span class="pwa-code-inline">state.bd2027</span> dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose con OneDrive al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>) sin necesidad de mantener un JSON secundario.</li>
                 <li><strong>Importar / Exportar:</strong> Usa <strong>Importar JSON</strong> para cargar <span class="pwa-code-inline">seguimiento_bd2027.json</span> inicialmente y <strong>Exportar JSON</strong> si deseas descargar una copia independiente.</li>
-                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada), sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (sin página propia en OneNote) y se incorporan dentro de la nota padre de OneNote con la etiqueta nativa <strong>To Do</strong>. Al marcar o desmarcar esas casillas <strong>To Do</strong> en OneNote Desktop, la subtarea se actualiza en NEXUS (requiere el puente Windows v3.9 o superior; latencia ~20 s más pulsar <strong>Sincronizar</strong> o recargar).</li>
+                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en una tarea de BD 2027 se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas <span class="pwa-code-inline">60-fts</span>, <span class="pwa-code-inline">bd-2027</span>, trimestre y país) para que elijas libremente su columna/bloque, tarea padre y si quieres sincronizarla con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, la tarea queda marcada como <strong>✓ En Kanban</strong> (pulsando esa insignia podrás volver a abrir y editar la tarjeta vinculada), sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (sin página propia en OneNote) y se incorporan dentro de la nota padre de OneNote con la etiqueta nativa <strong>To Do</strong>. Al marcar o desmarcar esas casillas <strong>To Do</strong> en OneNote Desktop —o añadir nuevas líneas <strong>To Do</strong> en ese bloque— la subtarea se actualiza o se crea en NEXUS y BD 2027 (requiere el puente Windows v3.10 o superior; latencia ~20 s más pulsar <strong>Sincronizar</strong> o recargar).</li>
               </ul>
             </div>
           </details>
@@ -9888,8 +9888,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.9';
-      const PWA_CACHE_VERSION = 'v39';
+      const APP_VERSION = '3.10';
+      const PWA_CACHE_VERSION = 'v310';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -31217,7 +31217,7 @@ self.addEventListener('fetch', (event) => {
       }
 
       function applyInboundOneNoteTodosAck(targetState, ack) {
-        const res = { applied: 0, skipped: 0 };
+        const res = { applied: 0, created: 0, skipped: 0 };
         if (!targetState || !ack || !Array.isArray(targetState.cards)) return res;
         const items = Array.isArray(ack.todos)
           ? ack.todos
@@ -31229,8 +31229,124 @@ self.addEventListener('fetch', (event) => {
         const cols = Array.isArray(targetState.columns) ? targetState.columns : [];
         const parent = targetState.cards.find(c => c && c.id === ack.cardId) || null;
         const bd27Data = targetState.bd2027 && Array.isArray(targetState.bd2027.tasks) ? targetState.bd2027 : null;
+        let newSubSeq = 0;
+
         items.forEach(item => {
-          if (!item || typeof item.cardId !== 'string') return;
+          if (!item || typeof item !== 'object') return;
+          const isNew = Boolean(item.isNew) || (!item.cardId && typeof item.title === 'string' && item.title.trim());
+
+          // Subtarea nueva escrita en OneNote -> crear en BD 2027 y como tarjeta hija en NEXUS
+          if (isNew) {
+            const cleanTitle = typeof item.title === 'string' ? item.title.trim() : '';
+            if (!parent || !cleanTitle) { res.skipped++; return; }
+            const titleNorm = cleanTitle.toLowerCase();
+            const existingDup = targetState.cards.some(c =>
+              c && c.parentId === parent.id && String(c.title || '').trim().toLowerCase() === titleNorm
+            );
+            if (existingDup) { res.skipped++; return; }
+            const bdTask = bd27Data
+              ? bd27Data.tasks.find(t =>
+                  t && (
+                    String(t.nexusCardId || '') === String(parent.id) ||
+                    (parent.bd27TaskId && String(t.id) === String(parent.bd27TaskId))
+                  )
+                )
+              : null;
+            if (!bdTask) { res.skipped++; return; }
+            if (!Array.isArray(bdTask.subs)) bdTask.subs = [];
+
+            const wantDone = Boolean(item.done);
+            const fallbackColObj = [...cols].sort((a, b) => a.order - b.order).find(c => c.id !== doneColId) || cols[0];
+            const openColId = (parent.columnId && parent.columnId !== doneColId)
+              ? parent.columnId
+              : (fallbackColObj ? fallbackColObj.id : parent.columnId);
+            const targetColId = (wantDone && doneColId) ? doneColId : openColId;
+            const orderInCol = targetState.cards.filter(c => c && c.columnId === targetColId).length;
+            const treeOrder = targetState.cards.filter(c => c && (c.parentId || '') === parent.id).length;
+            const parentLevel = Number(parent.sync && parent.sync.onenote && parent.sync.onenote.targetPageLevel);
+            const targetPageLevel = Number.isFinite(parentLevel) && parentLevel >= 1
+              ? Math.min(3, Math.round(parentLevel) + 1)
+              : 2;
+
+            let newSubId = `S${Date.now()}_on_${newSubSeq++}`;
+            while (bdTask.subs.some(s => s && String(s.id) === newSubId)) {
+              newSubId = `S${Date.now()}_on_${newSubSeq++}`;
+            }
+
+            const newCardId = typeof generateId === 'function'
+              ? generateId('crd')
+              : `crd_on_${Date.now().toString(36)}_${newSubSeq}`;
+
+            const child = {
+              id: newCardId,
+              columnId: targetColId,
+              order: orderInCol,
+              treeOrder,
+              parentId: parent.id,
+              title: cleanTitle,
+              priority: parent.priority || 'medium',
+              tags: Array.isArray(parent.tags) ? [...parent.tags] : [],
+              startDate: '',
+              dueDate: '',
+              dueWeek: '',
+              dueTime: '',
+              dueEndTime: '',
+              isMilestone: false,
+              progress: null,
+              dependencies: [],
+              onenote: {
+                desktopUri: '',
+                webUrl: '',
+                targetType: 'page'
+              },
+              sync: {
+                outlook: {
+                  enabled: false,
+                  eventId: '',
+                  status: 'idle',
+                  lastSyncedAt: '',
+                  lastError: ''
+                },
+                onenote: {
+                  enabled: false,
+                  pageId: '',
+                  sectionId: '',
+                  sectionName: '',
+                  notebookName: '',
+                  sectionGroupPath: '',
+                  insertAfterPageId: '',
+                  insertAfterPageTitle: '',
+                  indentMode: 'same',
+                  targetPageLevel,
+                  pendingCreate: false,
+                  status: 'idle',
+                  lastSyncedAt: '',
+                  lastError: ''
+                }
+              },
+              bd27TaskId: bdTask.id,
+              bd27SubId: newSubId,
+              createdAt: nowIso,
+              updatedAt: nowIso
+            };
+            if (wantDone && doneColId && openColId && openColId !== doneColId) {
+              child.previousColumnId = openColId;
+            }
+            targetState.cards.push(child);
+            bdTask.subs.push({
+              id: newSubId,
+              title: cleanTitle,
+              done: wantDone,
+              due: '',
+              nexusCardId: child.id
+            });
+            bd27Data.savedAt = nowIso;
+            res.created++;
+            res.applied++;
+            return;
+          }
+
+          if (typeof item.cardId !== 'string') return;
           const card = targetState.cards.find(c => c && c.id === item.cardId && c.bd27SubId);
           if (!card) { res.skipped++; return; }
           const wantDone = Boolean(item.done);

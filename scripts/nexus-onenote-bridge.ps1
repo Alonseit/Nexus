@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-  Puente local Windows v3.9 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
+  Puente local Windows v3.10 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
 
 .DESCRIPTION
   1. OneNote Desktop (COM):
      - Exporta el arbol real de OneNote Desktop (Blocs -> Grupos -> Secciones -> Paginas) en `syncConfig.onenote.tree`.
      - Procesa `onenote:create`, `onenote:update` (incluyendo movimientos jerarquicos y edicion quirurgica
        del bloque de estado sin tocar notas de usuario) y `onenote:delete` en `syncOutbox`, escribiendo ACKs en `syncAcks`.
-     - Lee de vuelta las casillas **To Do** del bloque `Subtareas (NEXUS):` (subtareas BD 2027) y emite ACKs
-       `inbound_todos` en `syncAcks` para reflejar los cambios en NEXUS (`-OneNoteTodoPollSeconds`).
+     - Lee de vuelta las casillas **To Do** del bloque `Subtareas (NEXUS):` (subtareas BD 2027), incluyendo
+       nuevas lineas escritas en OneNote (`isNew: true`), y emite ACKs `inbound_todos` en `syncAcks` (`-OneNoteTodoPollSeconds`).
   2. Outlook Desktop (COM):
      - Procesa `outlook:create`, `outlook:update` y `outlook:delete` directamente sobre tu calendario local de Outlook.
      - Importa y actualiza eventos entrantes desde tu calendario de Outlook hacia NEXUS (`Eventos > Agenda`),
@@ -948,15 +948,18 @@ function Sync-OneNoteTodosInbound {
       $childrenByParent[$pidVal].Add($c)
     }
   }
-  if ($childrenByParent.Count -eq 0) { return $outAcks }
-
   $doneCol = Get-BridgeDoneColumnId -Data $Data
 
   # Mapa sub.id -> indice para ordenar igual que buildOneNoteTodosForCard en index.html
+  # y registrar tambien tareas padre vinculadas a BD 2027 aunque aun no tengan subtareas
   $subOrderMap = @{}
   $bd27 = Get-Prop $Data "bd2027" $null
   $bdTasks = @(Get-Prop $bd27 "tasks" @() | Where-Object { $null -ne $_ })
   foreach ($bt in $bdTasks) {
+    $linkedCid = [string](Get-Prop $bt "nexusCardId" "")
+    if ($linkedCid -and $cardById.ContainsKey($linkedCid) -and -not $childrenByParent.ContainsKey($linkedCid)) {
+      $childrenByParent[$linkedCid] = [System.Collections.Generic.List[object]]::new()
+    }
     $subs = @(Get-Prop $bt "subs" @() | Where-Object { $null -ne $_ })
     for ($si = 0; $si -lt $subs.Count; $si++) {
       $sid = [string](Get-Prop $subs[$si] "id" "")
@@ -965,6 +968,7 @@ function Sync-OneNoteTodosInbound {
       }
     }
   }
+  if ($childrenByParent.Count -eq 0) { return $outAcks }
 
   $piBasic = Get-OneNoteEnum -EnumName "PageInfo" -MemberName "piBasic" -FallbackInt 0
   $existingAcks = @(Get-Prop $Data "syncAcks" @())
@@ -1123,9 +1127,14 @@ function Sync-OneNoteTodosInbound {
     for ($ci = 0; $ci -lt $sortedChildren.Count; $ci++) {
       if (-not $usedChildIdx.Contains($ci)) { $remChildren.Add($sortedChildren[$ci]) }
     }
+    $newItemsList = [System.Collections.Generic.List[object]]::new()
     if ($remItems.Count -gt 0 -and $remItems.Count -eq $remChildren.Count) {
       for ($ri = 0; $ri -lt $remItems.Count; $ri++) {
         $matchedPairs.Add([pscustomobject]@{ item = $remItems[$ri]; child = $remChildren[$ri] })
+      }
+    } elseif ($remItems.Count -gt 0 -and $remChildren.Count -eq 0) {
+      foreach ($newIt in $remItems) {
+        $newItemsList.Add($newIt)
       }
     }
 
@@ -1142,9 +1151,25 @@ function Sync-OneNoteTodosInbound {
         })
       }
     }
+    foreach ($ni in $newItemsList) {
+      $niTitle = ([string]$ni.title).Trim()
+      if (-not $niTitle) { continue }
+      $changesList.Add([ordered]@{
+        cardId = ""
+        title  = $niTitle
+        done   = [bool]$ni.done
+        isNew  = $true
+      })
+    }
 
     if ($changesList.Count -gt 0) {
-      $sigParts = @($changesList | ForEach-Object { "$($_.cardId)=$($_.done)" } | Sort-Object)
+      $sigParts = @($changesList | ForEach-Object {
+        if ($_.Contains("isNew") -and [bool]$_.isNew) {
+          "new:$(([string]$_.title).Trim().ToLowerInvariant())=$($_.done)"
+        } else {
+          "$($_.cardId)=$($_.done)"
+        }
+      } | Sort-Object)
       $sig = Get-ShortStableHash ("$parentId|" + ($sigParts -join ";"))
 
       $isDup = $false
@@ -1172,7 +1197,9 @@ function Sync-OneNoteTodosInbound {
         processedAt = $nowUtc
       }
       $outAcks.Add($ackObj)
-      Write-Log "OneNote -> NEXUS (subtareas): '$parentTitle' $($changesList.Count) cambio(s)" "OK"
+      $newCount = $newItemsList.Count
+      $updCount = $changesList.Count - $newCount
+      Write-Log "OneNote -> NEXUS (subtareas): '$parentTitle' $updCount cambio(s), +$newCount nueva(s)" "OK"
     }
   }
 
