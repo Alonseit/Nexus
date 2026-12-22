@@ -8729,25 +8729,66 @@
       background: #cbd5e1;
     }
     .yp-date-label {
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 1px 4px;
+      margin-left: -4px;
+      border-radius: 4px;
+      cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      transition: background 0.1s, color 0.1s;
+    }
+    .yp-date-label:hover {
+      background: rgba(37, 99, 235, 0.14);
+      color: #1d4ed8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
     .yp-date-cell.is-today .yp-date-label {
       background: #2563eb;
       color: #ffffff;
       padding: 0 5px;
+      margin-left: 0;
       border-radius: 4px;
     }
+    .yp-date-cell.is-today .yp-date-label:hover {
+      background: #1d4ed8;
+      color: #ffffff;
+    }
     .yp-date-add-hint {
-      font-size: 12px;
-      line-height: 1;
+      border: none;
+      background: transparent;
+      padding: 0 4px;
+      font-size: 13px;
+      line-height: 1.2;
       color: #475569;
       opacity: 0;
       font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
     }
-    .yp-date-cell:hover .yp-date-add-hint {
+    .yp-date-add-hint:hover {
+      background: rgba(15, 23, 42, 0.1);
+      color: #0f172a;
+    }
+    .yp-date-cell:hover .yp-date-add-hint,
+    .yp-date-add-hint:focus {
       opacity: 1;
+    }
+    @media (hover: none) {
+      .yp-date-add-hint {
+        opacity: 0.55;
+      }
+      .yp-date-label {
+        text-decoration: underline;
+        text-decoration-color: rgba(37, 99, 235, 0.45);
+        text-underline-offset: 2px;
+      }
     }
 
     /* Carril (subfila) de tarjetas */
@@ -11503,7 +11544,7 @@
             <div class="help-section-body">
               <ul class="help-list">
                 <li><strong>Hoja en blanco independiente:</strong> <strong>Plan anual</strong> está completamente desligada de tareas, notas, eventos, filtros globales y de la cola de sincronización (<span class="pwa-code-inline">syncOutbox</span>) de OneNote/Outlook. Se guarda en <span class="pwa-code-inline">state.yearPlan</span> (localStorage y <span class="pwa-code-inline">onenote-kanban.json</span> al sincronizar).</li>
-                <li><strong>Enlace directo al Calendario real:</strong> Pulsa cualquier número de semana (<strong>W1</strong>, <strong>W2</strong>…) para abrir esa semana en la vista <em>Calendario</em>. Doble clic (o <span class="pwa-code-inline">Shift</span>/<span class="pwa-code-inline">Alt</span> + clic) en un día abre ese día concreto en el calendario.</li>
+                <li><strong>Enlace directo al Calendario real:</strong> Pulsa cualquier número de semana (<strong>W1</strong>, <strong>W2</strong>…) para abrir esa semana en la vista <em>Calendario</em>, o pulsa directamente el <strong>número del día</strong> (1 toque en móvil/Android o clic en escritorio) para abrir ese día concreto en el calendario. Para añadir una tarjeta, pulsa el botón <strong>+</strong> o cualquier celda vacía debajo.</li>
                 <li><strong>Múltiples tarjetas por fecha y multi-día:</strong> Haz clic en cualquier día o celda vacía para destacar un hito, viaje, vacaciones o festivo con texto, rango de fechas, color, nota breve y columnas contadoras. Varias tarjetas en una misma fecha se apilan automáticamente en filas (carriles) sin solaparse.</li>
                 <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em>). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>. En <em>Vacaciones</em> (o cualquier columna con esas opciones activas), solo computan días laborables (<strong>L–V</strong>) sin tarjetas <em>Festiu</em>, <em>Festivo</em> ni <em>Holiday</em>, y puedes fijar manualmente el total de días disponibles al año (tercera cifra: <span class="pwa-code-inline">sem/acum/total</span>, por defecto 30).</li>
                 <li><strong>Filas separadoras entre semanas (Tramos):</strong> Desde <strong>Tramos</strong> (o pulsando <strong>+ tramo</strong> al pasar el ratón por <strong>W#</strong>) elige <strong>entre qué semanas</strong> ubicar cada separador (por ejemplo, para dividir el año en 3, 4 o más tramos variables), con etiqueta, color y repetición opcional de cabecera. Pulsa la cabecera de cualquier tramo (o <strong>Compactar / Expandir</strong>) para plegarlo/desplegarlo; cada cambio de tramo incluye su fila de <strong>subtotal</strong> de sumatorios (y chips de subtotal cuando está compactado).</li>
@@ -36531,29 +36572,36 @@ self.addEventListener('fetch', (event) => {
               if (isWeekend) dCell.classList.add('is-weekend');
               if (isMonthStart) dCell.classList.add('is-month-start');
               if (isToday) dCell.classList.add('is-today');
-              dCell.title = `Clic: añadir tarjeta el ${cellISO} · Doble clic: abrir día en Calendario`;
+              dCell.title = `Número de día: abrir ${cellISO} en Calendario · «+» o celda: añadir tarjeta`;
 
-              const lbl = document.createElement('span');
+              const lbl = document.createElement('button');
+              lbl.type = 'button';
               lbl.className = 'yp-date-label';
               lbl.textContent = isMonthStart
                 ? `${dayNum} ${YP_MONTH_NAMES_ES[cellDate.getMonth()]}`
                 : String(dayNum);
-              const plus = document.createElement('span');
+              lbl.title = `Abrir ${cellISO} en Calendario`;
+              lbl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ypJumpToCalendarDate(cellDate, 'day');
+              });
+
+              const plus = document.createElement('button');
+              plus.type = 'button';
               plus.className = 'yp-date-add-hint';
               plus.textContent = '+';
+              plus.title = `Añadir tarjeta el ${cellISO}`;
+              plus.setAttribute('aria-label', `Añadir tarjeta el ${cellISO}`);
+              plus.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ypOpenCardModal({ startDate: cellISO, endDate: cellISO });
+              });
+
               dCell.appendChild(lbl);
               dCell.appendChild(plus);
 
-              dCell.addEventListener('click', (e) => {
-                if (e.shiftKey || e.altKey) {
-                  ypJumpToCalendarDate(cellDate, 'day');
-                  return;
-                }
+              dCell.addEventListener('click', () => {
                 ypOpenCardModal({ startDate: cellISO, endDate: cellISO });
-              });
-              dCell.addEventListener('dblclick', (e) => {
-                e.stopPropagation();
-                ypJumpToCalendarDate(cellDate, 'day');
               });
 
               datesRow.appendChild(dCell);
