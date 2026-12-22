@@ -8405,6 +8405,614 @@
     .project-pill.active .project-pill-count {
       background: rgba(255, 255, 255, 0.22);
     }
+
+    /* ==========================================================================
+       Vista Plan anual (#yearPlanView) — Hoja en blanco a 1 año vista
+       ========================================================================== */
+    .yearplan-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+    .yearplan-view[hidden] { display: none !important; }
+
+    .yearplan-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .yearplan-toolbar-left,
+    .yearplan-toolbar-right,
+    .yearplan-toolbar-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .yp-year-nav {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+    .yp-year-nav button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 4px 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .yp-year-nav button:hover {
+      background: var(--bg-muted);
+      color: var(--text-primary);
+    }
+    .yp-year-label {
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      min-width: 52px;
+      text-align: center;
+    }
+    .yp-summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .yp-summary-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .yp-standalone-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 99px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+    .yp-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 14px 16px 32px;
+    }
+    .yp-sheet {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      min-width: 820px;
+    }
+
+    /* Rejilla compartida entre cabecera, separadores y filas de semana */
+    .yp-grid-row {
+      display: grid;
+      grid-template-columns: 62px repeat(7, minmax(90px, 1fr)) repeat(var(--yp-counter-count, 2), minmax(76px, 96px));
+      width: 100%;
+    }
+
+    /* Barra de título de tramo / año (oscuro como en OneNote) */
+    .yp-sep-block {
+      border-top: 2px solid #0f172a;
+    }
+    .yp-sep-block:first-child {
+      border-top: none;
+    }
+    .yp-sep-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      min-height: 26px;
+      position: relative;
+    }
+    .yp-sep-banner-title {
+      flex: 1;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .yp-sep-banner-meta {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+    }
+    .yp-sep-banner-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.14s;
+    }
+    .yp-sep-banner:hover .yp-sep-banner-actions,
+    .yp-sep-banner:focus-within .yp-sep-banner-actions {
+      opacity: 1;
+    }
+    .yp-sep-action-btn {
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      cursor: pointer;
+    }
+    .yp-sep-action-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Fila de encabezados de columna (L M Mi J V S D ∑...) */
+    .yp-col-header {
+      background: #374151;
+      color: #f8fafc;
+      font-size: 11.5px;
+      font-weight: 700;
+      border-bottom: 1px solid #1f2937;
+    }
+    .yp-col-header-cell {
+      padding: 4px 6px;
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 24px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .yp-col-header-cell:last-child {
+      border-right: none;
+    }
+    .yp-col-header-cell.yp-col-counter {
+      justify-content: center;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .yp-col-header-cell.yp-col-counter:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .yp-col-header-cell.yp-col-week {
+      justify-content: center;
+    }
+
+    /* Bloque de cada semana */
+    .yp-week-block {
+      border-bottom: 1px solid #94a3b8;
+      background: var(--bg-surface);
+      position: relative;
+    }
+    .yp-week-block:last-child {
+      border-bottom: none;
+    }
+    .yp-week-block.is-current-week {
+      box-shadow: inset 3px 0 0 #2563eb;
+    }
+
+    .yp-week-inner {
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr) repeat(var(--yp-counter-count, 2), minmax(76px, 96px));
+      width: 100%;
+      align-items: stretch;
+    }
+
+    /* Columna izquierda: enlace W# al calendario real */
+    .yp-week-num-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 4px 4px 4px;
+      border-right: 1px solid #94a3b8;
+      background: var(--bg-surface);
+      position: relative;
+      gap: 3px;
+    }
+    .yp-week-block.is-current-week .yp-week-num-cell {
+      background: #eff6ff;
+    }
+    .yp-week-link {
+      border: none;
+      background: transparent;
+      color: #1d4ed8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+    .yp-week-link:hover {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .yp-week-insert-sep-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 9.5px;
+      padding: 1px 3px;
+      border-radius: 3px;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s, background 0.12s, color 0.12s;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .yp-week-block:hover .yp-week-insert-sep-btn,
+    .yp-week-insert-sep-btn:focus {
+      opacity: 1;
+    }
+    .yp-week-insert-sep-btn:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    /* Zona central de 7 días (fila de fechas + carriles de tarjetas) */
+    .yp-week-days-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .yp-dates-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(90px, 1fr));
+      border-bottom: 1px solid #cbd5e1;
+      background: #e5e7eb;
+    }
+    .yp-date-cell {
+      padding: 2px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1f2937;
+      border-right: 1px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 22px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.1s;
+    }
+    .yp-date-cell:last-child {
+      border-right: none;
+    }
+    .yp-date-cell.is-weekend {
+      background: #d8dce2;
+    }
+    .yp-date-cell.is-month-start {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .yp-date-cell.is-today {
+      background: #dbeafe;
+    }
+    .yp-date-cell:hover {
+      background: #cbd5e1;
+    }
+    .yp-date-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .yp-date-cell.is-today .yp-date-label {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 0 5px;
+      border-radius: 4px;
+    }
+    .yp-date-add-hint {
+      font-size: 12px;
+      line-height: 1;
+      color: #475569;
+      opacity: 0;
+      font-weight: 700;
+    }
+    .yp-date-cell:hover .yp-date-add-hint {
+      opacity: 1;
+    }
+
+    /* Carril (subfila) de tarjetas */
+    .yp-lanes-wrap {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .yp-lane-row {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(90px, 1fr));
+      grid-auto-rows: minmax(22px, auto);
+      border-bottom: 1px solid #e2e8f0;
+      position: relative;
+    }
+    .yp-lane-row:last-child {
+      border-bottom: none;
+    }
+    .yp-lane-bg-cell {
+      border-right: 1px solid #e2e8f0;
+      min-height: 22px;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .yp-lane-bg-cell:last-child {
+      border-right: none;
+    }
+    .yp-lane-bg-cell.is-weekend {
+      background: #f8fafc;
+    }
+    .yp-lane-bg-cell:hover {
+      background: #eff6ff;
+    }
+    .yp-item-bar {
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      padding: 2px 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      border-right: 1px solid rgba(15, 23, 42, 0.16);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: filter 0.12s, box-shadow 0.12s;
+      min-height: 22px;
+      user-select: none;
+    }
+    .yp-item-bar:hover {
+      filter: brightness(0.95);
+      box-shadow: inset 0 0 0 1.5px rgba(15, 23, 42, 0.35);
+      z-index: 3;
+    }
+    .yp-item-bar.is-continued-left {
+      border-left: 3px solid rgba(15, 23, 42, 0.25);
+    }
+    .yp-item-bar.is-continued-right {
+      border-right: 3px dashed rgba(15, 23, 42, 0.28);
+    }
+    .yp-item-bar-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Celdas de contador a la derecha */
+    .yp-counter-cell {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 3px 5px;
+      border-left: 1px solid #94a3b8;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .yp-counter-cell.has-value {
+      font-weight: 700;
+    }
+    .yp-counter-cell.is-over-target {
+      color: #b91c1c;
+    }
+
+    /* Pie de tabla con totales */
+    .yp-sheet-footer {
+      background: #f1f5f9;
+      border-top: 2px solid #64748b;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .yp-footer-label {
+      grid-column: 1 / 9;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+    }
+    .yp-footer-total {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 6px;
+      border-left: 1px solid #94a3b8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Paleta de colores en modal de tarjeta Plan anual */
+    .yp-color-palette {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .yp-color-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.1s;
+      padding: 0;
+    }
+    .yp-color-swatch:hover {
+      transform: scale(1.08);
+    }
+    .yp-color-swatch.active {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 2px #ffffff inset;
+    }
+    .yp-color-custom {
+      width: 34px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .yp-counter-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .yp-counter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .yp-counter-check input {
+      margin: 0;
+    }
+    .yp-manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .yp-manage-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      flex-wrap: wrap;
+    }
+    .yp-manage-row .input-control,
+    .yp-manage-row .select-control {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .yp-manage-empty {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 18px 10px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+    .yp-form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .yp-form-row-2 { grid-template-columns: 1fr; }
+      .yp-scroll { padding: 8px; }
+    }
+
+    /* Diagrama de Venn conceptual del modelo en Ayuda */
+    .help-venn-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0 14px;
+    }
+    .help-venn-svg {
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      display: block;
+    }
+    .help-venn-table-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 8px 0 6px;
+    }
+    .help-venn-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .help-venn-table th {
+      text-align: left;
+      padding: 7px 10px;
+      background: var(--bg-muted);
+      color: var(--text-primary);
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-strong);
+    }
+    .help-venn-table td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+      color: var(--text-secondary);
+      line-height: 1.38;
+    }
+    .help-venn-table tr:last-child td {
+      border-bottom: none;
+    }
+    .help-venn-status-ok {
+      font-weight: 700;
+      color: #15803d;
+      white-space: nowrap;
+    }
+    .help-venn-status-no {
+      font-weight: 700;
+      color: #b91c1c;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -8445,7 +9053,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v440)">v4.4</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v450)">v4.5</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -8517,6 +9125,16 @@
                 <rect x="6" y="17" width="8" height="4" rx="1"></rect>
               </svg>
               <span>Gantt</span>
+            </button>
+            <button type="button" id="viewYearPlanBtn" class="views-menu-item" role="menuitem" title="Planificación a largo plazo (1 año vista, independiente de tareas y notas)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="3" y1="14" x2="21" y2="14"></line>
+                <line x1="9" y1="4" x2="9" y2="20"></line>
+              </svg>
+              <span>Plan anual</span>
+              <span class="views-menu-item-meta">1 año</span>
             </button>
             <div class="views-menu-divider"></div>
             <div class="views-menu-section-label">Proyectos (Metas › Objetivos › Tareas)</div>
@@ -9225,6 +9843,144 @@
         <div class="mindmap-hint">Arrastra el fondo para mover · Rueda/Ctrl+Rueda para zoom · Clic en una tarea para editar</div>
       </div>
     </section>
+
+    <!-- Vista Plan anual (#yearPlanView) — Hoja en blanco independiente -->
+    <section id="yearPlanView" class="yearplan-view" hidden aria-label="Vista Plan anual">
+      <div class="yearplan-toolbar">
+        <div class="yearplan-toolbar-left">
+          <div class="yp-year-nav" role="group" aria-label="Selector de año">
+            <button type="button" id="ypPrevYearBtn" title="Año anterior" aria-label="Año anterior">&lsaquo;</button>
+            <span id="ypYearLabel" class="yp-year-label">2027</span>
+            <button type="button" id="ypNextYearBtn" title="Año siguiente" aria-label="Año siguiente">&rsaquo;</button>
+          </div>
+          <button type="button" id="ypTodayBtn" class="btn btn-sm" title="Ir al año y semana actuales">Hoy</button>
+          <button type="button" id="ypLeadingWeeksBtn" class="btn btn-sm" title="Mostrar u ocultar últimas semanas del año anterior (como W52-W53)">+ Previas</button>
+          <span class="yp-standalone-badge" title="Esta vista es una hoja en blanco totalmente independiente de tareas, notas, eventos y OneNote">Hoja independiente</span>
+        </div>
+        <div id="ypSummaryBar" class="yearplan-toolbar-center" aria-label="Totales de columnas contadoras"></div>
+        <div class="yearplan-toolbar-right">
+          <button type="button" id="ypSeparatorsBtn" class="btn btn-sm" title="Gestionar filas separadoras de tramos (Enero–Pascua, Pascua–Verano, Septiembre–Diciembre…)">Tramos</button>
+          <button type="button" id="ypCountersBtn" class="btn btn-sm" title="Añadir o configurar columnas contadoras a la derecha (∑)">Columnas ∑</button>
+          <button type="button" id="ypAddCardBtn" class="btn btn-primary btn-sm">+ Tarjeta</button>
+        </div>
+      </div>
+      <div id="ypScrollContainer" class="yp-scroll">
+        <div id="ypSheet" class="yp-sheet" role="region" aria-label="Tabla semanal de planificación anual"></div>
+      </div>
+    </section>
+
+    <!-- Modal Tarjeta de Plan anual -->
+    <div id="ypCardModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ypCardModalTitle">
+      <div class="modal">
+        <div class="modal-header">
+          <h2 id="ypCardModalTitle" class="modal-title">Nueva tarjeta en Plan anual</h2>
+          <button type="button" id="ypCloseCardModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <form id="ypCardForm" novalidate>
+          <div class="modal-body">
+            <input type="hidden" id="ypCardIdInput">
+            <div class="form-group">
+              <label for="ypCardTitleInput" class="form-label"><span>Texto a destacar *</span></label>
+              <input type="text" id="ypCardTitleInput" class="input-control" placeholder="Ej. Vacaciones, Festivo, <Berlin>, SMAGUA Zaragoza…" required>
+            </div>
+            <div class="yp-form-row-2">
+              <div class="form-group">
+                <label for="ypCardStartInput" class="form-label"><span>Fecha inicio *</span></label>
+                <input type="date" id="ypCardStartInput" class="input-control" required>
+              </div>
+              <div class="form-group">
+                <label for="ypCardEndInput" class="form-label"><span>Fecha fin *</span></label>
+                <input type="date" id="ypCardEndInput" class="input-control" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span>Color</span></label>
+              <div id="ypCardColorPalette" class="yp-color-palette"></div>
+              <input type="hidden" id="ypCardColorInput" value="#93c5fd">
+            </div>
+            <div class="form-group">
+              <label class="form-label">
+                <span>Contabilizar en columnas (opcional)</span>
+                <span class="form-hint">Suma días únicos por semana</span>
+              </label>
+              <div id="ypCardCountersWrap" class="yp-counter-checks"></div>
+            </div>
+            <div class="form-group">
+              <label for="ypCardNoteInput" class="form-label"><span>Nota breve (opcional)</span></label>
+              <textarea id="ypCardNoteInput" class="textarea-control" rows="2" placeholder="Detalle visible al pasar el ratón…"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <div>
+              <button type="button" id="ypDeleteCardBtn" class="btn btn-danger btn-sm" hidden>Eliminar</button>
+              <button type="button" id="ypDuplicateCardBtn" class="btn btn-sm" hidden>Duplicar</button>
+            </div>
+            <div class="modal-footer-right">
+              <button type="button" id="ypCancelCardBtn" class="btn">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Columnas Contadoras (∑) -->
+    <div id="ypCountersModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ypCountersModalTitle">
+      <div class="modal" style="max-width: 680px;">
+        <div class="modal-header">
+          <h2 id="ypCountersModalTitle" class="modal-title">Columnas contadoras (∑)</h2>
+          <button type="button" id="ypCloseCountersModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="form-hint" style="margin:0 0 10px;">
+            Configura las columnas de la derecha para contabilizar días automáticamente (ej. <em>Viaje</em>, <em>Vacaciones</em>).
+            Si defines un <strong>Objetivo</strong>, el formato con acumulado mostrará <code>sem / acum / objetivo</code> (como <code>4/11/30</code>).
+          </p>
+          <div id="ypCountersList" class="yp-manage-list"></div>
+          <div style="margin-top: 12px;">
+            <button type="button" id="ypAddCounterBtn" class="btn btn-sm">+ Añadir columna contadora</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" id="ypDoneCountersBtn" class="btn btn-primary">Listo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Separadores / Tramos del año -->
+    <div id="ypSeparatorsModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ypSeparatorsModalTitle">
+      <div class="modal" style="max-width: 640px;">
+        <div class="modal-header">
+          <h2 id="ypSeparatorsModalTitle" class="modal-title">Tramos y filas separadoras</h2>
+          <button type="button" id="ypCloseSeparatorsModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="form-hint" style="margin:0 0 10px;">
+            Coloca filas separadoras <strong>entre dos semanas</strong> para dividir el año en tantos tramos como necesites (3, 4 o más; p. ej. <em>Enero – Pascua</em>, <em>Pascua – Verano</em>, <em>Septiembre – Diciembre</em>…).
+          </p>
+          <form id="ypAddSeparatorForm" class="yp-manage-row" style="margin-bottom:14px; background:var(--bg-muted); border-color:var(--border-strong);" novalidate>
+            <input type="color" id="ypNewSepColorInput" class="yp-color-custom" value="#0f172a" title="Color de la barra separadora">
+            <select id="ypNewSepWeekSelect" class="select-control" style="flex:0 1 195px;" title="Elige entre qué semanas colocar el separador"></select>
+            <input type="text" id="ypNewSepLabelInput" class="input-control" style="flex:1 1 150px;" placeholder="Nombre del tramo (ej. Pascua – Verano)">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer;white-space:nowrap;">
+              <input type="checkbox" id="ypNewSepRepeatInput" checked>
+              <span>Cabecera</span>
+            </label>
+            <button type="submit" id="ypAddSeparatorBtn" class="btn btn-sm btn-primary">Añadir separador</button>
+          </form>
+          <div id="ypSeparatorsList" class="yp-manage-list"></div>
+        </div>
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button type="button" id="ypDoneSeparatorsBtn" class="btn btn-primary">Listo</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Vista Diagrama de Gantt (#ganttView) -->
     <section id="ganttView" class="gantt-view" hidden aria-label="Vista Gantt">
@@ -10019,7 +10775,7 @@
 
       <div class="modal-body">
         <p class="help-intro">
-          Cómo pensar y aprovechar NEXUS v4.0: relación entre tus notas de OneNote, Outlook, el nuevo <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
+          Cómo pensar y aprovechar NEXUS v4.5: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
         </p>
 
         <div class="help-sections">
@@ -10067,6 +10823,143 @@
                   <li><strong>Control total sobre tus datos:</strong> Todo el estado vive en un archivo JSON plano (<span class="pwa-code-inline">onenote-kanban.json</span>) bajo tu propio OneDrive y con respaldo local en el navegador, sin servidores intermedios ni formatos cerrados, sincronizado manualmente bajo demanda mediante <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>).</li>
                 </ul>
               </div>
+            </div>
+          </details>
+
+          <details class="help-section" open>
+            <summary>Diagrama de Venn conceptual del modelo (Tarea · Nota · Evento)</summary>
+            <div class="help-section-body">
+              <p style="margin:0 0 8px; font-size:12.5px; color:var(--text-secondary); line-height:1.45;">
+                Diagrama de Venn <strong>genérico y conceptual</strong> del modelo, reflejando la regla estructural del sistema: <strong>todo Evento de Outlook existe también en Nexus (Evento ⊆ Tarea)</strong>, por lo que quedan <strong>5 posibilidades válidas y 2 imposibles por construcción</strong> (marcadas en rayado discontinuo):
+              </p>
+              <div class="help-venn-wrap">
+                <svg class="help-venn-svg" viewBox="0 0 520 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de Venn conceptual de Tarea (Nexus), Nota (OneNote) y Evento (Outlook)">
+                  <defs>
+                    <pattern id="venn-hatch-red" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+                      <line x1="0" y1="0" x2="0" y2="10" stroke="#ef4444" stroke-width="2.2" stroke-opacity="0.32" />
+                    </pattern>
+                    <clipPath id="venn-clip-evento">
+                      <circle cx="260" cy="282" r="126" />
+                    </clipPath>
+                    <clipPath id="venn-clip-tarea">
+                      <circle cx="192" cy="172" r="126" />
+                    </clipPath>
+                    <mask id="venn-mask-outside-tarea">
+                      <rect x="0" y="0" width="520" height="430" fill="white" />
+                      <circle cx="192" cy="172" r="126" fill="black" />
+                    </mask>
+                  </defs>
+
+                  <!-- Rellenos base de Tarea y Nota -->
+                  <circle cx="192" cy="172" r="126" fill="rgba(37, 99, 235, 0.10)" />
+                  <circle cx="328" cy="172" r="126" fill="rgba(22, 163, 74, 0.10)" />
+
+                  <!-- Relleno rayado rojo en Evento fuera de Tarea (regiones imposibles) -->
+                  <g clip-path="url(#venn-clip-evento)" mask="url(#venn-mask-outside-tarea)">
+                    <rect x="110" y="140" width="300" height="290" fill="rgba(239, 68, 68, 0.08)" />
+                    <rect x="110" y="140" width="300" height="290" fill="url(#venn-hatch-red)" />
+                  </g>
+
+                  <!-- Relleno cálido sutil en intersección Tarea ∩ Evento -->
+                  <g clip-path="url(#venn-clip-evento)">
+                    <circle cx="192" cy="172" r="126" fill="rgba(217, 119, 6, 0.09)" />
+                  </g>
+
+                  <!-- Bordes de los tres círculos -->
+                  <circle cx="260" cy="282" r="126" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="8 6" />
+                  <circle cx="260" cy="282" r="126" fill="none" stroke="#b45309" stroke-width="2.6" clip-path="url(#venn-clip-tarea)" />
+                  <circle cx="328" cy="172" r="126" fill="none" stroke="#166534" stroke-width="2.8" />
+                  <circle cx="192" cy="172" r="126" fill="none" stroke="#2563eb" stroke-width="3" />
+
+                  <!-- Títulos de los conjuntos -->
+                  <text x="148" y="114" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" fill="#0f172a">Tarea</text>
+                  <text x="148" y="133" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500" fill="#475569">(Nexus)</text>
+
+                  <text x="372" y="114" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" fill="#0f172a">Nota</text>
+                  <text x="372" y="133" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500" fill="#475569">(OneNote)</text>
+
+                  <text x="260" y="366" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="800" fill="#0f172a">Evento</text>
+                  <text x="260" y="385" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="500" fill="#475569">(Outlook)</text>
+
+                  <!-- Etiquetas de las 7 regiones -->
+                  <!-- Solo Tarea -->
+                  <rect x="115" y="150" width="60" height="28" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="2" />
+                  <text x="145" y="169" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#0f172a">✓ T</text>
+
+                  <!-- Tarea ∩ Nota -->
+                  <rect x="220" y="121" width="80" height="28" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="2" />
+                  <text x="260" y="140" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#0f172a">✓ T∩N</text>
+
+                  <!-- Solo Nota -->
+                  <rect x="345" y="150" width="60" height="28" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="2" />
+                  <text x="375" y="169" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#0f172a">✓ N</text>
+
+                  <!-- Tarea ∩ Evento -->
+                  <rect x="148" y="232" width="80" height="28" rx="14" fill="#ffffff" stroke="#15803d" stroke-width="2" />
+                  <text x="188" y="251" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#0f172a">✓ T∩E</text>
+
+                  <!-- Todo (Tarea ∩ Nota ∩ Evento) -->
+                  <circle cx="260" cy="212" r="32" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-dasharray="4 3" />
+                  <rect x="220" y="196" width="80" height="32" rx="16" fill="#2563eb" stroke="#ffffff" stroke-width="2.5" />
+                  <text x="260" y="217" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#ffffff">✓ Todo</text>
+
+                  <!-- Nota ∩ Evento (imposible) -->
+                  <rect x="291" y="232" width="84" height="28" rx="14" fill="#ffffff" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3" />
+                  <text x="333" y="251" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#b91c1c">× N∩E</text>
+
+                  <!-- Solo Evento (imposible) -->
+                  <rect x="230" y="305" width="60" height="28" rx="14" fill="#ffffff" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3" />
+                  <text x="260" y="324" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" fill="#b91c1c">× E</text>
+                </svg>
+              </div>
+
+              <div class="help-venn-table-title">Las 7 regiones del modelo</div>
+              <table class="help-venn-table">
+                <thead>
+                  <tr>
+                    <th style="width:27%;">Combinación</th>
+                    <th style="width:16%;">Estado</th>
+                    <th>Significado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Tarea ∩ Nota ∩ Evento</strong></td>
+                    <td class="help-venn-status-ok">✓ Posible</td>
+                    <td>Elemento completo: vive en Nexus (seguimiento), Outlook (agenda) y OneNote (contenido/subtareas).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Tarea ∩ Nota</strong></td>
+                    <td class="help-venn-status-ok">✓ Posible</td>
+                    <td>Tarea en Nexus vinculada a una página de OneNote, sin evento en Outlook.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Tarea ∩ Evento</strong></td>
+                    <td class="help-venn-status-ok">✓ Posible</td>
+                    <td>Evento de Outlook reflejado en Nexus, sin página de notas en OneNote.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Solo Tarea</strong></td>
+                    <td class="help-venn-status-ok">✓ Posible</td>
+                    <td>Tarea ligera que solo existe en Nexus (sin nota en OneNote ni cita en Outlook).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Solo Nota</strong></td>
+                    <td class="help-venn-status-ok">✓ Posible</td>
+                    <td>Nota o documentación de referencia en OneNote que no es una tarea ni un evento.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Solo Evento</strong><br><span style="font-size:11px; color:var(--text-muted);"><em>(Outlook sin Nexus)</em></span></td>
+                    <td class="help-venn-status-no">× No posible</td>
+                    <td>Por construcción, todo evento de Outlook tiene réplica en Nexus (pasa a <strong>Tarea ∩ Evento</strong>).</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Nota ∩ Evento</strong><br><span style="font-size:11px; color:var(--text-muted);"><em>(sin Nexus)</em></span></td>
+                    <td class="help-venn-status-no">× No posible</td>
+                    <td>Al existir un evento en Outlook, debe existir en Nexus (pasa a <strong>Tarea ∩ Nota ∩ Evento</strong>).</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </details>
 
@@ -10464,7 +11357,20 @@
               <ul class="help-list">
                 <li><strong>Bloqueo de acceso:</strong> Al abrir NEXUS v4.0 se solicita la contraseña de acceso antes de mostrar tus datos. Marca <strong>Recordar en este dispositivo</strong> si no quieres volver a introducirla en cada recarga.</li>
                 <li><strong>Bloquear manualmente:</strong> Desde el menú de acciones (<span class="pwa-code-inline">⋮</span>) en la barra superior puedes pulsar <strong>Bloquear sesión</strong> en cualquier momento para cerrar el acceso y volver a la pantalla de contraseña.</li>
-                <li><strong>Menú <em>Vistas</em>:</strong> Reúne en un único desplegable <em>Tablero</em>, <em>Calendario</em>, <em>Árbol</em>, <em>MindMap</em>, <em>Gantt</em> y <em>Proyectos</em> (con acceso directo a cada proyecto y al botón <strong>+ Nuevo proyecto…</strong>).</li>
+                <li><strong>Menú <em>Vistas</em>:</strong> Reúne en un único desplegable <em>Tablero</em>, <em>Calendario</em>, <em>Árbol</em>, <em>MindMap</em>, <em>Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em> (con acceso directo a cada proyecto y al botón <strong>+ Nuevo proyecto…</strong>).</li>
+              </ul>
+            </div>
+          </details>
+
+          <details class="help-section">
+            <summary>14. Vista Plan anual — Planificación a 1 año vista (v4.5)</summary>
+            <div class="help-section-body">
+              <ul class="help-list">
+                <li><strong>Hoja en blanco independiente:</strong> <strong>Plan anual</strong> está completamente desligada de tareas, notas, eventos, filtros globales y de la cola de sincronización (<span class="pwa-code-inline">syncOutbox</span>) de OneNote/Outlook. Se guarda en <span class="pwa-code-inline">state.yearPlan</span> (localStorage y <span class="pwa-code-inline">onenote-kanban.json</span> al sincronizar).</li>
+                <li><strong>Enlace directo al Calendario real:</strong> Pulsa cualquier número de semana (<strong>W1</strong>, <strong>W2</strong>…) para abrir esa semana en la vista <em>Calendario</em>. Doble clic (o <span class="pwa-code-inline">Shift</span>/<span class="pwa-code-inline">Alt</span> + clic) en un día abre ese día concreto en el calendario.</li>
+                <li><strong>Múltiples tarjetas por fecha y multi-día:</strong> Haz clic en cualquier día o celda vacía para destacar un hito, viaje, vacaciones o festivo con texto, rango de fechas, color, nota breve y columnas contadoras. Varias tarjetas en una misma fecha se apilan automáticamente en filas (carriles) sin solaparse.</li>
+                <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em>). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>.</li>
+                <li><strong>Filas separadoras entre semanas (Tramos):</strong> Desde <strong>Tramos</strong> (o pulsando <strong>+ tramo</strong> al pasar el ratón por <strong>W#</strong>) elige <strong>entre qué semanas</strong> ubicar cada separador (por ejemplo, para dividir el año en 3, 4 o más tramos variables según Pascua, verano u otros hitos), con etiqueta, color y repetición opcional de cabecera.</li>
               </ul>
             </div>
           </details>
@@ -10849,8 +11755,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.4';
-      const PWA_CACHE_VERSION = 'v440';
+      const APP_VERSION = '4.5';
+      const PWA_CACHE_VERSION = 'v450';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -11180,8 +12086,51 @@
         viewTreeBtn: document.getElementById('viewTreeBtn'),
         viewMindmapBtn: document.getElementById('viewMindmapBtn'),
         viewGanttBtn: document.getElementById('viewGanttBtn'),
+        viewYearPlanBtn: document.getElementById('viewYearPlanBtn'),
         viewProjectsBtn: document.getElementById('viewProjectsBtn'),
         viewBd2027Btn: document.getElementById('viewProjectsBtn'),
+        yearPlanView: document.getElementById('yearPlanView'),
+        ypPrevYearBtn: document.getElementById('ypPrevYearBtn'),
+        ypYearLabel: document.getElementById('ypYearLabel'),
+        ypNextYearBtn: document.getElementById('ypNextYearBtn'),
+        ypTodayBtn: document.getElementById('ypTodayBtn'),
+        ypLeadingWeeksBtn: document.getElementById('ypLeadingWeeksBtn'),
+        ypSummaryBar: document.getElementById('ypSummaryBar'),
+        ypSeparatorsBtn: document.getElementById('ypSeparatorsBtn'),
+        ypCountersBtn: document.getElementById('ypCountersBtn'),
+        ypAddCardBtn: document.getElementById('ypAddCardBtn'),
+        ypScrollContainer: document.getElementById('ypScrollContainer'),
+        ypSheet: document.getElementById('ypSheet'),
+        ypCardModalBackdrop: document.getElementById('ypCardModalBackdrop'),
+        ypCardModalTitle: document.getElementById('ypCardModalTitle'),
+        ypCloseCardModalBtn: document.getElementById('ypCloseCardModalBtn'),
+        ypCardForm: document.getElementById('ypCardForm'),
+        ypCardIdInput: document.getElementById('ypCardIdInput'),
+        ypCardTitleInput: document.getElementById('ypCardTitleInput'),
+        ypCardStartInput: document.getElementById('ypCardStartInput'),
+        ypCardEndInput: document.getElementById('ypCardEndInput'),
+        ypCardColorPalette: document.getElementById('ypCardColorPalette'),
+        ypCardColorInput: document.getElementById('ypCardColorInput'),
+        ypCardCountersWrap: document.getElementById('ypCardCountersWrap'),
+        ypCardNoteInput: document.getElementById('ypCardNoteInput'),
+        ypDeleteCardBtn: document.getElementById('ypDeleteCardBtn'),
+        ypDuplicateCardBtn: document.getElementById('ypDuplicateCardBtn'),
+        ypCancelCardBtn: document.getElementById('ypCancelCardBtn'),
+        ypCountersModalBackdrop: document.getElementById('ypCountersModalBackdrop'),
+        ypCloseCountersModalBtn: document.getElementById('ypCloseCountersModalBtn'),
+        ypCountersList: document.getElementById('ypCountersList'),
+        ypAddCounterBtn: document.getElementById('ypAddCounterBtn'),
+        ypDoneCountersBtn: document.getElementById('ypDoneCountersBtn'),
+        ypSeparatorsModalBackdrop: document.getElementById('ypSeparatorsModalBackdrop'),
+        ypCloseSeparatorsModalBtn: document.getElementById('ypCloseSeparatorsModalBtn'),
+        ypAddSeparatorForm: document.getElementById('ypAddSeparatorForm'),
+        ypNewSepColorInput: document.getElementById('ypNewSepColorInput'),
+        ypNewSepWeekSelect: document.getElementById('ypNewSepWeekSelect'),
+        ypNewSepLabelInput: document.getElementById('ypNewSepLabelInput'),
+        ypNewSepRepeatInput: document.getElementById('ypNewSepRepeatInput'),
+        ypAddSeparatorBtn: document.getElementById('ypAddSeparatorBtn'),
+        ypSeparatorsList: document.getElementById('ypSeparatorsList'),
+        ypDoneSeparatorsBtn: document.getElementById('ypDoneSeparatorsBtn'),
         mindmapView: document.getElementById('mindmapView'),
         mindmapGroupSwitcher: document.getElementById('mindmapGroupSwitcher'),
         mmExpandAllBtn: document.getElementById('mmExpandAllBtn'),
@@ -13131,7 +14080,7 @@
             if (prefs.activeView === 'bd2027') {
               activeView = 'projects';
               activeProjectId = 'bd2027';
-            } else if (['board', 'calendar', 'tree', 'mindmap', 'gantt', 'projects'].includes(prefs.activeView)) {
+            } else if (['board', 'calendar', 'tree', 'mindmap', 'gantt', 'yearplan', 'projects'].includes(prefs.activeView)) {
               activeView = prefs.activeView;
             }
             if (typeof prefs.activeProjectId === 'string' && prefs.activeProjectId.trim()) {
@@ -20764,7 +21713,7 @@
           activeView = 'projects';
           activeProjectId = 'bd2027';
         }
-        const targetView = ['board', 'calendar', 'tree', 'mindmap', 'gantt', 'projects'].includes(activeView) ? activeView : 'board';
+        const targetView = ['board', 'calendar', 'tree', 'mindmap', 'gantt', 'yearplan', 'projects'].includes(activeView) ? activeView : 'board';
         activeView = targetView;
 
         const focusIdx = buildHierarchyIndex(state.cards);
@@ -20789,6 +21738,7 @@
         const isTree = targetView === 'tree';
         const isMindmap = targetView === 'mindmap';
         const isGantt = targetView === 'gantt';
+        const isYearPlan = targetView === 'yearplan';
         const isProjects = targetView === 'projects';
 
         dom.board.hidden = !isBoard;
@@ -20796,6 +21746,7 @@
         if (dom.treeView) dom.treeView.hidden = !isTree;
         if (dom.mindmapView) dom.mindmapView.hidden = !isMindmap;
         if (dom.ganttView) dom.ganttView.hidden = !isGantt;
+        if (dom.yearPlanView) dom.yearPlanView.hidden = !isYearPlan;
         if (dom.bd2027View) dom.bd2027View.hidden = !isProjects;
 
         const tabEntries = [
@@ -20804,6 +21755,7 @@
           [dom.viewTreeBtn, isTree],
           [dom.viewMindmapBtn, isMindmap],
           [dom.viewGanttBtn, isGantt],
+          [dom.viewYearPlanBtn, isYearPlan],
           [dom.viewProjectsBtn, isProjects]
         ];
         tabEntries.forEach(([btn, selected]) => {
@@ -20819,6 +21771,7 @@
           tree: 'Árbol',
           mindmap: 'MindMap',
           gantt: 'Gantt',
+          yearplan: 'Plan anual',
           projects: 'Proyectos'
         };
         if (dom.viewsActiveBadge) {
@@ -20859,6 +21812,8 @@
           if (typeof renderMindmapView === 'function') renderMindmapView();
         } else if (isGantt) {
           if (typeof renderGanttView === 'function') renderGanttView();
+        } else if (isYearPlan) {
+          if (typeof renderYearPlanView === 'function') renderYearPlanView();
         } else if (isProjects) {
           if (typeof renderBd2027View === 'function') renderBd2027View();
         } else {
@@ -30955,7 +31910,7 @@ self.addEventListener('fetch', (event) => {
             nextView = 'projects';
             activeProjectId = 'bd2027';
           }
-          if (!['board', 'calendar', 'tree', 'mindmap', 'gantt', 'projects'].includes(nextView)) return;
+          if (!['board', 'calendar', 'tree', 'mindmap', 'gantt', 'yearplan', 'projects'].includes(nextView)) return;
           activeView = nextView;
           closeViewsMenu();
           saveViewPrefs();
@@ -30994,6 +31949,7 @@ self.addEventListener('fetch', (event) => {
           switchActiveView('mindmap');
         });
         if (dom.viewGanttBtn) dom.viewGanttBtn.addEventListener('click', () => switchActiveView('gantt'));
+        if (dom.viewYearPlanBtn) dom.viewYearPlanBtn.addEventListener('click', () => switchActiveView('yearplan'));
         if (dom.viewProjectsBtn) dom.viewProjectsBtn.addEventListener('click', () => switchActiveView('projects'));
         if (dom.viewsMenuNewProjectBtn) {
           dom.viewsMenuNewProjectBtn.addEventListener('click', () => {
@@ -34578,6 +35534,1146 @@ self.addEventListener('fetch', (event) => {
         });
       }
 
+      /* ======================================================================
+         Vista Plan anual (#yearPlanView) — Hoja en blanco a 1 año vista
+         Completamente independiente de tareas, notas, eventos y syncOutbox.
+         ====================================================================== */
+      const YP_COLOR_PRESETS = [
+        { bg: '#93c5fd', text: '#0f172a', label: 'Azul (Vacaciones)' },
+        { bg: '#fca5a5', text: '#450a0a', label: 'Rojo / Salmón (Festivo)' },
+        { bg: '#bbf7d0', text: '#14532d', label: 'Verde (Proyecto / Viaje)' },
+        { bg: '#fef08a', text: '#422006', label: 'Amarillo (Destacado)' },
+        { bg: '#d8b4fe', text: '#3b0764', label: 'Morado' },
+        { bg: '#fde68a', text: '#78350f', label: 'Ámbar' },
+        { bg: '#cbd5e1', text: '#0f172a', label: 'Gris' },
+        { bg: '#f9a8d4', text: '#500724', label: 'Rosa' },
+        { bg: '#99f6e4', text: '#134e4a', label: 'Turquesa' }
+      ];
+      const YP_DAY_HEADERS = ['L', 'M', 'Mi', 'J', 'V', 'S', 'D'];
+      const YP_MONTH_NAMES_ES = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+      ];
+
+      let ypSelectedYear = new Date().getFullYear();
+      let ypDidBindEvents = false;
+      let ypScrollToTodayPending = false;
+
+      function ypGenId(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function ypGetTextColorForBg(hex) {
+        if (typeof hex !== 'string') return '#0f172a';
+        const clean = hex.trim().replace('#', '');
+        if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#0f172a';
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        return lum < 0.52 ? '#ffffff' : '#0f172a';
+      }
+
+      function ypCreateDefaultData() {
+        return {
+          version: 1,
+          counters: [
+            { id: 'ypc_viaje', name: 'Viaje', symbol: '∑', color: '#f5e6b3', scope: 'year', target: null, format: 'week_cum' },
+            { id: 'ypc_vacaciones', name: 'Vacaciones', symbol: '∑', color: '#e5e7eb', scope: 'year', target: null, format: 'week_cum' }
+          ],
+          items: [],
+          separators: [],
+          yearSettings: {}
+        };
+      }
+
+      function ensureYearPlanState() {
+        if (!state || typeof state !== 'object') return ypCreateDefaultData();
+        if (!state.yearPlan || typeof state.yearPlan !== 'object') {
+          state.yearPlan = ypCreateDefaultData();
+        }
+        const yp = state.yearPlan;
+        if (!Array.isArray(yp.counters)) yp.counters = ypCreateDefaultData().counters;
+        if (!Array.isArray(yp.items)) yp.items = [];
+        if (!Array.isArray(yp.separators)) yp.separators = [];
+        if (!yp.yearSettings || typeof yp.yearSettings !== 'object') yp.yearSettings = {};
+        yp.counters.forEach(c => {
+          if (!c.id) c.id = ypGenId('ypc');
+          if (typeof c.name !== 'string') c.name = 'Contador';
+          if (typeof c.symbol !== 'string' || !c.symbol.trim()) c.symbol = '∑';
+          if (typeof c.color !== 'string' || !c.color.trim()) c.color = '#e5e7eb';
+          if (!['week', 'week_cum', 'week_seg', 'cum'].includes(c.format)) c.format = 'week_cum';
+          if (c.target !== null && c.target !== undefined && c.target !== '') {
+            const num = Number(c.target);
+            c.target = Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+          } else {
+            c.target = null;
+          }
+        });
+        return yp;
+      }
+
+      function ypGetYearSetting(year) {
+        const yp = ensureYearPlanState();
+        const key = String(year);
+        if (!yp.yearSettings[key] || typeof yp.yearSettings[key] !== 'object') {
+          yp.yearSettings[key] = { leadingWeeks: 2 };
+        }
+        return yp.yearSettings[key];
+      }
+
+      function ypParseDateISO(iso) {
+        if (typeof iso !== 'string') return null;
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+        if (!m) return null;
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function ypAddDays(date, days) {
+        const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function ypGetISOWeeksForYear(year, leadingWeeks = 0) {
+        // Todas las semanas ISO que pertenecen a `year`
+        const jan4 = new Date(year, 0, 4);
+        const firstInfo = getISOWeekInfo(jan4);
+        const dec28 = new Date(year, 11, 28);
+        const lastInfo = getISOWeekInfo(dec28);
+
+        const weeks = [];
+        const leadCount = Math.max(0, Math.min(4, Number(leadingWeeks) || 0));
+        for (let i = leadCount; i >= 1; i--) {
+          const mon = ypAddDays(firstInfo.monday, -7 * i);
+          const info = getISOWeekInfo(mon);
+          weeks.push({ ...info, isLeading: true });
+        }
+        let cursor = new Date(firstInfo.monday);
+        while (cursor <= lastInfo.monday) {
+          const info = getISOWeekInfo(cursor);
+          weeks.push({ ...info, isLeading: false });
+          cursor = ypAddDays(cursor, 7);
+        }
+        return weeks;
+      }
+
+      function ypJumpToCalendarDate(date, mode = 'week') {
+        if (!(date instanceof Date) || Number.isNaN(date.getTime())) return;
+        calendarCursor = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        calendarCursor.setHours(0, 0, 0, 0);
+        calendarMode = mode === 'day' ? 'day' : 'week';
+        if (typeof window.__nexusSwitchView === 'function') {
+          window.__nexusSwitchView('calendar');
+        } else {
+          activeView = 'calendar';
+          saveViewPrefs();
+          renderActiveView();
+        }
+      }
+
+      function ypPackWeekLanes(weekInfo, items) {
+        const wStart = weekInfo.mondayISO;
+        const wEnd = weekInfo.sundayISO;
+        const segments = [];
+        items.forEach(item => {
+          if (!item || !item.startDate || !item.endDate) return;
+          const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
+          const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
+          if (e < wStart || s > wEnd) return;
+          const clippedStart = s < wStart ? wStart : s;
+          const clippedEnd = e > wEnd ? wEnd : e;
+          const dStart = ypParseDateISO(clippedStart);
+          const dEnd = ypParseDateISO(clippedEnd);
+          if (!dStart || !dEnd) return;
+          const startCol = Math.round((dStart - weekInfo.monday) / 86400000) + 1; // 1..7
+          const endCol = Math.round((dEnd - weekInfo.monday) / 86400000) + 1;     // 1..7
+          if (startCol < 1 || endCol > 7 || startCol > endCol) return;
+          segments.push({
+            item,
+            startCol,
+            endCol,
+            span: endCol - startCol + 1,
+            continuedLeft: s < wStart,
+            continuedRight: e > wEnd
+          });
+        });
+
+        segments.sort((a, b) => {
+          if (a.startCol !== b.startCol) return a.startCol - b.startCol;
+          if (b.span !== a.span) return b.span - a.span;
+          return (a.item.title || '').localeCompare(b.item.title || '', 'es', { sensitivity: 'base' });
+        });
+
+        const lanes = []; // cada carril es array de segmentos que no se solapan
+        segments.forEach(seg => {
+          let placed = false;
+          for (const lane of lanes) {
+            const overlaps = lane.some(existing => !(seg.endCol < existing.startCol || seg.startCol > existing.endCol));
+            if (!overlaps) {
+              lane.push(seg);
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) lanes.push([seg]);
+        });
+        return lanes;
+      }
+
+      function ypBuildHeaderRow(counters, { clickableCounters = true } = {}) {
+        const header = document.createElement('div');
+        header.className = 'yp-grid-row yp-col-header';
+
+        const wkCell = document.createElement('div');
+        wkCell.className = 'yp-col-header-cell yp-col-week';
+        wkCell.textContent = 'Sem.';
+        header.appendChild(wkCell);
+
+        YP_DAY_HEADERS.forEach(label => {
+          const cell = document.createElement('div');
+          cell.className = 'yp-col-header-cell';
+          cell.textContent = label;
+          header.appendChild(cell);
+        });
+
+        counters.forEach(counter => {
+          const cell = document.createElement('div');
+          cell.className = 'yp-col-header-cell yp-col-counter';
+          cell.textContent = `${counter.symbol || '∑'} ${counter.name}`;
+          cell.title = `Configurar columna «${counter.name}»`;
+          if (clickableCounters) {
+            cell.addEventListener('click', () => ypOpenCountersModal());
+          }
+          header.appendChild(cell);
+        });
+        return header;
+      }
+
+      function renderYearPlanView() {
+        if (!dom.ypSheet) return;
+        const yp = ensureYearPlanState();
+        const year = ypSelectedYear;
+        const yearCfg = ypGetYearSetting(year);
+        const leadingWeeks = Number(yearCfg.leadingWeeks) || 0;
+        const weeks = ypGetISOWeeksForYear(year, leadingWeeks);
+        const counters = yp.counters;
+        const todayISO = formatDateISO(new Date());
+        const todayWeekCode = getISOWeekInfo(new Date()).code;
+
+        if (dom.ypYearLabel) dom.ypYearLabel.textContent = String(year);
+        if (dom.ypLeadingWeeksBtn) {
+          dom.ypLeadingWeeksBtn.textContent = leadingWeeks > 0 ? `+${leadingWeeks} prev.` : '+ Previas';
+          dom.ypLeadingWeeksBtn.classList.toggle('active', leadingWeeks > 0);
+          dom.ypLeadingWeeksBtn.title = leadingWeeks > 0
+            ? 'Ocultar semanas finales del año anterior'
+            : 'Mostrar las 2 últimas semanas del año anterior (como W52–W53)';
+        }
+
+        // Separadores configurados por el usuario para este año
+        const sepByWeek = new Map();
+        yp.separators.forEach(sep => {
+          if (sep && sep.beforeWeekCode && Number(sep.year) === year) {
+            sepByWeek.set(sep.beforeWeekCode, sep);
+          }
+        });
+
+        // Precalcular días únicos por contador para cada semana
+        const yearTotals = new Map(counters.map(c => [c.id, 0]));
+        const yearCumMap = new Map(counters.map(c => [c.id, 0]));
+        const segCumMap = new Map(counters.map(c => [c.id, 0]));
+
+        const sheet = dom.ypSheet;
+        sheet.innerHTML = '';
+        sheet.style.setProperty('--yp-counter-count', String(counters.length));
+
+        // Si NO hay semanas previas ni separador en la primera semana, mostramos cabecera inicial del año
+        const firstWeek = weeks[0];
+        const firstWeekHasCustomSep = firstWeek && sepByWeek.has(firstWeek.code);
+        if (firstWeek && !firstWeekHasCustomSep) {
+          const topBlock = document.createElement('div');
+          topBlock.className = 'yp-sep-block';
+          const banner = document.createElement('div');
+          banner.className = 'yp-sep-banner';
+          const title = document.createElement('span');
+          title.className = 'yp-sep-banner-title';
+          title.textContent = firstWeek.isLeading ? String(firstWeek.isoYear) : String(year);
+          banner.appendChild(title);
+          topBlock.appendChild(banner);
+          topBlock.appendChild(ypBuildHeaderRow(counters));
+          sheet.appendChild(topBlock);
+        }
+
+        let showedMainYearBanner = Boolean(firstWeek && !firstWeek.isLeading);
+        let currentWeekEl = null;
+
+        weeks.forEach(weekInfo => {
+          const customSep = sepByWeek.get(weekInfo.code);
+          const needAutoYearBanner = !showedMainYearBanner && !weekInfo.isLeading && !customSep;
+
+          if (customSep || needAutoYearBanner) {
+            // Reiniciar acumulado de tramo al encontrar un separador de tramo
+            if (customSep) {
+              counters.forEach(c => segCumMap.set(c.id, 0));
+            }
+            if (!weekInfo.isLeading) showedMainYearBanner = true;
+
+            const sepBlock = document.createElement('div');
+            sepBlock.className = 'yp-sep-block';
+            const banner = document.createElement('div');
+            banner.className = 'yp-sep-banner';
+            if (customSep && customSep.color) {
+              banner.style.background = customSep.color;
+              banner.style.color = ypGetTextColorForBg(customSep.color);
+            }
+            const metaLeft = document.createElement('span');
+            metaLeft.className = 'yp-sep-banner-meta';
+            metaLeft.textContent = customSep ? `Desde W${weekInfo.week}` : '';
+
+            const title = document.createElement('span');
+            title.className = 'yp-sep-banner-title';
+            title.textContent = customSep ? (customSep.label || `Tramo W${weekInfo.week}`) : String(year);
+
+            const actions = document.createElement('span');
+            actions.className = 'yp-sep-banner-actions';
+            if (customSep) {
+              const editBtn = document.createElement('button');
+              editBtn.type = 'button';
+              editBtn.className = 'yp-sep-action-btn';
+              editBtn.textContent = 'Editar';
+              editBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ypOpenSeparatorsModal();
+              });
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'yp-sep-action-btn';
+              delBtn.textContent = '×';
+              delBtn.title = 'Quitar separador';
+              delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                yp.separators = yp.separators.filter(s => s.id !== customSep.id);
+                persistState();
+                renderYearPlanView();
+              });
+              actions.appendChild(editBtn);
+              actions.appendChild(delBtn);
+            }
+
+            banner.appendChild(metaLeft);
+            banner.appendChild(title);
+            banner.appendChild(actions);
+            sepBlock.appendChild(banner);
+
+            if (!customSep || customSep.repeatHeader !== false) {
+              sepBlock.appendChild(ypBuildHeaderRow(counters));
+            }
+            sheet.appendChild(sepBlock);
+          }
+
+          // Calcular días únicos por contador en esta semana
+          const weekCounterSets = new Map(counters.map(c => [c.id, new Set()]));
+          yp.items.forEach(item => {
+            if (!item || !Array.isArray(item.counterIds) || item.counterIds.length === 0) return;
+            const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
+            const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
+            if (e < weekInfo.mondayISO || s > weekInfo.sundayISO) return;
+            const fromISO = s < weekInfo.mondayISO ? weekInfo.mondayISO : s;
+            const toISO = e > weekInfo.sundayISO ? weekInfo.sundayISO : e;
+            let cursor = ypParseDateISO(fromISO);
+            const endDate = ypParseDateISO(toISO);
+            while (cursor && endDate && cursor <= endDate) {
+              const iso = formatDateISO(cursor);
+              item.counterIds.forEach(cid => {
+                if (weekCounterSets.has(cid)) {
+                  weekCounterSets.get(cid).add(iso);
+                }
+              });
+              cursor = ypAddDays(cursor, 1);
+            }
+          });
+
+          const weekBlock = document.createElement('div');
+          weekBlock.className = 'yp-week-block';
+          weekBlock.dataset.weekCode = weekInfo.code;
+          if (weekInfo.code === todayWeekCode) {
+            weekBlock.classList.add('is-current-week');
+            currentWeekEl = weekBlock;
+          }
+
+          const inner = document.createElement('div');
+          inner.className = 'yp-week-inner';
+
+          // Columna izquierda: enlace W# al calendario real
+          const wkCol = document.createElement('div');
+          wkCol.className = 'yp-week-num-cell';
+          const wkLink = document.createElement('button');
+          wkLink.type = 'button';
+          wkLink.className = 'yp-week-link';
+          wkLink.textContent = `W${weekInfo.week}`;
+          wkLink.title = `Abrir semana ${weekInfo.week} (${weekInfo.mondayISO} – ${weekInfo.sundayISO}) en el Calendario`;
+          wkLink.addEventListener('click', () => ypJumpToCalendarDate(weekInfo.monday, 'week'));
+          wkCol.appendChild(wkLink);
+
+          const sepBtn = document.createElement('button');
+          sepBtn.type = 'button';
+          sepBtn.className = 'yp-week-insert-sep-btn';
+          sepBtn.textContent = customSep ? 'Editar tramo' : '+ tramo';
+          sepBtn.title = customSep
+            ? 'Editar o mover el separador de esta semana'
+            : `Insertar fila separadora justo antes de W${weekInfo.week}`;
+          sepBtn.addEventListener('click', () => {
+            if (customSep) {
+              ypOpenSeparatorsModal();
+            } else {
+              ypAddSeparatorAtWeek(weekInfo.code);
+            }
+          });
+          wkCol.appendChild(sepBtn);
+          inner.appendChild(wkCol);
+
+          // Columna central: fila de fechas + carriles de tarjetas
+          const daysCol = document.createElement('div');
+          daysCol.className = 'yp-week-days-col';
+
+          const datesRow = document.createElement('div');
+          datesRow.className = 'yp-dates-row';
+          for (let dIdx = 0; dIdx < 7; dIdx++) {
+            const cellDate = ypAddDays(weekInfo.monday, dIdx);
+            const cellISO = formatDateISO(cellDate);
+            const dayNum = cellDate.getDate();
+            const isWeekend = dIdx >= 5;
+            const isMonthStart = dayNum === 1;
+            const isToday = cellISO === todayISO;
+
+            const dCell = document.createElement('div');
+            dCell.className = 'yp-date-cell';
+            if (isWeekend) dCell.classList.add('is-weekend');
+            if (isMonthStart) dCell.classList.add('is-month-start');
+            if (isToday) dCell.classList.add('is-today');
+            dCell.title = `Clic: añadir tarjeta el ${cellISO} · Doble clic: abrir día en Calendario`;
+
+            const lbl = document.createElement('span');
+            lbl.className = 'yp-date-label';
+            lbl.textContent = isMonthStart
+              ? `${dayNum} ${YP_MONTH_NAMES_ES[cellDate.getMonth()]}`
+              : String(dayNum);
+            const plus = document.createElement('span');
+            plus.className = 'yp-date-add-hint';
+            plus.textContent = '+';
+            dCell.appendChild(lbl);
+            dCell.appendChild(plus);
+
+            dCell.addEventListener('click', (e) => {
+              if (e.shiftKey || e.altKey) {
+                ypJumpToCalendarDate(cellDate, 'day');
+                return;
+              }
+              ypOpenCardModal({ startDate: cellISO, endDate: cellISO });
+            });
+            dCell.addEventListener('dblclick', (e) => {
+              e.stopPropagation();
+              ypJumpToCalendarDate(cellDate, 'day');
+            });
+
+            datesRow.appendChild(dCell);
+          }
+          daysCol.appendChild(datesRow);
+
+          // Carriles de tarjetas (si no hay tarjetas, 1 subfila vacía limpia)
+          const lanes = ypPackWeekLanes(weekInfo, yp.items);
+          const lanesWrap = document.createElement('div');
+          lanesWrap.className = 'yp-lanes-wrap';
+
+          const lanesToRender = lanes.length > 0 ? lanes : [[]];
+          lanesToRender.forEach(laneSegs => {
+            const laneRow = document.createElement('div');
+            laneRow.className = 'yp-lane-row';
+
+            // Celdas de fondo para poder clicar días vacíos y añadir más tarjetas
+            const occupied = new Array(8).fill(false);
+            laneSegs.forEach(seg => {
+              for (let c = seg.startCol; c <= seg.endCol; c++) occupied[c] = true;
+            });
+
+            for (let col = 1; col <= 7; col++) {
+              if (occupied[col]) continue;
+              const cellDate = ypAddDays(weekInfo.monday, col - 1);
+              const cellISO = formatDateISO(cellDate);
+              const bgCell = document.createElement('div');
+              bgCell.className = 'yp-lane-bg-cell';
+              if (col >= 6) bgCell.classList.add('is-weekend');
+              bgCell.style.gridColumn = `${col} / ${col + 1}`;
+              bgCell.style.gridRow = '1';
+              bgCell.title = `Añadir tarjeta el ${cellISO}`;
+              bgCell.addEventListener('click', () => {
+                ypOpenCardModal({ startDate: cellISO, endDate: cellISO });
+              });
+              laneRow.appendChild(bgCell);
+            }
+
+            laneSegs.forEach(seg => {
+              const bar = document.createElement('div');
+              bar.className = 'yp-item-bar';
+              if (seg.continuedLeft) bar.classList.add('is-continued-left');
+              if (seg.continuedRight) bar.classList.add('is-continued-right');
+              const bg = seg.item.color || '#93c5fd';
+              bar.style.background = bg;
+              bar.style.color = seg.item.textColor || ypGetTextColorForBg(bg);
+              bar.style.gridColumn = `${seg.startCol} / span ${seg.span}`;
+              bar.style.gridRow = '1';
+
+              const txt = document.createElement('span');
+              txt.className = 'yp-item-bar-text';
+              txt.textContent = seg.item.title || '(Sin título)';
+              bar.appendChild(txt);
+
+              const notePart = seg.item.note ? `\n${seg.item.note}` : '';
+              bar.title = `${seg.item.title} (${seg.item.startDate}${seg.item.endDate !== seg.item.startDate ? ' → ' + seg.item.endDate : ''})${notePart}\nClic para editar`;
+              bar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ypOpenCardModal(seg.item);
+              });
+              laneRow.appendChild(bar);
+            });
+
+            lanesWrap.appendChild(laneRow);
+          });
+
+          daysCol.appendChild(lanesWrap);
+          inner.appendChild(daysCol);
+
+          // Columnas contadoras a la derecha
+          counters.forEach(counter => {
+            const cell = document.createElement('div');
+            cell.className = 'yp-counter-cell';
+            cell.style.background = counter.color || '#e5e7eb';
+            cell.style.color = ypGetTextColorForBg(counter.color || '#e5e7eb');
+
+            const wCount = weekCounterSets.get(counter.id).size;
+            // Acumular solo si la semana pertenece al año o si es semana previa
+            yearCumMap.set(counter.id, yearCumMap.get(counter.id) + wCount);
+            segCumMap.set(counter.id, segCumMap.get(counter.id) + wCount);
+            yearTotals.set(counter.id, yearTotals.get(counter.id) + wCount);
+
+            if (wCount > 0) {
+              cell.classList.add('has-value');
+              const yCum = yearCumMap.get(counter.id);
+              const sCum = segCumMap.get(counter.id);
+              const target = counter.target;
+              let text = '';
+              if (counter.format === 'week') {
+                text = String(wCount);
+              } else if (counter.format === 'cum') {
+                text = target ? `${yCum}/${target}` : String(yCum);
+              } else if (counter.format === 'week_seg') {
+                text = target ? `${wCount}/${sCum}/${target}` : `${wCount}/${sCum}`;
+              } else {
+                // week_cum (por defecto, igual que la imagen 2/3/11, 4/7/11, 4/4/30)
+                text = target ? `${wCount}/${yCum}/${target}` : `${wCount}/${yCum}`;
+              }
+              cell.textContent = text;
+              if (target && yCum > target) {
+                cell.classList.add('is-over-target');
+              }
+              cell.title = `${counter.name}: ${wCount} d esta semana · ${yCum} d acumulados${target ? ` / objetivo ${target} d` : ''}`;
+            }
+
+            inner.appendChild(cell);
+          });
+
+          weekBlock.appendChild(inner);
+          sheet.appendChild(weekBlock);
+        });
+
+        // Pie de tabla con totales anuales
+        const footer = document.createElement('div');
+        footer.className = 'yp-grid-row yp-sheet-footer';
+        const fLabel = document.createElement('div');
+        fLabel.className = 'yp-footer-label';
+        fLabel.innerHTML = `<span>Total visible ${year}${leadingWeeks > 0 ? ` (+${leadingWeeks} sem. previas)` : ''} · ${weeks.length} semanas</span><span>Clic en W# para abrir en Calendario · Clic en cualquier celda para añadir tarjeta</span>`;
+        footer.appendChild(fLabel);
+        counters.forEach(counter => {
+          const tCell = document.createElement('div');
+          tCell.className = 'yp-footer-total';
+          const tot = yearTotals.get(counter.id) || 0;
+          tCell.textContent = counter.target ? `${tot} / ${counter.target}` : `${tot} d`;
+          footer.appendChild(tCell);
+        });
+        sheet.appendChild(footer);
+
+        // Barra resumen en la toolbar superior
+        if (dom.ypSummaryBar) {
+          dom.ypSummaryBar.innerHTML = '';
+          counters.forEach(counter => {
+            const tot = yearTotals.get(counter.id) || 0;
+            const pill = document.createElement('span');
+            pill.className = 'yp-summary-pill';
+            pill.style.background = counter.color || '#e5e7eb';
+            pill.style.color = ypGetTextColorForBg(counter.color || '#e5e7eb');
+            pill.textContent = `${counter.symbol || '∑'} ${counter.name}: ${tot}${counter.target ? `/${counter.target}` : ''} d`;
+            dom.ypSummaryBar.appendChild(pill);
+          });
+        }
+
+        if (ypScrollToTodayPending) {
+          ypScrollToTodayPending = false;
+          if (currentWeekEl) {
+            setTimeout(() => {
+              currentWeekEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 60);
+          }
+        }
+      }
+
+      /* -------------------- Modal: Tarjeta de Plan anual -------------------- */
+      function ypRenderColorPalette(selectedHex) {
+        if (!dom.ypCardColorPalette) return;
+        const current = (selectedHex || '#93c5fd').toLowerCase();
+        dom.ypCardColorPalette.innerHTML = '';
+        YP_COLOR_PRESETS.forEach(preset => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'yp-color-swatch';
+          if (preset.bg.toLowerCase() === current) btn.classList.add('active');
+          btn.style.background = preset.bg;
+          btn.title = preset.label;
+          btn.addEventListener('click', () => {
+            if (dom.ypCardColorInput) dom.ypCardColorInput.value = preset.bg;
+            ypRenderColorPalette(preset.bg);
+          });
+          dom.ypCardColorPalette.appendChild(btn);
+        });
+        const custom = document.createElement('input');
+        custom.type = 'color';
+        custom.className = 'yp-color-custom';
+        custom.value = /^#[0-9a-f]{6}$/i.test(current) ? current : '#93c5fd';
+        custom.title = 'Color personalizado';
+        custom.addEventListener('input', () => {
+          if (dom.ypCardColorInput) dom.ypCardColorInput.value = custom.value;
+          dom.ypCardColorPalette.querySelectorAll('.yp-color-swatch').forEach(el => el.classList.remove('active'));
+        });
+        dom.ypCardColorPalette.appendChild(custom);
+      }
+
+      function ypRenderCardCounterChecks(selectedIds = []) {
+        if (!dom.ypCardCountersWrap) return;
+        const yp = ensureYearPlanState();
+        const sel = new Set(selectedIds);
+        dom.ypCardCountersWrap.innerHTML = '';
+        if (yp.counters.length === 0) {
+          const hint = document.createElement('span');
+          hint.className = 'form-hint';
+          hint.textContent = 'No hay columnas contadoras creadas. Puedes añadirlas desde «Columnas ∑».';
+          dom.ypCardCountersWrap.appendChild(hint);
+          return;
+        }
+        yp.counters.forEach(counter => {
+          const lbl = document.createElement('label');
+          lbl.className = 'yp-counter-check';
+          lbl.style.background = counter.color || '#f8fafc';
+          lbl.style.color = ypGetTextColorForBg(counter.color || '#f8fafc');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = counter.id;
+          cb.checked = sel.has(counter.id);
+          const span = document.createElement('span');
+          span.textContent = `${counter.symbol || '∑'} ${counter.name}`;
+          lbl.appendChild(cb);
+          lbl.appendChild(span);
+          dom.ypCardCountersWrap.appendChild(lbl);
+        });
+      }
+
+      function ypOpenCardModal(data = {}) {
+        if (!dom.ypCardModalBackdrop) return;
+        const isEdit = Boolean(data && data.id);
+        const defaultDate = formatDateISO(new Date(ypSelectedYear, new Date().getMonth(), new Date().getDate()));
+        const startDate = data.startDate || defaultDate;
+        const endDate = data.endDate || startDate;
+        const color = data.color || '#93c5fd';
+
+        if (dom.ypCardModalTitle) dom.ypCardModalTitle.textContent = isEdit ? 'Editar tarjeta (Plan anual)' : 'Nueva tarjeta en Plan anual';
+        if (dom.ypCardIdInput) dom.ypCardIdInput.value = isEdit ? data.id : '';
+        if (dom.ypCardTitleInput) dom.ypCardTitleInput.value = data.title || '';
+        if (dom.ypCardStartInput) dom.ypCardStartInput.value = startDate;
+        if (dom.ypCardEndInput) dom.ypCardEndInput.value = endDate;
+        if (dom.ypCardColorInput) dom.ypCardColorInput.value = color;
+        if (dom.ypCardNoteInput) dom.ypCardNoteInput.value = data.note || '';
+        if (dom.ypDeleteCardBtn) dom.ypDeleteCardBtn.hidden = !isEdit;
+        if (dom.ypDuplicateCardBtn) dom.ypDuplicateCardBtn.hidden = !isEdit;
+
+        ypRenderColorPalette(color);
+        ypRenderCardCounterChecks(Array.isArray(data.counterIds) ? data.counterIds : []);
+
+        dom.ypCardModalBackdrop.classList.add('open');
+        setTimeout(() => {
+          if (dom.ypCardTitleInput) dom.ypCardTitleInput.focus();
+        }, 30);
+      }
+
+      function ypCloseCardModal() {
+        if (dom.ypCardModalBackdrop) dom.ypCardModalBackdrop.classList.remove('open');
+      }
+
+      function ypSaveCardFromModal(e) {
+        e.preventDefault();
+        const yp = ensureYearPlanState();
+        const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
+        const title = (dom.ypCardTitleInput && dom.ypCardTitleInput.value || '').trim();
+        let startDate = (dom.ypCardStartInput && dom.ypCardStartInput.value || '').trim();
+        let endDate = (dom.ypCardEndInput && dom.ypCardEndInput.value || '').trim();
+        const color = (dom.ypCardColorInput && dom.ypCardColorInput.value || '#93c5fd').trim();
+        const note = (dom.ypCardNoteInput && dom.ypCardNoteInput.value || '').trim();
+        const counterIds = dom.ypCardCountersWrap
+          ? [...dom.ypCardCountersWrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value)
+          : [];
+
+        if (!title) {
+          if (typeof showToast === 'function') showToast('Escribe un texto para la tarjeta.', 'warning');
+          if (dom.ypCardTitleInput) dom.ypCardTitleInput.focus();
+          return;
+        }
+        if (!startDate) {
+          if (typeof showToast === 'function') showToast('Selecciona una fecha de inicio.', 'warning');
+          return;
+        }
+        if (!endDate) endDate = startDate;
+        if (endDate < startDate) {
+          const tmp = startDate;
+          startDate = endDate;
+          endDate = tmp;
+        }
+
+        const payload = {
+          id: id || ypGenId('ypi'),
+          title,
+          startDate,
+          endDate,
+          color,
+          textColor: ypGetTextColorForBg(color),
+          counterIds,
+          note
+        };
+
+        const idx = id ? yp.items.findIndex(x => x && x.id === id) : -1;
+        if (idx >= 0) {
+          yp.items[idx] = payload;
+        } else {
+          yp.items.push(payload);
+        }
+        persistState();
+        ypCloseCardModal();
+        renderYearPlanView();
+      }
+
+      /* -------------------- Modal: Columnas contadoras (∑) -------------------- */
+      function ypRenderCountersList() {
+        if (!dom.ypCountersList) return;
+        const yp = ensureYearPlanState();
+        dom.ypCountersList.innerHTML = '';
+        if (yp.counters.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'yp-manage-empty';
+          empty.textContent = 'Sin columnas contadoras. Pulsa «+ Añadir columna contadora».';
+          dom.ypCountersList.appendChild(empty);
+          return;
+        }
+
+        yp.counters.forEach((counter, idx) => {
+          const row = document.createElement('div');
+          row.className = 'yp-manage-row';
+
+          const colorInput = document.createElement('input');
+          colorInput.type = 'color';
+          colorInput.className = 'yp-color-custom';
+          colorInput.value = /^#[0-9a-f]{6}$/i.test(counter.color) ? counter.color : '#e5e7eb';
+          colorInput.title = 'Color de fondo de la columna';
+          colorInput.addEventListener('input', () => {
+            counter.color = colorInput.value;
+            persistState();
+            renderYearPlanView();
+          });
+
+          const nameInput = document.createElement('input');
+          nameInput.type = 'text';
+          nameInput.className = 'input-control';
+          nameInput.style.flex = '1 1 130px';
+          nameInput.value = counter.name;
+          nameInput.placeholder = 'Nombre (ej. Vacaciones)';
+          nameInput.addEventListener('change', () => {
+            counter.name = nameInput.value.trim() || 'Contador';
+            persistState();
+            renderYearPlanView();
+          });
+
+          const fmtSel = document.createElement('select');
+          fmtSel.className = 'select-control';
+          fmtSel.style.flex = '0 1 155px';
+          [
+            ['week_cum', 'Sem / Acum (/ Obj)'],
+            ['week_seg', 'Sem / Tramo (/ Obj)'],
+            ['week', 'Solo semana'],
+            ['cum', 'Solo acumulado']
+          ].forEach(([val, label]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = label;
+            if (counter.format === val) opt.selected = true;
+            fmtSel.appendChild(opt);
+          });
+          fmtSel.addEventListener('change', () => {
+            counter.format = fmtSel.value;
+            persistState();
+            renderYearPlanView();
+          });
+
+          const targetInput = document.createElement('input');
+          targetInput.type = 'number';
+          targetInput.min = '1';
+          targetInput.max = '366';
+          targetInput.className = 'input-control';
+          targetInput.style.width = '78px';
+          targetInput.placeholder = 'Obj.';
+          targetInput.title = 'Objetivo / cupo anual opcional (ej. 30)';
+          targetInput.value = counter.target ? String(counter.target) : '';
+          targetInput.addEventListener('change', () => {
+            const n = Number(targetInput.value);
+            counter.target = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+            persistState();
+            renderYearPlanView();
+          });
+
+          const upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'btn btn-sm';
+          upBtn.textContent = '↑';
+          upBtn.disabled = idx === 0;
+          upBtn.title = 'Mover arriba';
+          upBtn.addEventListener('click', () => {
+            if (idx === 0) return;
+            const tmp = yp.counters[idx - 1];
+            yp.counters[idx - 1] = yp.counters[idx];
+            yp.counters[idx] = tmp;
+            persistState();
+            ypRenderCountersList();
+            renderYearPlanView();
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger btn-sm';
+          delBtn.textContent = '×';
+          delBtn.title = 'Eliminar columna';
+          delBtn.addEventListener('click', () => {
+            yp.counters = yp.counters.filter(c => c.id !== counter.id);
+            yp.items.forEach(item => {
+              if (Array.isArray(item.counterIds)) {
+                item.counterIds = item.counterIds.filter(cid => cid !== counter.id);
+              }
+            });
+            persistState();
+            ypRenderCountersList();
+            renderYearPlanView();
+          });
+
+          row.appendChild(colorInput);
+          row.appendChild(nameInput);
+          row.appendChild(fmtSel);
+          row.appendChild(targetInput);
+          row.appendChild(upBtn);
+          row.appendChild(delBtn);
+          dom.ypCountersList.appendChild(row);
+        });
+      }
+
+      function ypOpenCountersModal() {
+        if (!dom.ypCountersModalBackdrop) return;
+        ypRenderCountersList();
+        dom.ypCountersModalBackdrop.classList.add('open');
+      }
+
+      function ypCloseCountersModal() {
+        if (dom.ypCountersModalBackdrop) dom.ypCountersModalBackdrop.classList.remove('open');
+      }
+
+      /* -------------------- Modal: Separadores / Tramos -------------------- */
+      function ypAddSeparatorAtWeek(weekCode, label = '') {
+        const yp = ensureYearPlanState();
+        const existing = yp.separators.find(s => Number(s.year) === ypSelectedYear && s.beforeWeekCode === weekCode);
+        if (!existing) {
+          yp.separators.push({
+            id: ypGenId('yps'),
+            year: ypSelectedYear,
+            beforeWeekCode: weekCode,
+            label: label || `Nuevo tramo (${weekCode.split('-')[1] || weekCode})`,
+            repeatHeader: true,
+            color: '#0f172a'
+          });
+          persistState();
+        }
+        renderYearPlanView();
+        ypOpenSeparatorsModal();
+      }
+
+      function ypPopulateSeparatorWeekOptions(selectEl, weeks, selectedCode = '') {
+        if (!selectEl) return;
+        selectEl.innerHTML = '';
+        weeks.forEach((w, idx) => {
+          const opt = document.createElement('option');
+          opt.value = w.code;
+          if (idx === 0) {
+            opt.textContent = `Antes de W${w.week} (${w.mondayISO.slice(5)})`;
+          } else {
+            const prev = weeks[idx - 1];
+            opt.textContent = `Entre W${prev.week} y W${w.week} (${w.mondayISO.slice(5)})`;
+          }
+          if (w.code === selectedCode) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      function ypRenderSeparatorsList() {
+        if (!dom.ypSeparatorsList) return;
+        const yp = ensureYearPlanState();
+        const weeks = ypGetISOWeeksForYear(ypSelectedYear, 0);
+        if (dom.ypNewSepWeekSelect) {
+          const currentVal = dom.ypNewSepWeekSelect.value;
+          const fallbackCode = weeks[Math.min(12, weeks.length - 1)] ? weeks[Math.min(12, weeks.length - 1)].code : '';
+          ypPopulateSeparatorWeekOptions(dom.ypNewSepWeekSelect, weeks, currentVal && weeks.some(w => w.code === currentVal) ? currentVal : fallbackCode);
+        }
+        const yearSeps = yp.separators
+          .filter(s => Number(s.year) === ypSelectedYear)
+          .sort((a, b) => (a.beforeWeekCode || '').localeCompare(b.beforeWeekCode || ''));
+
+        dom.ypSeparatorsList.innerHTML = '';
+        if (yearSeps.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'yp-manage-empty';
+          empty.textContent = `No hay separadores personalizados en ${ypSelectedYear}. Elige entre qué semanas colocarlo arriba y pulsa «Añadir separador».`;
+          dom.ypSeparatorsList.appendChild(empty);
+          return;
+        }
+
+        yearSeps.forEach(sep => {
+          const row = document.createElement('div');
+          row.className = 'yp-manage-row';
+
+          const colorInput = document.createElement('input');
+          colorInput.type = 'color';
+          colorInput.className = 'yp-color-custom';
+          colorInput.value = /^#[0-9a-f]{6}$/i.test(sep.color) ? sep.color : '#0f172a';
+          colorInput.title = 'Color de la barra separadora';
+          colorInput.addEventListener('input', () => {
+            sep.color = colorInput.value;
+            persistState();
+            renderYearPlanView();
+          });
+
+          const labelInput = document.createElement('input');
+          labelInput.type = 'text';
+          labelInput.className = 'input-control';
+          labelInput.style.flex = '1 1 160px';
+          labelInput.value = sep.label || '';
+          labelInput.placeholder = 'Etiqueta del tramo';
+          labelInput.addEventListener('change', () => {
+            sep.label = labelInput.value.trim();
+            persistState();
+            renderYearPlanView();
+          });
+
+          const wkSel = document.createElement('select');
+          wkSel.className = 'select-control';
+          wkSel.style.flex = '0 1 190px';
+          ypPopulateSeparatorWeekOptions(wkSel, weeks, sep.beforeWeekCode);
+          wkSel.addEventListener('change', () => {
+            sep.beforeWeekCode = wkSel.value;
+            persistState();
+            renderYearPlanView();
+          });
+
+          const repLabel = document.createElement('label');
+          repLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer;white-space:nowrap;';
+          const repCb = document.createElement('input');
+          repCb.type = 'checkbox';
+          repCb.checked = sep.repeatHeader !== false;
+          repCb.addEventListener('change', () => {
+            sep.repeatHeader = repCb.checked;
+            persistState();
+            renderYearPlanView();
+          });
+          const repTxt = document.createElement('span');
+          repTxt.textContent = 'Cabecera';
+          repLabel.appendChild(repCb);
+          repLabel.appendChild(repTxt);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger btn-sm';
+          delBtn.textContent = '×';
+          delBtn.title = 'Eliminar separador';
+          delBtn.addEventListener('click', () => {
+            yp.separators = yp.separators.filter(s => s.id !== sep.id);
+            persistState();
+            ypRenderSeparatorsList();
+            renderYearPlanView();
+          });
+
+          row.appendChild(colorInput);
+          row.appendChild(labelInput);
+          row.appendChild(wkSel);
+          row.appendChild(repLabel);
+          row.appendChild(delBtn);
+          dom.ypSeparatorsList.appendChild(row);
+        });
+      }
+
+      function ypOpenSeparatorsModal(defaultWeekCode = '') {
+        if (!dom.ypSeparatorsModalBackdrop) return;
+        const weeks = ypGetISOWeeksForYear(ypSelectedYear, 0);
+        if (dom.ypNewSepWeekSelect) {
+          const fallbackCode = defaultWeekCode || (weeks[Math.min(12, weeks.length - 1)] ? weeks[Math.min(12, weeks.length - 1)].code : '');
+          ypPopulateSeparatorWeekOptions(dom.ypNewSepWeekSelect, weeks, fallbackCode);
+        }
+        ypRenderSeparatorsList();
+        dom.ypSeparatorsModalBackdrop.classList.add('open');
+      }
+
+      function ypCloseSeparatorsModal() {
+        if (dom.ypSeparatorsModalBackdrop) dom.ypSeparatorsModalBackdrop.classList.remove('open');
+      }
+
+      function bindYearPlanEvents() {
+        if (ypDidBindEvents) return;
+        ypDidBindEvents = true;
+
+        if (dom.ypPrevYearBtn) dom.ypPrevYearBtn.addEventListener('click', () => {
+          ypSelectedYear -= 1;
+          renderYearPlanView();
+        });
+        if (dom.ypNextYearBtn) dom.ypNextYearBtn.addEventListener('click', () => {
+          ypSelectedYear += 1;
+          renderYearPlanView();
+        });
+        if (dom.ypTodayBtn) dom.ypTodayBtn.addEventListener('click', () => {
+          ypSelectedYear = new Date().getFullYear();
+          ypScrollToTodayPending = true;
+          renderYearPlanView();
+        });
+        if (dom.ypLeadingWeeksBtn) dom.ypLeadingWeeksBtn.addEventListener('click', () => {
+          const cfg = ypGetYearSetting(ypSelectedYear);
+          cfg.leadingWeeks = (Number(cfg.leadingWeeks) || 0) > 0 ? 0 : 2;
+          persistState();
+          renderYearPlanView();
+        });
+        if (dom.ypAddCardBtn) dom.ypAddCardBtn.addEventListener('click', () => {
+          const today = new Date();
+          const base = ypSelectedYear === today.getFullYear() ? today : new Date(ypSelectedYear, 0, 1);
+          const iso = formatDateISO(base);
+          ypOpenCardModal({ startDate: iso, endDate: iso });
+        });
+        if (dom.ypCountersBtn) dom.ypCountersBtn.addEventListener('click', ypOpenCountersModal);
+        if (dom.ypSeparatorsBtn) dom.ypSeparatorsBtn.addEventListener('click', ypOpenSeparatorsModal);
+
+        // Modal Tarjeta
+        if (dom.ypCardForm) dom.ypCardForm.addEventListener('submit', ypSaveCardFromModal);
+        if (dom.ypCloseCardModalBtn) dom.ypCloseCardModalBtn.addEventListener('click', ypCloseCardModal);
+        if (dom.ypCancelCardBtn) dom.ypCancelCardBtn.addEventListener('click', ypCloseCardModal);
+        if (dom.ypCardModalBackdrop) dom.ypCardModalBackdrop.addEventListener('click', (e) => {
+          if (e.target === dom.ypCardModalBackdrop) ypCloseCardModal();
+        });
+        if (dom.ypDeleteCardBtn) dom.ypDeleteCardBtn.addEventListener('click', () => {
+          const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
+          if (!id) return;
+          const yp = ensureYearPlanState();
+          yp.items = yp.items.filter(x => x && x.id !== id);
+          persistState();
+          ypCloseCardModal();
+          renderYearPlanView();
+        });
+        if (dom.ypDuplicateCardBtn) dom.ypDuplicateCardBtn.addEventListener('click', () => {
+          const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
+          const yp = ensureYearPlanState();
+          const src = yp.items.find(x => x && x.id === id);
+          if (!src) return;
+          ypOpenCardModal({ ...src, id: '', title: src.title });
+        });
+
+        // Modal Columnas Contadoras
+        if (dom.ypCloseCountersModalBtn) dom.ypCloseCountersModalBtn.addEventListener('click', ypCloseCountersModal);
+        if (dom.ypDoneCountersBtn) dom.ypDoneCountersBtn.addEventListener('click', ypCloseCountersModal);
+        if (dom.ypCountersModalBackdrop) dom.ypCountersModalBackdrop.addEventListener('click', (e) => {
+          if (e.target === dom.ypCountersModalBackdrop) ypCloseCountersModal();
+        });
+        if (dom.ypAddCounterBtn) dom.ypAddCounterBtn.addEventListener('click', () => {
+          const yp = ensureYearPlanState();
+          const palette = ['#fef3c7', '#e0e7ff', '#dcfce7', '#fce7f3', '#e5e7eb', '#ffedd5'];
+          yp.counters.push({
+            id: ypGenId('ypc'),
+            name: 'Nueva columna',
+            symbol: '∑',
+            color: palette[yp.counters.length % palette.length],
+            scope: 'year',
+            target: null,
+            format: 'week_cum'
+          });
+          persistState();
+          ypRenderCountersList();
+          renderYearPlanView();
+        });
+
+        // Modal Separadores / Tramos
+        if (dom.ypCloseSeparatorsModalBtn) dom.ypCloseSeparatorsModalBtn.addEventListener('click', ypCloseSeparatorsModal);
+        if (dom.ypDoneSeparatorsBtn) dom.ypDoneSeparatorsBtn.addEventListener('click', ypCloseSeparatorsModal);
+        if (dom.ypSeparatorsModalBackdrop) dom.ypSeparatorsModalBackdrop.addEventListener('click', (e) => {
+          if (e.target === dom.ypSeparatorsModalBackdrop) ypCloseSeparatorsModal();
+        });
+        if (dom.ypAddSeparatorForm) dom.ypAddSeparatorForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const yp = ensureYearPlanState();
+          const weeks = ypGetISOWeeksForYear(ypSelectedYear, 0);
+          const beforeWeekCode = (dom.ypNewSepWeekSelect && dom.ypNewSepWeekSelect.value) || (weeks[0] && weeks[0].code);
+          if (!beforeWeekCode) return;
+          const color = (dom.ypNewSepColorInput && dom.ypNewSepColorInput.value) || '#0f172a';
+          const repeatHeader = dom.ypNewSepRepeatInput ? dom.ypNewSepRepeatInput.checked : true;
+          const weekObj = weeks.find(w => w.code === beforeWeekCode);
+          const defaultLabel = weekObj ? `Tramo desde W${weekObj.week}` : `Tramo (${beforeWeekCode})`;
+          const label = (dom.ypNewSepLabelInput && dom.ypNewSepLabelInput.value.trim()) || defaultLabel;
+
+          const existing = yp.separators.find(s => Number(s.year) === ypSelectedYear && s.beforeWeekCode === beforeWeekCode);
+          if (existing) {
+            existing.label = label;
+            existing.color = color;
+            existing.repeatHeader = repeatHeader;
+            if (typeof showToast === 'function') showToast('Separador actualizado en esa ubicación.', 'info');
+          } else {
+            yp.separators.push({
+              id: ypGenId('yps'),
+              year: ypSelectedYear,
+              beforeWeekCode,
+              label,
+              repeatHeader,
+              color
+            });
+            if (typeof showToast === 'function') showToast(`Separador añadido («${label}»).`, 'success');
+          }
+          if (dom.ypNewSepLabelInput) dom.ypNewSepLabelInput.value = '';
+          persistState();
+          ypRenderSeparatorsList();
+          renderYearPlanView();
+        });
+
+        // Cerrar modales con Escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          if (dom.ypCardModalBackdrop && dom.ypCardModalBackdrop.classList.contains('open')) ypCloseCardModal();
+          if (dom.ypCountersModalBackdrop && dom.ypCountersModalBackdrop.classList.contains('open')) ypCloseCountersModal();
+          if (dom.ypSeparatorsModalBackdrop && dom.ypSeparatorsModalBackdrop.classList.contains('open')) ypCloseSeparatorsModal();
+        });
+      }
+
       function init() {
         initAuthLock();
         state = loadLocalState();
@@ -34589,6 +36685,7 @@ self.addEventListener('fetch', (event) => {
         updateArchiveCounter();
         updateBiSyncIndicators();
         bindEvents();
+        bindYearPlanEvents();
         try { backfillBd27Subtasks(); } catch (err) { console.warn('BD27 backfill error:', err); }
         renderActiveView();
         initSyncOnStartup();
