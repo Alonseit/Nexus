@@ -8517,6 +8517,9 @@
       grid-template-columns: 62px repeat(7, minmax(90px, 1fr)) repeat(var(--yp-counter-count, 2), minmax(76px, 96px));
       width: 100%;
     }
+    .yp-sheet.has-no-counters .yp-grid-row {
+      grid-template-columns: 62px repeat(7, minmax(90px, 1fr));
+    }
 
     /* Barra de título de tramo / año (oscuro como en OneNote) */
     .yp-sep-block {
@@ -8629,6 +8632,9 @@
       grid-template-columns: 62px minmax(0, 1fr) repeat(var(--yp-counter-count, 2), minmax(76px, 96px));
       width: 100%;
       align-items: stretch;
+    }
+    .yp-sheet.has-no-counters .yp-week-inner {
+      grid-template-columns: 62px minmax(0, 1fr);
     }
 
     /* Columna izquierda: enlace W# al calendario real */
@@ -36356,7 +36362,12 @@ self.addEventListener('fetch', (event) => {
 
         const sheet = dom.ypSheet;
         sheet.innerHTML = '';
-        sheet.style.setProperty('--yp-counter-count', String(counters.length));
+        sheet.classList.toggle('has-no-counters', counters.length === 0);
+        if (counters.length > 0) {
+          sheet.style.setProperty('--yp-counter-count', String(counters.length));
+        } else {
+          sheet.style.removeProperty('--yp-counter-count');
+        }
 
         let currentWeekEl = null;
 
