@@ -33038,14 +33038,40 @@ self.addEventListener('fetch', (event) => {
           if (rec.isCore && syncBd27SubtasksToNexus(t)) {
             persistState();
           }
-          openCardModal(existing);
+          if (typeof window.__nexusSwitchView === 'function') {
+            window.__nexusSwitchView('board');
+          } else {
+            activeView = 'board';
+            saveViewPrefs();
+            renderActiveView();
+          }
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (typeof navigateToParentCard === 'function') {
+                navigateToParentCard(existing.id);
+              }
+            });
+          });
           return;
         }
         const targetCol = findDefault60FtsColumnId(t.status === 'hecha');
         const prioMap = { alta: 'high', media: 'medium', baja: 'low' };
-        const tags = rec.isCore ? ['60-fts', 'bd-2027'] : [slugifyProjectTag(rec.name)];
-        if (t.q) tags.push(String(t.q).toLowerCase());
-        if (t.country) tags.push(String(t.country).toLowerCase());
+        const baseTags = rec.isCore ? ['60-fts', 'bd-2027'] : [slugifyProjectTag(rec.name)];
+        if (t.q) baseTags.push(String(t.q).toLowerCase());
+        if (t.country) baseTags.push(String(t.country).toLowerCase());
+        if (Array.isArray(t.tags)) {
+          t.tags.forEach(tg => {
+            const clean = String(tg || '').trim();
+            if (clean) baseTags.push(clean);
+          });
+        }
+        const seenTags = new Set();
+        const tags = baseTags.filter(tg => {
+          const k = tg.toLowerCase();
+          if (seenTags.has(k)) return false;
+          seenTags.add(k);
+          return true;
+        });
         openCardModal(null, {
           bd27TaskId: t.id,
           projectId: rec.id,
@@ -33116,6 +33142,10 @@ self.addEventListener('fetch', (event) => {
                 <label>Subtareas (una por línea; prefija con [x] si está hecha)</label>
                 <textarea class="bd27-input" id="bd27FSubs" rows="3">${escBd27(subsText)}</textarea>
               </div>
+              <div class="bd27-field bd27-form-full">
+                <label>Etiquetas</label>
+                <div id="bd27FTagPicker" class="tag-picker"></div>
+              </div>
             </div>
             <div class="bd27-bar" style="justify-content:flex-end;margin-top:12px;margin-bottom:0">
               ${t ? (() => {
@@ -33127,6 +33157,18 @@ self.addEventListener('fetch', (event) => {
             </div>
           </div>`;
         document.body.appendChild(backdrop);
+        const selectedTagNormSet = new Set(
+          (t && Array.isArray(t.tags) ? t.tags : [])
+            .map(x => String(x || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        if (typeof tagPickerUiState === 'object' && tagPickerUiState) {
+          tagPickerUiState.projectTask = { query: '', newColor: 'blue', openColorTag: null };
+        }
+        const tagPickerEl = backdrop.querySelector('#bd27FTagPicker');
+        if (tagPickerEl && typeof renderTagMultiSelectPicker === 'function') {
+          renderTagMultiSelectPicker(tagPickerEl, selectedTagNormSet, { pickerId: 'projectTask' });
+        }
         const close = () => backdrop.remove();
         backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
         backdrop.querySelector('#bd27FCancel').addEventListener('click', close);
@@ -33167,6 +33209,9 @@ self.addEventListener('fetch', (event) => {
               ? { ...prevSub, title: cleanTitle, done }
               : { id: `S${Date.now()}_${i}`, title: cleanTitle, done, due: '' };
           });
+          const tags = typeof resolveCanonicalTagNames === 'function'
+            ? resolveCanonicalTagNames(selectedTagNormSet)
+            : [...selectedTagNormSet];
           const payload = {
             obj: backdrop.querySelector('#bd27FObj').value,
             title,
@@ -33177,6 +33222,7 @@ self.addEventListener('fetch', (event) => {
             start: backdrop.querySelector('#bd27FStart').value,
             due: backdrop.querySelector('#bd27FDue').value,
             notes: backdrop.querySelector('#bd27FNotes').value.trim(),
+            tags,
             subs
           };
           if (t) {
@@ -33312,18 +33358,25 @@ self.addEventListener('fetch', (event) => {
                             <span style="${s.done ? 'text-decoration:line-through;opacity:.6' : ''}">${escBd27(s.title)}</span>
                           </label>`).join('')}
                       </div>` : '';
+                    const taskTagsHtml = Array.isArray(t.tags) && t.tags.length
+                      ? t.tags.map(tg => {
+                          const catCls = typeof getTagColorClass === 'function' ? getTagColorClass(tg) : '';
+                          return `<span class="tag-pill${catCls ? ' ' + catCls : ''}">${escBd27(tg)}</span>`;
+                        }).join('')
+                      : '';
                     const isLinked = isProjectTaskLinked(t, rec.isCore);
                     const linkedCard = t.nexusCardId ? state.cards.find(c => c.id === t.nexusCardId) : null;
                     listHtml += `
                       <div class="bd27-task">
                         <input type="checkbox" ${t.status === 'hecha' ? 'checked' : ''} data-bd27-done="${escBd27(t.id)}" title="Marcar como hecha">
                         <span class="bd27-task-title ${t.status === 'hecha' ? 'done' : ''}" data-bd27-edit-task="${escBd27(t.id)}">${escBd27(t.title)}</span>
+                        ${taskTagsHtml}
                         ${t.country ? `<span class="bd27-badge">${escBd27(t.country)}</span>` : ''}
                         ${t.q ? `<span class="bd27-badge">${escBd27(t.q)}</span>` : ''}
                         ${t.due ? `<span class="bd27-badge">📅 ${escBd27(t.due)}</span>` : ''}
                         <span class="bd27-badge ${statusCls}">${escBd27(t.status || 'pendiente')}</span>
                         ${linkedCard
-                          ? `<button type="button" class="bd27-badge ok" style="cursor:pointer" data-bd27-to-kanban="${escBd27(t.id)}" title="Editar tarjeta vinculada en el Kanban">✓ En Kanban</button>`
+                          ? `<button type="button" class="bd27-badge ok" style="cursor:pointer" data-bd27-to-kanban="${escBd27(t.id)}" title="Ir a la tarjeta en el Kanban">✓ En Kanban</button>`
                           : `<button type="button" class="bd27-btn sm" data-bd27-to-kanban="${escBd27(t.id)}" title="Abrir ventana de nueva tarjeta en el Kanban">→ Kanban</button>`}
                         <button type="button" class="bd27-btn sm" data-bd27-edit-task="${escBd27(t.id)}">Editar</button>
                         <button type="button" class="bd27-btn sm danger" data-bd27-del-task="${escBd27(t.id)}" ${isLinked ? 'disabled style="opacity:.45;cursor:not-allowed" title="No se puede borrar: está conectada con el Kanban principal"' : 'title="Borrar tarea"'}>Borrar</button>
