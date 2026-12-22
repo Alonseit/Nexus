@@ -37,7 +37,7 @@ param(
   [int]$OutlookImportSeconds = 60,
   [int]$OneNoteTodoPollSeconds = 20,
   [int]$OutlookPastDays = 7,
-  [int]$OutlookFutureDays = 45,
+  [int]$OutlookFutureDays = 90,
   [switch]$DisableOutlook,
   [string]$OutlookAccount = "",
   [string]$GitHubRepo = "",
@@ -2761,7 +2761,7 @@ function Sync-OutlookInboundToJson {
     $OutlookCtx,
     [object]$Data,
     [int]$PastDays = 7,
-    [int]$FutureDays = 45,
+    [int]$FutureDays = 90,
     [System.Collections.Generic.HashSet[string]]$PendingOutlookCardIds
   )
 
@@ -3102,7 +3102,7 @@ function Sync-OutlookInboundToJson {
         continue
       }
 
-      # Comprobar si sigue activo en Outlook (p. ej. movido fuera de la ventana -7..+45 dias)
+      # Comprobar si sigue activo en Outlook (p. ej. movido fuera de la ventana -7..+90 dias)
       $stillActive = Test-OutlookEventStillActive -OutlookCtx $OutlookCtx -EventKey $effEv -DeletedFolderEntryId $deletedFolderId
       try {
         $isLegacyEv = $false
@@ -3163,8 +3163,34 @@ function Sync-OutlookInboundToJson {
         }
       }
 
-      # Eliminado o cancelado en Outlook -> eliminar tarjeta de NEXUS y emitir ACK inbound_delete
+      # Eliminado o cancelado en Outlook: si la tarjeta tiene pagina OneNote o vinculo BD 2027,
+      # solo desvincular Outlook para no dejar notas huerfanas; si no, eliminar tarjeta.
       $cTitle = [string](Get-Prop $c "title" $cId)
+      $cOn = Get-Prop $c "onenote" $null
+      $hasOneNoteLink = ($null -ne $cOn) -and (
+        ([string](Get-Prop $cOn "pageId" "")).Trim() -ne "" -or
+        ([string](Get-Prop $cOn "desktopUri" "")).Trim() -ne "" -or
+        ([string](Get-Prop $cOn "webUrl" "")).Trim() -ne ""
+      )
+      $hasBd27Link = (([string](Get-Prop $c "bd27TaskId" "")).Trim() -ne "") -or (([string](Get-Prop $c "bd27SubId" "")).Trim() -ne "")
+      $shouldDetachOnly = ($hasOneNoteLink -or $hasBd27Link)
+
+      if ($shouldDetachOnly) {
+        Set-Prop -Obj $c -Name "outlookEventId" -Value ""
+        $dTags = @(Get-Prop $c "tags" @() | Where-Object { $_ -and ([string]$_).Trim().ToLowerInvariant() -ne "outlook" })
+        Set-Prop -Obj $c -Name "tags" -Value $dTags
+        $dSyncObj = Ensure-Prop -Obj $c -Name "sync" -DefaultValue ([pscustomobject]@{})
+        $dOutObj = Ensure-Prop -Obj $dSyncObj -Name "outlook" -DefaultValue ([pscustomobject]@{})
+        Set-Prop -Obj $dOutObj -Name "enabled" -Value $false
+        Set-Prop -Obj $dOutObj -Name "eventId" -Value ""
+        Set-Prop -Obj $dOutObj -Name "isMeeting" -Value $false
+        Set-Prop -Obj $dOutObj -Name "status" -Value "idle"
+        Set-Prop -Obj $dOutObj -Name "lastError" -Value ""
+        Set-Prop -Obj $dOutObj -Name "lastInboundAt" -Value $nowIso
+        Set-Prop -Obj $c -Name "updatedAt" -Value $nowIso
+        $keptCards.Add($c)
+      }
+
       $deleteAcks.Add([ordered]@{
         opId        = "in_out_del_" + (Get-ShortStableHash -Text "$cId|$effEv|$nowIso")
         cardId      = $cId
@@ -3173,11 +3199,16 @@ function Sync-OutlookInboundToJson {
         action      = "inbound_delete"
         status      = "synced"
         externalId  = $effEv
+        detached    = $shouldDetachOnly
         processedAt = $nowIso
       })
       $stats.deleted++
       $stats.changed = $true
-      Write-Log "Outlook -> NEXUS (eliminado): '$cTitle' ($cDate)" "OK"
+      if ($shouldDetachOnly) {
+        Write-Log "Outlook -> NEXUS (desvinculado, se conserva nota/BD27): '$cTitle' ($cDate)" "OK"
+      } else {
+        Write-Log "Outlook -> NEXUS (eliminado): '$cTitle' ($cDate)" "OK"
+      }
     }
 
     # Salvaguarda: si se van a borrar demasiadas tarjetas de golpe es casi seguro un fallo de lectura, no un borrado real
@@ -3257,7 +3288,7 @@ function Sync-Cycle {
     [int]$OutlookImportIntervalSec = 60,
     [int]$TodoPollIntervalSec = 20,
     [int]$OutlookPastDays = 7,
-    [int]$OutlookFutureDays = 45,
+    [int]$OutlookFutureDays = 90,
     [bool]$ForceTree = $false,
     [bool]$ForceOutlookImport = $false
   )

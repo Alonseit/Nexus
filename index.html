@@ -17354,8 +17354,35 @@
                 op.updatedAt && ((Date.parse(op.updatedAt) || 0) > procTs)
               );
               if (!fresherLocalOp) {
-                state.cards = state.cards.filter(c => c.id !== targetCard.id);
-                promoteChildrenOnCardRemoval(targetCard.id, targetCard.parentId || '');
+                const hasOneNoteLink = Boolean(
+                  targetCard.onenote && (
+                    String(targetCard.onenote.pageId || '').trim() ||
+                    String(targetCard.onenote.desktopUri || '').trim() ||
+                    String(targetCard.onenote.webUrl || '').trim()
+                  )
+                );
+                const hasBd27Link = Boolean(
+                  String(targetCard.bd27TaskId || '').trim() ||
+                  String(targetCard.bd27SubId || '').trim()
+                );
+                const shouldDetachOnly = Boolean(ack.detached || hasOneNoteLink || hasBd27Link);
+                if (shouldDetachOnly) {
+                  targetCard.outlookEventId = '';
+                  if (Array.isArray(targetCard.tags)) {
+                    targetCard.tags = targetCard.tags.filter(t => String(t || '').trim().toLowerCase() !== OUTLOOK_AUTO_TAG);
+                  }
+                  const sStruct = ensureCardSyncStruct(targetCard);
+                  sStruct.outlook.enabled = false;
+                  sStruct.outlook.eventId = '';
+                  sStruct.outlook.isMeeting = false;
+                  sStruct.outlook.status = 'idle';
+                  sStruct.outlook.lastError = '';
+                  sStruct.outlook.lastInboundAt = processedAt;
+                  targetCard.updatedAt = processedAt;
+                } else {
+                  state.cards = state.cards.filter(c => c.id !== targetCard.id);
+                  promoteChildrenOnCardRemoval(targetCard.id, targetCard.parentId || '');
+                }
                 state.syncOutbox.forEach(op => {
                   if (op && op.target === 'outlook' && op.cardId === targetCard.id) {
                     opIdsToRemove.add(op.opId);
@@ -17369,7 +17396,7 @@
                   cardId: targetCard.id,
                   cardTitle: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || targetCard.title || targetCard.id,
                   externalId: extId,
-                  changedFields: ['outlook_inbound_delete'],
+                  changedFields: [shouldDetachOnly ? 'outlook_inbound_detach' : 'outlook_inbound_delete'],
                   createdAt: processedAt,
                   updatedAt: processedAt,
                   attempts: 1,
@@ -18413,11 +18440,15 @@
           }
         }
         const cfg = getSyncConfig();
-        if (!cfg.enabled || !nextCard) return { outlookQueued: false, onenoteQueued: false };
+        if (!cfg.enabled || !nextCard) {
+          return { outlookQueued: false, onenoteQueued: false, outlookMeetingSkippedFields: false, outlookMissingDueDate: false };
+        }
         const syncStruct = ensureCardSyncStruct(nextCard);
         const now = new Date().toISOString();
         let outlookQueued = false;
         let onenoteQueued = false;
+        let outlookMeetingSkippedFields = false;
+        let outlookMissingDueDate = false;
 
         // 1. OUTLOOK (Actualizar existente o Crear nuevo; nunca borrar)
         if (cfg.outlook.enabled) {
@@ -18452,6 +18483,9 @@
             const effectiveOutlookFields = isProtectedMeeting
               ? changedOutlookFields.filter(f => f === 'categories')
               : changedOutlookFields;
+            if (isProtectedMeeting && changedOutlookFields.some(f => ['title', 'dueDate', 'dueTime', 'dueEndTime'].includes(f))) {
+              outlookMeetingSkippedFields = true;
+            }
 
             if (eventId && cfg.outlook.syncExisting && effectiveOutlookFields.length > 0) {
               syncStruct.outlook.enabled = true;
@@ -18497,8 +18531,12 @@
             }
           } else {
             removePendingOutboxOpsForCard(nextCard.id, 'outlook');
-            if (syncStruct.outlook.status === 'pending') {
-              syncStruct.outlook.status = extractOutlookEventId(nextCard) ? 'synced' : 'idle';
+            if (wantsOutlook && !nextCard.dueDate && eventId) {
+              outlookMissingDueDate = true;
+              syncStruct.outlook.status = 'error';
+              syncStruct.outlook.lastError = 'Sin fecha en NEXUS: el evento sigue en Outlook. Añade una fecha o borra/desvincula el evento.';
+            } else if (syncStruct.outlook.status === 'pending') {
+              syncStruct.outlook.status = eventId ? 'synced' : 'idle';
               syncStruct.outlook.lastError = '';
             }
           }
@@ -18618,7 +18656,7 @@
         if (outlookQueued || onenoteQueued) {
           updateBiSyncIndicators();
         }
-        return { outlookQueued, onenoteQueued };
+        return { outlookQueued, onenoteQueued, outlookMeetingSkippedFields, outlookMissingDueDate };
       }
 
       function enqueueSyncForCardDelete(card) {
@@ -18834,8 +18872,35 @@
                 op.updatedAt && ((Date.parse(op.updatedAt) || 0) > procTs)
               );
               if (targetCard && !fresherLocalOp) {
-                targetState.cards = targetState.cards.filter(c => c.id !== targetCard.id);
-                if (targetState === state) promoteChildrenOnCardRemoval(targetCard.id, targetCard.parentId || '');
+                const hasOneNoteLink = Boolean(
+                  targetCard.onenote && (
+                    String(targetCard.onenote.pageId || '').trim() ||
+                    String(targetCard.onenote.desktopUri || '').trim() ||
+                    String(targetCard.onenote.webUrl || '').trim()
+                  )
+                );
+                const hasBd27Link = Boolean(
+                  String(targetCard.bd27TaskId || '').trim() ||
+                  String(targetCard.bd27SubId || '').trim()
+                );
+                const shouldDetachOnly = Boolean(ack.detached || hasOneNoteLink || hasBd27Link);
+                if (shouldDetachOnly) {
+                  targetCard.outlookEventId = '';
+                  if (Array.isArray(targetCard.tags)) {
+                    targetCard.tags = targetCard.tags.filter(t => String(t || '').trim().toLowerCase() !== OUTLOOK_AUTO_TAG);
+                  }
+                  const sStruct = ensureCardSyncStruct(targetCard);
+                  sStruct.outlook.enabled = false;
+                  sStruct.outlook.eventId = '';
+                  sStruct.outlook.isMeeting = false;
+                  sStruct.outlook.status = 'idle';
+                  sStruct.outlook.lastError = '';
+                  sStruct.outlook.lastInboundAt = processedAt;
+                  targetCard.updatedAt = processedAt;
+                } else {
+                  targetState.cards = targetState.cards.filter(c => c.id !== targetCard.id);
+                  if (targetState === state) promoteChildrenOnCardRemoval(targetCard.id, targetCard.parentId || '');
+                }
                 targetState.syncOutbox.forEach(op => {
                   if (op && op.target === 'outlook' && op.cardId === targetCard.id) {
                     ackedOpIds.add(op.opId);
@@ -18849,7 +18914,7 @@
                   cardId: targetCard.id,
                   cardTitle: (typeof ack.cardTitle === 'string' && ack.cardTitle.trim()) || targetCard.title || targetCard.id,
                   externalId: extId,
-                  changedFields: ['outlook_inbound_delete'],
+                  changedFields: [shouldDetachOnly ? 'outlook_inbound_detach' : 'outlook_inbound_delete'],
                   createdAt: processedAt,
                   updatedAt: processedAt,
                   attempts: 1,
@@ -19611,7 +19676,7 @@
           return;
         }
         if (delSync && delSync.outlookMeetingProtected) {
-          showToast('Tarjeta eliminada en NEXUS · reunión con participantes protegida en Outlook (no se canceló).', 'info');
+          showToast('Tarjeta eliminada en NEXUS · la reunión sigue en Outlook (no se canceló) y no se reimportará.', 'warning');
           return;
         }
         const missing = [];
@@ -29567,14 +29632,27 @@
             syncResult.outlookQueued ? 'Outlook' : '',
             syncResult.onenoteQueued ? 'OneNote' : ''
           ].filter(Boolean);
-          showToast(
-            queuedTargets.length > 0
-              ? `Tarjeta actualizada · cambio encolado para ${queuedTargets.join(' y ')}.`
-              : (autoRoutedOutlook
-                  ? 'Tarjeta actualizada y movida a «Eventos › Agenda» (etiqueta outlook).'
-                  : 'Tarjeta actualizada.'),
-            'success'
-          );
+          if (syncResult.outlookMissingDueDate) {
+            showToast(
+              'Tarjeta actualizada · sin fecha: el evento sigue en Outlook (añade una fecha o desvincula/borra el evento).',
+              'warning'
+            );
+          } else if (syncResult.outlookMeetingSkippedFields) {
+            const extra = queuedTargets.length > 0 ? ` · se encoló ${queuedTargets.join(' y ')}` : '';
+            showToast(
+              `Reunión compartida: título/fecha/hora no se envían a Outlook${extra}.`,
+              'warning'
+            );
+          } else {
+            showToast(
+              queuedTargets.length > 0
+                ? `Tarjeta actualizada · cambio encolado para ${queuedTargets.join(' y ')}.`
+                : (autoRoutedOutlook
+                    ? 'Tarjeta actualizada y movida a «Eventos › Agenda» (etiqueta outlook).'
+                    : 'Tarjeta actualizada.'),
+              'success'
+            );
+          }
         } else {
           const siblingCountForTree = typeof autoMatchedOneNoteTreeOrder === 'number'
             ? autoMatchedOneNoteTreeOrder

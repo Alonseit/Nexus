@@ -2,8 +2,18 @@
 
 Esta guía documenta la arquitectura recomendada de **cola de salida (`syncOutbox`)** incorporada en **NEXUS** sin licencia Premium ni registro de apps en Entra ID:
 
-- **Outlook (Calendario):** sincronizado en la nube mediante **Power Automate** (`Office 365 Outlook V4`), disparándose **solo** cuando hay cambios de Outlook (`syncMeta.pendingOutlookCount > 0`).
-- **OneNote Desktop:** sincronizado directamente mediante el puente local Windows [`scripts/nexus-onenote-bridge.ps1`](scripts/nexus-onenote-bridge.ps1) (API COM nativa), que exporta el árbol completo de blocs/grupos/secciones/páginas, inserta notas debajo de otra con indentado exacto (niveles 1..3) y sincroniza al instante en OneNote Desktop sin pasar por Power Automate.
+> **Importante (v3.13+ del puente Windows):** [`scripts/nexus-onenote-bridge.ps1`](scripts/nexus-onenote-bridge.ps1) ya procesa de forma nativa **ambos** destinos por COM local (**OneNote Desktop** y **Outlook Desktop**: `outlook:create/update/delete` + importación entrante en ventana `-7..+90` días). **No ejecutes Power Automate Cloud para Outlook a la vez** que el motor Outlook del puente (si prefieres usar Power Automate para Outlook, arranca el puente con `-DisableOutlook`).
+
+- **OneNote Desktop:** sincronizado mediante el puente local Windows [`scripts/nexus-onenote-bridge.ps1`](scripts/nexus-onenote-bridge.ps1) (API COM nativa).
+- **Outlook (Calendario):** sincronizado localmente por el puente Windows (`-OutlookPastDays 7 -OutlookFutureDays 90`) o, alternativamente, en la nube mediante **Power Automate** (`Office 365 Outlook V4` con el puente en modo `-DisableOutlook`).
+
+### Matriz real de alta y reglas de borrado bidireccional
+
+| Origen | Tarea (`T`) | Nota (`N`) | Evento (`E`) | Notas importantes |
+| :--- | :---: | :---: | :---: | :--- |
+| **NEXUS** | ✓ | ✓ (`onenote:create`) | ✓ (`outlook:create` con `dueDate` + tag `outlook`) | Quitar `dueDate` a una tarjeta vinculada a Outlook marca aviso/error (el evento **sigue** en Outlook). |
+| **Outlook** | ✓ *(ventana `-7..+90` d)* | ✕ | ✓ | Las reuniones con asistentes (`isMeeting`) no se cancelan ni cambian título/fecha desde NEXUS (solo `categories`). Al borrar en Outlook un evento vinculado a OneNote o BD 2027, NEXUS **desvincula Outlook** (`detached: true`) y conserva la tarjeta/nota. |
+| **OneNote** | ✕ *(solo `To Do` BD 2027)* | ✓ | ✕ | Solo se leen de vuelta casillas `To Do` del bloque `Subtareas (NEXUS):` en páginas ya vinculadas a tareas padre de BD 2027 (`bd27SubId`). |
 
 ---
 
