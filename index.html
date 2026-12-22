@@ -5899,6 +5899,37 @@
       border-right: none;
     }
 
+    .tree-table thead th:nth-child(1),
+    .tree-table thead th:nth-child(2) {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+    }
+
+    .tree-table thead th:nth-child(1) {
+      left: 0;
+    }
+
+    .tree-table thead th:nth-child(2) {
+      left: var(--tree-sticky-col-2-left, 320px);
+      border-right: 2px solid #94a3b8;
+    }
+
+    .tree-table tbody tr.tree-row > td:nth-child(1):not([colspan]),
+    .tree-table tbody tr.tree-row > td:nth-child(2):not([colspan]) {
+      position: sticky;
+      z-index: 2;
+    }
+
+    .tree-table tbody tr.tree-row > td:nth-child(1):not([colspan]) {
+      left: 0;
+    }
+
+    .tree-table tbody tr.tree-row > td:nth-child(2):not([colspan]) {
+      left: var(--tree-sticky-col-2-left, 320px);
+      border-right: 2px solid #b8c4d4;
+    }
+
     .tree-table thead th.is-sortable {
       cursor: pointer;
     }
@@ -6600,6 +6631,16 @@
       position: relative;
     }
 
+    .gantt-viewport.can-pan {
+      cursor: grab;
+    }
+
+    .gantt-viewport.is-panning,
+    .gantt-viewport.is-panning * {
+      cursor: grabbing !important;
+      user-select: none !important;
+    }
+
     .gantt-canvas {
       position: relative;
       min-width: 100%;
@@ -7210,7 +7251,8 @@
         padding: 10px 12px;
       }
 
-      .board.can-pan {
+      .board.can-pan,
+      .gantt-viewport.can-pan {
         cursor: auto;
       }
 
@@ -7637,7 +7679,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v310)">v3.10</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v311)">v3.11</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9432,8 +9474,8 @@
               <ul class="help-list">
                 <li><strong>Jerarquía de tareas hasta 3 niveles:</strong> Asigna una <em>Tarea padre</em> desde el modal, crea subtareas en línea con el botón <strong>+</strong> de la fila, arrastra una tarjeta sobre otra en el Árbol (o suéltala en la zona superior para pasar a Nivel 1) o indenta con <span class="help-kbd">Tab</span> / <span class="help-kbd">Shift+Tab</span>. Respeta el máximo de 3 niveles (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>) compatible con OneNote.</li>
                 <li><strong>5 modos de agrupación:</strong> Alterna entre <strong>OneNote</strong> (Libreta › Grupo de secciones › Sección › Tareas), <strong>Roles / Col.</strong> (Rol › Bloque › Columna › Tareas), <strong>Completo</strong> (Rol › Bloque › Columna › Libreta › Sección › Tareas), <strong>Solo tareas</strong> y <strong>Etiquetas</strong>.</li>
-                <li><strong>Tabla personalizable (columnas móviles y redimensionables):</strong> Columnas <em>Título, Niv., ON, ✓, %, Inicio, Vencimiento, Rol, Grupo, Estado, Prioridad, Etiquetas, Subtareas y Acc.</em> Ordena haciendo clic en la cabecera, ajusta anchos arrastrando el separador vertical, <strong>mueve columnas a izquierda o derecha</strong> arrastrando cabeceras (o con <span class="help-kbd">Alt+←</span> / <span class="help-kbd">Alt+→</span>) y usa <strong>Restablecer col.</strong> cuando lo necesites (se guarda automáticamente).</li>
-                <li><strong>Edición rápida y cálculo agregado:</strong> Doble clic o <span class="help-kbd">F2</span> edita el título en línea, <span class="help-kbd">Espacio</span> marca como hecha, <strong>+</strong> crea tareas dentro de secciones, columnas o subtareas, con botones <strong>Expandir todo</strong>, <strong>Contraer todo</strong>, <strong>Ocultar hechas</strong>, resumen de avance (%) y fechas derivadas automáticas.</li>
+                <li><strong>Tabla personalizable (columnas fijas, móviles y redimensionables):</strong> Columnas <em>Título, Niv., ON, ✓, %, Inicio, Vencimiento, Rol, Grupo, Estado, Prioridad, Etiquetas, Subtareas y Acc.</em> Las <strong>dos primeras columnas permanecen fijas</strong> al desplazarte horizontalmente. Ordena haciendo clic en la cabecera, ajusta anchos arrastrando el separador vertical, <strong>mueve columnas a izquierda o derecha</strong> arrastrando cabeceras (o con <span class="help-kbd">Alt+←</span> / <span class="help-kbd">Alt+→</span>) y usa <strong>Restablecer col.</strong> cuando lo necesites (se guarda automáticamente).</li>
+                <li><strong>Edición rápida y cálculo agregado:</strong> Doble clic o <span class="help-kbd">F2</span> edita el título en línea, <span class="help-kbd">Espacio</span> marca como hecha, <strong>+</strong> crea tareas dentro de secciones, columnas o subtareas (al pulsar <span class="help-kbd">Enter</span> se abre el pop-up <strong>Nueva tarjeta</strong> pre-rellenado), con botones <strong>Expandir todo</strong>, <strong>Contraer todo</strong>, <strong>Ocultar hechas</strong>, resumen de avance (%) y fechas derivadas automáticas.</li>
               </ul>
             </div>
           </details>
@@ -9442,7 +9484,7 @@
             <summary>6. Vista Diagrama de Gantt y dependencias</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Escalas y agrupación:</strong> Cambia la escala entre <strong>Día</strong>, <strong>Semana</strong>, <strong>Mes</strong> y <strong>Trimestre</strong>; agrupa por <strong>Jerarquía</strong>, <strong>OneNote</strong>, <strong>Columnas</strong> (muestra <span class="pwa-code-inline">Rol › Bloque › Columna</span>) o <strong>Etiquetas</strong>; usa <strong>Hoy</strong>, <strong>Ajustar todo</strong>, <strong>Ocultar hechas</strong>, <strong>Mostrar sin fecha</strong> y ajusta el ancho del panel lateral arrastrando su borde.</li>
+                <li><strong>Escalas, agrupación y desplazamiento:</strong> Cambia la escala entre <strong>Día</strong>, <strong>Semana</strong>, <strong>Mes</strong> y <strong>Trimestre</strong>; agrupa por <strong>Jerarquía</strong>, <strong>OneNote</strong>, <strong>Columnas</strong> (muestra <span class="pwa-code-inline">Rol › Bloque › Columna</span>) o <strong>Etiquetas</strong>; usa <strong>Hoy</strong>, <strong>Ajustar todo</strong>, <strong>Ocultar hechas</strong>, <strong>Mostrar sin fecha</strong> y ajusta el ancho del panel lateral arrastrando su borde. <strong>Pincha y arrastra</strong> sobre zonas vacías (o usa el botón central del ratón) para desplazarte horizontal y verticalmente sin interferir con barras ni hitos.</li>
                 <li><strong>Barras, progreso agregado e hitos:</strong> Arrastra una barra para reprogramarla manteniendo duración, arrastra sus bordes izquierdo/derecho para cambiar <em>Fecha inicio</em> o <em>Vencimiento</em>, visualiza barras resumen automáticas en tareas padre y marca tareas puntuales como <strong>Hito (◆)</strong> desde el modal.</li>
                 <li><strong>Dependencias Fin → Inicio:</strong> Arrastra desde el conector circular de una barra/hito hasta otra tarea (o selecciónalas en el modal). Las dependencias con solapamiento o conflicto de fechas se muestran en <strong>rojo</strong>; haz <strong>clic sobre una flecha</strong> para eliminarla.</li>
                 <li><strong>Tareas sin fecha y foco:</strong> Con <strong>Mostrar sin fecha</strong> activo puedes pulsar <strong>+ Programar hoy</strong> o hacer clic directamente en el día de la fila para fecharla; tanto las cabeceras de grupo como cada tarea incorporan el botón de <strong>Foco global</strong>.</li>
@@ -9888,8 +9930,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.10';
-      const PWA_CACHE_VERSION = 'v310';
+      const APP_VERSION = '3.11';
+      const PWA_CACHE_VERSION = 'v311';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -24691,13 +24733,74 @@
 
         wrap.addEventListener('submit', (e) => {
           e.preventDefault();
-          if (targetNode.kind === 'card') {
-            submitInlineSubtask(targetNode.card.id, input.value);
-          } else if (targetNode.kind === 'column') {
-            submitInlineSubtask('', input.value, null, targetNode.column.id);
-          } else {
-            submitInlineSubtask('', input.value, targetNode.sectionMeta, targetNode.columnId || null);
+          const title = String(input.value || '').trim();
+          if (!title) return;
+
+          const parentId = targetNode.kind === 'card' ? targetNode.card.id : '';
+          const sectionOverride = targetNode.kind === 'section' ? targetNode.sectionMeta : null;
+          const columnIdOverride = targetNode.kind === 'column'
+            ? targetNode.column.id
+            : (targetNode.kind === 'section' ? (targetNode.columnId || null) : null);
+
+          const idx = buildHierarchyIndex(state.cards);
+          if (parentId) {
+            const check = validateParentAssignment('__new__', parentId, idx);
+            if (!check.valid) {
+              showToast(check.reason, 'warning');
+              return;
+            }
           }
+
+          const parentCard = parentId ? idx.byId.get(parentId) : null;
+          const doneColId = getDoneColumnId();
+          const sortedCols = getSortedColumns();
+          const overrideCol = columnIdOverride ? state.columns.find(c => c.id === columnIdOverride) : null;
+          const targetColId = overrideCol
+            ? overrideCol.id
+            : (parentCard && parentCard.columnId !== doneColId
+                ? parentCard.columnId
+                : ((sortedCols.find(c => c.id !== doneColId) || sortedCols[0] || {}).id || ''));
+
+          const parentOneNoteSync = parentCard && parentCard.sync && parentCard.sync.onenote ? parentCard.sync.onenote : null;
+          const parentSecId = parentCard ? getCardEffectiveOneNoteSectionId(parentCard, idx.onIdx) : '';
+          const parentPageId = parentCard ? extractOneNotePageId(parentCard) : '';
+          const parentLevel = parentCard ? (idx.effectiveLevelById.get(parentCard.id) || 1) : 1;
+          const secMeta = !parentCard && sectionOverride ? sectionOverride : null;
+
+          const defaults = {
+            title,
+            parentId,
+            columnId: targetColId,
+            priority: parentCard ? parentCard.priority : 'medium',
+            onenoteSectionId: parentCard ? parentSecId : ((secMeta && secMeta.sectionId) || ''),
+            onenotePlacement: parentCard ? {
+              sectionId: parentSecId,
+              sectionName: (parentOneNoteSync && parentOneNoteSync.sectionName) || '',
+              notebookName: (parentOneNoteSync && parentOneNoteSync.notebookName) || '',
+              sectionGroupPath: (parentOneNoteSync && parentOneNoteSync.sectionGroupPath) || '',
+              insertAfterPageId: parentPageId || '',
+              insertAfterPageTitle: parentCard.title || '',
+              indentMode: 'child',
+              targetPageLevel: Math.min(MAX_ONENOTE_PAGE_LEVEL, parentLevel + 1)
+            } : (secMeta ? {
+              sectionId: secMeta.sectionId || '',
+              sectionName: secMeta.sectionName || '',
+              notebookName: secMeta.notebookName || '',
+              sectionGroupPath: secMeta.groupPath || '',
+              insertAfterPageId: '',
+              insertAfterPageTitle: '',
+              indentMode: 'same',
+              targetPageLevel: 1
+            } : null)
+          };
+
+          if (parentId) treeCollapsedIds.delete(parentId);
+          if (treeInlineTarget && treeInlineTarget.key) {
+            treeCollapsedIds.delete(treeInlineTarget.key);
+          }
+          treeInlineTarget = null;
+          renderTreeView();
+          openCardModal(null, defaults);
         });
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
@@ -24737,6 +24840,10 @@
           treeColWidths[col.key] = nextW;
           colEl.style.width = `${nextW}px`;
           tableEl.style.width = `${computeTotalWidth(col.key, nextW)}px`;
+          const orderedNow = getOrderedTreeColumns();
+          if (orderedNow[0] && orderedNow[0].key === col.key) {
+            tableEl.style.setProperty('--tree-sticky-col-2-left', `${nextW}px`);
+          }
         };
 
         const onUp = () => {
@@ -24861,6 +24968,9 @@
           colEls.set(col.key, colEl);
         });
         table.style.width = `${totalTableWidth}px`;
+        if (orderedCols.length > 0) {
+          table.style.setProperty('--tree-sticky-col-2-left', `${getTreeColWidth(orderedCols[0])}px`);
+        }
         table.appendChild(colgroup);
 
         const thead = document.createElement('thead');
@@ -26083,7 +26193,107 @@
             ganttShouldAutoScrollToday = false;
             scrollGanttToISO(range.todayISO);
           }
+          updateGanttPanCursor();
         });
+      }
+
+      function updateGanttPanCursor() {
+        if (!dom.ganttViewport) return;
+        const canPanHoriz = dom.ganttViewport.scrollWidth > dom.ganttViewport.clientWidth + 1;
+        const canPanVert = dom.ganttViewport.scrollHeight > dom.ganttViewport.clientHeight + 1;
+        dom.ganttViewport.classList.toggle('can-pan', canPanHoriz || canPanVert);
+      }
+
+      function setupGanttDragPan() {
+        const vp = dom.ganttViewport;
+        if (!vp) return;
+        const PAN_THRESHOLD = 4;
+        let panState = null;
+        let suppressClickUntil = 0;
+
+        const isInteractiveTarget = (target) => {
+          if (!target || typeof target.closest !== 'function') return true;
+          return Boolean(target.closest(
+            '.gantt-bar, .gantt-milestone, .gantt-dep-handle, .gantt-resize-handle, ' +
+            '.gantt-resizer, .gantt-row-label, .gantt-group-label, .gantt-unscheduled-row-actions, ' +
+            'button, a, input, select, textarea, label'
+          ));
+        };
+
+        const endPan = () => {
+          if (!panState) return;
+          if (panState.didPan) {
+            suppressClickUntil = Date.now() + 80;
+          }
+          panState = null;
+          vp.classList.remove('is-panning');
+        };
+
+        vp.addEventListener('mousedown', (e) => {
+          const isLeft = e.button === 0;
+          const isMiddle = e.button === 1;
+          if (!isLeft && !isMiddle) return;
+
+          // Respetar las barras de scroll nativas del viewport
+          const vpRect = vp.getBoundingClientRect();
+          if (e.clientY >= vpRect.top + vp.clientHeight) return;
+          if (e.clientX >= vpRect.left + vp.clientWidth) return;
+
+          if (isLeft && isInteractiveTarget(e.target)) return;
+
+          const canScrollX = vp.scrollWidth > vp.clientWidth + 1;
+          const canScrollY = vp.scrollHeight > vp.clientHeight + 1;
+          if (!canScrollX && !canScrollY) return;
+
+          if (isMiddle) {
+            e.preventDefault();
+          }
+
+          panState = {
+            startX: e.clientX,
+            startY: e.clientY,
+            startScrollLeft: vp.scrollLeft,
+            startScrollTop: vp.scrollTop,
+            didPan: false,
+            isMiddle
+          };
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!panState) return;
+          if (e.buttons === 0) {
+            endPan();
+            return;
+          }
+          const dx = e.clientX - panState.startX;
+          const dy = e.clientY - panState.startY;
+          if (!panState.didPan) {
+            if (Math.hypot(dx, dy) < PAN_THRESHOLD) return;
+            panState.didPan = true;
+            vp.classList.add('is-panning');
+          }
+          e.preventDefault();
+          vp.scrollLeft = panState.startScrollLeft - dx;
+          vp.scrollTop = panState.startScrollTop - dy;
+        });
+
+        window.addEventListener('mouseup', endPan);
+        window.addEventListener('blur', endPan);
+
+        // Evitar clics accidentales (p. ej. programar fila sin fecha) justo al soltar tras arrastrar
+        vp.addEventListener('click', (e) => {
+          if (Date.now() < suppressClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+
+        window.addEventListener('resize', updateGanttPanCursor);
+        if (typeof ResizeObserver === 'function') {
+          const ro = new ResizeObserver(() => updateGanttPanCursor());
+          ro.observe(vp);
+          if (dom.ganttCanvas) ro.observe(dom.ganttCanvas);
+        }
       }
 
       /* ========================================================================
@@ -27601,10 +27811,11 @@
             : false;
         }
         const existingOnSync = isEdit && card.sync && card.sync.onenote ? card.sync.onenote : null;
+        const defaultOnPlacement = !isEdit && defaults.onenotePlacement ? defaults.onenotePlacement : null;
         const existingSecId = existingOnSync
           ? (existingOnSync.sectionId || existingOnSync.sectionName || '')
-          : '';
-        populateCardOneNoteSectionsSelect(existingSecId, existingOnSync);
+          : (!isEdit && defaults.onenoteSectionId ? String(defaults.onenoteSectionId) : '');
+        populateCardOneNoteSectionsSelect(existingSecId, existingOnSync || defaultOnPlacement);
 
         // Poblar Jerarquía y planificación (Árbol / Gantt)
         const modalHierarchyIdx = buildHierarchyIndex(state.cards);
@@ -30917,6 +31128,7 @@ self.addEventListener('fetch', (event) => {
         });
 
         setupBoardDragPan();
+        setupGanttDragPan();
       }
 
       /* ==================== MÓDULO BD 2027 (60-fTS) ==================== */
