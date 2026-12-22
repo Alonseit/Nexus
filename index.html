@@ -4262,6 +4262,99 @@
       gap: 9px;
     }
 
+    details.card-modal-section {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background-color: #fafbfc;
+      overflow: hidden;
+    }
+
+    details.card-modal-section.is-paste-section {
+      background-color: #faf5ff;
+      border: 1px dashed var(--accent-onenote-border);
+    }
+
+    details.card-modal-section > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+      list-style: none;
+    }
+
+    details.card-modal-section > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.card-modal-section > summary::before {
+      content: '▸';
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    details.card-modal-section[open] > summary::before {
+      transform: rotate(90deg);
+    }
+
+    details.card-modal-section > summary:hover {
+      background-color: rgba(15, 23, 42, 0.03);
+      color: var(--text-primary);
+    }
+
+    .card-modal-section-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-modal-section-meta {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 55%;
+      flex-shrink: 0;
+    }
+
+    .card-modal-section-meta.has-value {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .card-modal-section-body {
+      padding: 8px 12px 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    details.card-modal-section.is-paste-section .card-modal-section-body {
+      border-top-color: var(--accent-onenote-border);
+    }
+
+    details.card-modal-section .due-mode-block,
+    details.card-modal-section .bisync-card-box,
+    details.card-modal-section .hierarchy-planning-box,
+    details.card-modal-section .paste-box {
+      border: none;
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+    }
+
     /* Lista de archivo histórico */
     .archive-list {
       display: flex;
@@ -7679,7 +7772,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v311)">v3.11</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v312)">v3.12</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -8457,25 +8550,6 @@
         <div class="modal-body">
           <input type="hidden" id="cardIdInput">
 
-          <!-- Área de pegado rápido de OneNote -->
-          <div class="paste-box">
-            <label for="onenotePasteInput" class="form-label">
-              <span>Pegar vínculo o fecha/hora de OneNote (Ctrl+V)</span>
-              <span class="form-hint">El vínculo no trae fecha; puedes pegar la línea de fecha aparte</span>
-            </label>
-            <textarea
-              id="onenotePasteInput"
-              class="textarea-control paste-textarea"
-              placeholder="1) Pega el vínculo de OneNote. 2) Opcional: pega también la fecha/hora de la nota (ej. Tuesday, 24 November, 2026 10:00)..."
-            ></textarea>
-            <div class="parse-indicators">
-              <span id="statusDesktopUri" class="status-pill">Desktop URI: No detectado</span>
-              <span id="statusWebUrl" class="status-pill">Web URL: No detectada</span>
-              <span id="statusDateTime" class="status-pill">Fecha/Hora: No detectada</span>
-              <span id="statusTargetType" class="status-pill type-badge">Tipo: Página</span>
-            </div>
-          </div>
-
           <div class="form-group">
             <label for="cardTitleInput" class="form-label"><span>Título de la tarea *</span></label>
             <input type="text" id="cardTitleInput" class="input-control" placeholder="Ej. Revisar especificaciones técnicas" required>
@@ -8497,76 +8571,94 @@
             </div>
           </div>
 
-          <div class="due-mode-block">
-            <div class="due-mode-header">
-              <span class="form-label" style="margin:0;">Fecha límite</span>
-              <div class="due-mode-switcher" role="group" aria-label="Tipo de fecha límite">
-                <button type="button" id="cardDueModeDayBtn" class="due-mode-btn active" aria-pressed="true">Día concreto</button>
-                <button type="button" id="cardDueModeWeekBtn" class="due-mode-btn" aria-pressed="false">Semana</button>
-              </div>
-            </div>
-
-            <div id="cardDueDayFields">
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="cardDueDateInput" class="form-label">Fecha de la nota / límite</label>
-                  <input type="date" id="cardDueDateInput" class="input-control">
+          <!-- Fecha límite (contraíble) -->
+          <details id="cardDueSection" class="card-modal-section">
+            <summary>
+              <span class="card-modal-section-title">Fecha límite</span>
+              <span id="cardDueSectionMeta" class="card-modal-section-meta">Sin fecha</span>
+            </summary>
+            <div class="card-modal-section-body">
+              <div class="due-mode-block">
+                <div class="due-mode-header">
+                  <span class="form-label" style="margin:0;">Tipo</span>
+                  <div class="due-mode-switcher" role="group" aria-label="Tipo de fecha límite">
+                    <button type="button" id="cardDueModeDayBtn" class="due-mode-btn active" aria-pressed="true">Día concreto</button>
+                    <button type="button" id="cardDueModeWeekBtn" class="due-mode-btn" aria-pressed="false">Semana</button>
+                  </div>
                 </div>
 
-                <div class="form-row">
+                <div id="cardDueDayFields">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="cardDueDateInput" class="form-label">Fecha de la nota / límite</label>
+                      <input type="date" id="cardDueDateInput" class="input-control">
+                    </div>
+
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="cardDueTimeInput" class="form-label">Hora inicio</label>
+                        <input type="time" id="cardDueTimeInput" class="input-control">
+                      </div>
+
+                      <div class="form-group">
+                        <label for="cardDueEndTimeInput" class="form-label">Hora fin</label>
+                        <input type="time" id="cardDueEndTimeInput" class="input-control">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="cardAllDayRow" class="card-allday-row is-disabled" style="margin-top:8px;">
+                    <label class="card-allday-toggle" for="cardAllDayInput">
+                      <input type="checkbox" id="cardAllDayInput" disabled>
+                      <span>Todo el día</span>
+                    </label>
+                    <span id="cardAllDayHint" class="form-hint">Selecciona una fecha para activar «Todo el día»</span>
+                  </div>
+                </div>
+
+                <div id="cardDueWeekFields" hidden>
                   <div class="form-group">
-                    <label for="cardDueTimeInput" class="form-label">Hora inicio</label>
-                    <input type="time" id="cardDueTimeInput" class="input-control">
-                  </div>
-
-                  <div class="form-group">
-                    <label for="cardDueEndTimeInput" class="form-label">Hora fin</label>
-                    <input type="time" id="cardDueEndTimeInput" class="input-control">
-                  </div>
-                </div>
-              </div>
-
-              <div id="cardAllDayRow" class="card-allday-row is-disabled" style="margin-top:8px;">
-                <label class="card-allday-toggle" for="cardAllDayInput">
-                  <input type="checkbox" id="cardAllDayInput" disabled>
-                  <span>Todo el día</span>
-                </label>
-                <span id="cardAllDayHint" class="form-hint">Selecciona una fecha para activar «Todo el día»</span>
-              </div>
-            </div>
-
-            <div id="cardDueWeekFields" hidden>
-              <div class="form-group">
-                <label for="cardDueWeekInput" class="form-label">
-                  <span>Semana límite (ISO)</span>
-                  <span class="form-hint">Sin día concreto; aparecerá en la columna Semanal del Calendario</span>
-                </label>
-                <div class="week-picker-row">
-                  <input type="week" id="cardDueWeekInput" class="input-control">
-                  <div class="week-picker-nav">
-                    <button type="button" id="cardWeekPrevBtn" class="btn btn-sm" title="Semana anterior" aria-label="Semana anterior">&larr;</button>
-                    <button type="button" id="cardWeekThisBtn" class="btn btn-sm" title="Asignar semana actual">Esta sem.</button>
-                    <button type="button" id="cardWeekNextBtn" class="btn btn-sm" title="Semana siguiente" aria-label="Semana siguiente">&rarr;</button>
-                    <button type="button" id="cardWeekClearBtn" class="btn btn-sm" title="Quitar semana límite" aria-label="Quitar semana límite">&times;</button>
+                    <label for="cardDueWeekInput" class="form-label">
+                      <span>Semana límite (ISO)</span>
+                      <span class="form-hint">Sin día concreto; aparecerá en la columna Semanal del Calendario</span>
+                    </label>
+                    <div class="week-picker-row">
+                      <input type="week" id="cardDueWeekInput" class="input-control">
+                      <div class="week-picker-nav">
+                        <button type="button" id="cardWeekPrevBtn" class="btn btn-sm" title="Semana anterior" aria-label="Semana anterior">&larr;</button>
+                        <button type="button" id="cardWeekThisBtn" class="btn btn-sm" title="Asignar semana actual">Esta sem.</button>
+                        <button type="button" id="cardWeekNextBtn" class="btn btn-sm" title="Semana siguiente" aria-label="Semana siguiente">&rarr;</button>
+                        <button type="button" id="cardWeekClearBtn" class="btn btn-sm" title="Quitar semana límite" aria-label="Quitar semana límite">&times;</button>
+                      </div>
+                    </div>
+                    <div id="cardDueWeekPreview" class="week-picker-preview">Sin semana seleccionada</div>
                   </div>
                 </div>
-                <div id="cardDueWeekPreview" class="week-picker-preview">Sin semana seleccionada</div>
               </div>
             </div>
-          </div>
+          </details>
 
-          <div class="form-group">
-            <div class="form-label">
-              <span>Etiquetas</span>
-              <button type="button" id="cardManageTagsBtn" class="multi-filter-clear">Gestionar etiquetas</button>
+          <!-- Etiquetas (contraíble) -->
+          <details id="cardTagsSection" class="card-modal-section">
+            <summary>
+              <span class="card-modal-section-title">Etiquetas</span>
+              <span id="cardTagsSectionMeta" class="card-modal-section-meta">Ninguna</span>
+            </summary>
+            <div class="card-modal-section-body">
+              <div class="form-group" style="margin:0;">
+                <div class="form-label">
+                  <span>Seleccionar etiquetas</span>
+                  <button type="button" id="cardManageTagsBtn" class="multi-filter-clear">Gestionar etiquetas</button>
+                </div>
+                <div id="cardTagPicker" class="tag-picker"></div>
+              </div>
             </div>
-            <div id="cardTagPicker" class="tag-picker"></div>
-          </div>
+          </details>
 
-          <!-- Sincronización bidireccional (Outlook y OneNote vía Power Automate) -->
-          <div class="bisync-card-box">
-            <div class="bisync-card-box-header">
-              <span class="bisync-card-box-title">
+          <!-- Sincronización bidireccional (contraíble) -->
+          <details id="cardBiSyncSection" class="card-modal-section">
+            <summary>
+              <span class="card-modal-section-title">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="17 1 21 5 17 9"></polyline>
                   <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
@@ -8575,107 +8667,149 @@
                 </svg>
                 <span>Sincronizar con Outlook / OneNote</span>
               </span>
-              <button type="button" id="cardOpenBiSyncBtn" class="multi-filter-clear">Configurar flujos</button>
-            </div>
-
-            <div class="bisync-card-row">
-              <label class="bisync-card-toggle" for="cardSyncOutlookInput">
-                <input type="checkbox" id="cardSyncOutlookInput">
-                <span>Sincronizar con calendario de Outlook</span>
-              </label>
-              <span id="cardOutlookSyncStatus" class="bisync-status-chip">Sin vincular</span>
-            </div>
-
-            <div class="bisync-card-row">
-              <label class="bisync-card-toggle" for="cardSyncOneNoteInput">
-                <input type="checkbox" id="cardSyncOneNoteInput">
-                <span id="cardSyncOneNoteLabel">Crear nueva página en OneNote</span>
-              </label>
-              <span id="cardOneNoteSyncStatus" class="bisync-status-chip">Sin vincular</span>
-
-              <div id="cardOneNoteSectionRow" class="bisync-onenote-section-row" hidden>
-                <div class="onenote-tree-picker">
-                  <div class="onenote-tree-topbar">
-                    <span id="cardOneNoteSelectedPath" class="onenote-tree-selected-path">Selecciona una sección de OneNote</span>
-                    <div class="onenote-tree-topbar-actions">
-                      <span id="cardOneNoteTreeMeta" class="onenote-tree-meta"></span>
-                      <button type="button" id="cardOneNoteRefreshTreeBtn" class="btn btn-sm" title="Solicitar al puente de Windows que re-exporte el árbol de OneNote Desktop">Actualizar árbol</button>
-                    </div>
-                  </div>
-                  <div class="onenote-tree-search-wrap">
-                    <input type="text" id="cardOneNoteTreeSearch" class="input-control" placeholder="Filtrar bloc, grupo de secciones o sección..." autocomplete="off">
-                  </div>
-                  <div id="cardOneNoteTreeList" class="onenote-tree-list" role="tree" aria-label="Árbol de secciones de OneNote"></div>
-                  <div class="onenote-tree-footer">
-                    <button type="button" id="cardOneNoteManualToggleBtn" class="multi-filter-clear">Escribir sección o Section ID manualmente</button>
-                    <span class="form-hint" id="cardOneNoteTreeHint">Puente Windows COM</span>
-                  </div>
+              <span id="cardBiSyncSectionMeta" class="card-modal-section-meta">Desactivado</span>
+            </summary>
+            <div class="card-modal-section-body">
+              <div class="bisync-card-box">
+                <div class="bisync-card-box-header">
+                  <span class="form-hint">Estado y opciones de sincronización</span>
+                  <button type="button" id="cardOpenBiSyncBtn" class="multi-filter-clear">Configurar flujos</button>
                 </div>
 
-                <input type="text" id="cardOneNoteCustomSectionInput" class="input-control" placeholder="Escribe el nombre o Section ID de la sección de OneNote..." hidden>
-
-                <div id="cardOneNotePositionBox" class="onenote-pos-box" hidden>
-                  <label for="cardOneNoteInsertAfterSelect" class="form-label" style="margin:0;">
-                    <span>Posición dentro de la sección</span>
-                    <span id="cardOneNotePagesCountHint" class="form-hint"></span>
+                <div class="bisync-card-row">
+                  <label class="bisync-card-toggle" for="cardSyncOutlookInput">
+                    <input type="checkbox" id="cardSyncOutlookInput">
+                    <span>Sincronizar con calendario de Outlook</span>
                   </label>
-                  <select id="cardOneNoteInsertAfterSelect" class="select-control"></select>
+                  <span id="cardOutlookSyncStatus" class="bisync-status-chip">Sin vincular</span>
+                </div>
 
-                  <div id="cardOneNoteIndentRow" class="onenote-indent-row" hidden>
-                    <span class="form-label" style="margin:0;">Indentado respecto a esa nota</span>
-                    <div class="onenote-indent-toggle" role="group" aria-label="Nivel de indentado">
-                      <button type="button" id="cardOneNoteIndentSameBtn" class="onenote-indent-btn active">Mismo nivel</button>
-                      <button type="button" id="cardOneNoteIndentChildBtn" class="onenote-indent-btn">+1 Indentado (subpágina)</button>
+                <div class="bisync-card-row">
+                  <label class="bisync-card-toggle" for="cardSyncOneNoteInput">
+                    <input type="checkbox" id="cardSyncOneNoteInput">
+                    <span id="cardSyncOneNoteLabel">Crear nueva página en OneNote</span>
+                  </label>
+                  <span id="cardOneNoteSyncStatus" class="bisync-status-chip">Sin vincular</span>
+
+                  <div id="cardOneNoteSectionRow" class="bisync-onenote-section-row" hidden>
+                    <div class="onenote-tree-picker">
+                      <div class="onenote-tree-topbar">
+                        <span id="cardOneNoteSelectedPath" class="onenote-tree-selected-path">Selecciona una sección de OneNote</span>
+                        <div class="onenote-tree-topbar-actions">
+                          <span id="cardOneNoteTreeMeta" class="onenote-tree-meta"></span>
+                          <button type="button" id="cardOneNoteRefreshTreeBtn" class="btn btn-sm" title="Solicitar al puente de Windows que re-exporte el árbol de OneNote Desktop">Actualizar árbol</button>
+                        </div>
+                      </div>
+                      <div class="onenote-tree-search-wrap">
+                        <input type="text" id="cardOneNoteTreeSearch" class="input-control" placeholder="Filtrar bloc, grupo de secciones o sección..." autocomplete="off">
+                      </div>
+                      <div id="cardOneNoteTreeList" class="onenote-tree-list" role="tree" aria-label="Árbol de secciones de OneNote"></div>
+                      <div class="onenote-tree-footer">
+                        <button type="button" id="cardOneNoteManualToggleBtn" class="multi-filter-clear">Escribir sección o Section ID manualmente</button>
+                        <span class="form-hint" id="cardOneNoteTreeHint">Puente Windows COM</span>
+                      </div>
+                    </div>
+
+                    <input type="text" id="cardOneNoteCustomSectionInput" class="input-control" placeholder="Escribe el nombre o Section ID de la sección de OneNote..." hidden>
+
+                    <div id="cardOneNotePositionBox" class="onenote-pos-box" hidden>
+                      <label for="cardOneNoteInsertAfterSelect" class="form-label" style="margin:0;">
+                        <span>Posición dentro de la sección</span>
+                        <span id="cardOneNotePagesCountHint" class="form-hint"></span>
+                      </label>
+                      <select id="cardOneNoteInsertAfterSelect" class="select-control"></select>
+
+                      <div id="cardOneNoteIndentRow" class="onenote-indent-row" hidden>
+                        <span class="form-label" style="margin:0;">Indentado respecto a esa nota</span>
+                        <div class="onenote-indent-toggle" role="group" aria-label="Nivel de indentado">
+                          <button type="button" id="cardOneNoteIndentSameBtn" class="onenote-indent-btn active">Mismo nivel</button>
+                          <button type="button" id="cardOneNoteIndentChildBtn" class="onenote-indent-btn">+1 Indentado (subpágina)</button>
+                        </div>
+                      </div>
+
+                      <div id="cardOneNoteIndentPreview" class="onenote-indent-preview" aria-live="polite"></div>
                     </div>
                   </div>
-
-                  <div id="cardOneNoteIndentPreview" class="onenote-indent-preview" aria-live="polite"></div>
                 </div>
               </div>
             </div>
-          </div>
+          </details>
 
-          <div class="hierarchy-planning-box" id="cardHierarchyPlanningBox">
-            <div class="hierarchy-planning-title">
-              <span>Jerarquía y planificación (Árbol / Gantt)</span>
-              <span class="form-hint" id="cardHierarchyLevelHint">Máx. 3 niveles (compatible OneNote)</span>
-            </div>
+          <!-- Jerarquía y planificación (contraíble) -->
+          <details id="cardHierarchySection" class="card-modal-section">
+            <summary>
+              <span class="card-modal-section-title">Jerarquía y planificación (Árbol / Gantt)</span>
+              <span id="cardHierarchySectionMeta" class="card-modal-section-meta">Sin padre</span>
+            </summary>
+            <div class="card-modal-section-body">
+              <div class="hierarchy-planning-box" id="cardHierarchyPlanningBox">
+                <div class="hierarchy-planning-title">
+                  <span class="form-hint" id="cardHierarchyLevelHint">Máx. 3 niveles (compatible OneNote)</span>
+                </div>
 
-            <div class="form-group" style="margin:0;">
-              <label for="cardParentSelect" class="form-label">
-                <span>Tarea padre <span class="form-hint">(opcional)</span></span>
-              </label>
-              <select id="cardParentSelect" class="select-control">
-                <option value="">— Ninguna (tarea raíz · Nivel 1) —</option>
-              </select>
-            </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="cardParentSelect" class="form-label">
+                    <span>Tarea padre <span class="form-hint">(opcional)</span></span>
+                  </label>
+                  <select id="cardParentSelect" class="select-control">
+                    <option value="">— Ninguna (tarea raíz · Nivel 1) —</option>
+                  </select>
+                </div>
 
-            <div class="form-row">
-              <div class="form-group" style="margin:0;">
-                <label for="cardStartDateInput" class="form-label">Fecha inicio <span class="form-hint">(Gantt)</span></label>
-                <input type="date" id="cardStartDateInput" class="input-control">
+                <div class="form-row">
+                  <div class="form-group" style="margin:0;">
+                    <label for="cardStartDateInput" class="form-label">Fecha inicio <span class="form-hint">(Gantt)</span></label>
+                    <input type="date" id="cardStartDateInput" class="input-control">
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label for="cardProgressInput" class="form-label">Progreso % <span class="form-hint">(0–100)</span></label>
+                    <input type="number" id="cardProgressInput" class="input-control" min="0" max="100" step="5" placeholder="Auto">
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin:0;">
+                  <label class="toolbar-menu-checkbox-row" for="cardMilestoneInput">
+                    <input type="checkbox" id="cardMilestoneInput">
+                    <span>Marcar como hito (diamante en Gantt ◆)</span>
+                  </label>
+                </div>
+
+                <div class="form-group" style="margin:0;">
+                  <span class="form-label" style="margin-bottom:4px;">
+                    <span>Depende de (Fin → Inicio)</span>
+                    <span class="form-hint" id="cardDepsCountHint"></span>
+                  </span>
+                  <div id="cardDepsContainer" class="card-deps-picker" role="group" aria-label="Dependencias de esta tarjeta"></div>
+                </div>
               </div>
-              <div class="form-group" style="margin:0;">
-                <label for="cardProgressInput" class="form-label">Progreso % <span class="form-hint">(0–100)</span></label>
-                <input type="number" id="cardProgressInput" class="input-control" min="0" max="100" step="5" placeholder="Auto">
+            </div>
+          </details>
+
+          <!-- Área de pegado rápido de OneNote (en la parte inferior, contraíble) -->
+          <details id="cardPasteSection" class="card-modal-section is-paste-section">
+            <summary>
+              <span class="card-modal-section-title">Pegar vínculo o fecha/hora de OneNote (Ctrl+V)</span>
+              <span id="cardPasteSectionMeta" class="card-modal-section-meta">Sin pegar</span>
+            </summary>
+            <div class="card-modal-section-body">
+              <div class="paste-box">
+                <label for="onenotePasteInput" class="form-label">
+                  <span class="form-hint">El vínculo no trae fecha; puedes pegar la línea de fecha aparte</span>
+                </label>
+                <textarea
+                  id="onenotePasteInput"
+                  class="textarea-control paste-textarea"
+                  placeholder="1) Pega el vínculo de OneNote. 2) Opcional: pega también la fecha/hora de la nota (ej. Tuesday, 24 November, 2026 10:00)..."
+                ></textarea>
+                <div class="parse-indicators">
+                  <span id="statusDesktopUri" class="status-pill">Desktop URI: No detectado</span>
+                  <span id="statusWebUrl" class="status-pill">Web URL: No detectada</span>
+                  <span id="statusDateTime" class="status-pill">Fecha/Hora: No detectada</span>
+                  <span id="statusTargetType" class="status-pill type-badge">Tipo: Página</span>
+                </div>
               </div>
             </div>
-
-            <div class="form-group" style="margin:0;">
-              <label class="toolbar-menu-checkbox-row" for="cardMilestoneInput">
-                <input type="checkbox" id="cardMilestoneInput">
-                <span>Marcar como hito (diamante en Gantt ◆)</span>
-              </label>
-            </div>
-
-            <div class="form-group" style="margin:0;">
-              <span class="form-label" style="margin-bottom:4px;">
-                <span>Depende de (Fin → Inicio)</span>
-                <span class="form-hint" id="cardDepsCountHint"></span>
-              </span>
-              <div id="cardDepsContainer" class="card-deps-picker" role="group" aria-label="Dependencias de esta tarjeta"></div>
-            </div>
-          </div>
+          </details>
 
           <details id="manualLinksDetails" class="manual-links">
             <summary>Editar enlaces de OneNote e IDs de sincronización manualmente</summary>
@@ -9496,7 +9630,7 @@
             <summary>7. Vínculos con OneNote (Página, Párrafo y creación de notas)</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Pegado inteligente:</strong> En OneNote usa <em>Copiar vínculo a la página</em> o <em>Copiar vínculo al párrafo</em> y pégalo en la caja morada de la tarjeta. Detecta automáticamente el enlace de escritorio (<span class="pwa-code-inline">onenote:...</span>), el enlace web y el título.</li>
+                <li><strong>Pegado inteligente:</strong> En OneNote usa <em>Copiar vínculo a la página</em> o <em>Copiar vínculo al párrafo</em> y pégalo en la caja morada contraíble situada en la parte inferior de la tarjeta. Detecta automáticamente el enlace de escritorio (<span class="pwa-code-inline">onenote:...</span>), el enlace web y el título. Los bloques opcionales de la tarjeta (<em>Fecha límite</em>, <em>Etiquetas</em>, <em>Sincronizar</em>, <em>Jerarquía y planificación</em> y pegado de OneNote) se contraen con un resumen visible en su cabecera.</li>
                 <li><strong>Página vs. Párrafo:</strong> <em>Página</em> abre la nota completa; <em>Párrafo</em> salta directamente a la línea concreta dentro de la nota y muestra una insignia azul.</li>
                 <li><strong>Creación de notas en OneNote y fecha de cabecera:</strong> Desde el modal de tarjeta puedes crear una página nueva eligiendo la sección del árbol real de OneNote, la nota previa de referencia y el indentado (<em>Mismo nivel</em> o <em>+1 Indentado</em>) para que el Puente COM la genere al instante. Si deseas capturar la fecha/hora de la nota, pégala también en la misma caja o ajústala manualmente.</li>
               </ul>
@@ -9930,8 +10064,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.11';
-      const PWA_CACHE_VERSION = 'v311';
+      const APP_VERSION = '3.12';
+      const PWA_CACHE_VERSION = 'v312';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -10403,6 +10537,16 @@
         cardOneNoteIndentChildBtn: document.getElementById('cardOneNoteIndentChildBtn'),
         cardOneNoteIndentPreview: document.getElementById('cardOneNoteIndentPreview'),
         manualLinksDetails: document.getElementById('manualLinksDetails'),
+        cardDueSection: document.getElementById('cardDueSection'),
+        cardDueSectionMeta: document.getElementById('cardDueSectionMeta'),
+        cardTagsSection: document.getElementById('cardTagsSection'),
+        cardTagsSectionMeta: document.getElementById('cardTagsSectionMeta'),
+        cardBiSyncSection: document.getElementById('cardBiSyncSection'),
+        cardBiSyncSectionMeta: document.getElementById('cardBiSyncSectionMeta'),
+        cardHierarchySection: document.getElementById('cardHierarchySection'),
+        cardHierarchySectionMeta: document.getElementById('cardHierarchySectionMeta'),
+        cardPasteSection: document.getElementById('cardPasteSection'),
+        cardPasteSectionMeta: document.getElementById('cardPasteSectionMeta'),
         desktopUriInput: document.getElementById('desktopUriInput'),
         webUrlInput: document.getElementById('webUrlInput'),
         targetTypeInput: document.getElementById('targetTypeInput'),
@@ -27924,10 +28068,75 @@
 
         setCardDueMode(initialWeek && !initialDate ? 'week' : 'day', { autoConvert: false });
         syncCardModalBiSyncUI();
+        if (dom.cardDueSection) dom.cardDueSection.open = false;
+        if (dom.cardTagsSection) dom.cardTagsSection.open = false;
+        if (dom.cardBiSyncSection) dom.cardBiSyncSection.open = false;
+        if (dom.cardHierarchySection) dom.cardHierarchySection.open = false;
+        if (dom.cardPasteSection) dom.cardPasteSection.open = false;
+        updateCardModalSectionSummaries();
         dom.cardModalBackdrop.classList.add('open');
         setTimeout(() => {
-          (isEdit ? dom.cardTitleInput : dom.onenotePasteInput).focus();
+          dom.cardTitleInput.focus();
         }, 20);
+      }
+
+      function updateCardModalSectionSummaries() {
+        const setMeta = (el, text, hasValue) => {
+          if (!el) return;
+          el.textContent = text;
+          el.classList.toggle('has-value', Boolean(hasValue));
+        };
+
+        // Fecha límite
+        const dueDate = dom.cardDueDateInput ? dom.cardDueDateInput.value.trim() : '';
+        const dueWeek = dom.cardDueWeekInput ? dom.cardDueWeekInput.value.trim() : '';
+        const dueTime = dom.cardDueTimeInput ? dom.cardDueTimeInput.value.trim() : '';
+        const isAllDay = Boolean(dom.cardAllDayInput && dom.cardAllDayInput.checked);
+        if (dueWeek && !dueDate) {
+          setMeta(dom.cardDueSectionMeta, `Semana ${dueWeek}`, true);
+        } else if (dueDate) {
+          const suffix = isAllDay ? ' · Todo el día' : (dueTime ? ` · ${dueTime}` : '');
+          setMeta(dom.cardDueSectionMeta, `${dueDate}${suffix}`, true);
+        } else {
+          setMeta(dom.cardDueSectionMeta, 'Sin fecha', false);
+        }
+
+        // Etiquetas
+        const tagCount = cardModalSelectedTags ? cardModalSelectedTags.size : 0;
+        if (tagCount > 0) {
+          const tagNames = [...cardModalSelectedTags].slice(0, 2).join(', ');
+          setMeta(dom.cardTagsSectionMeta, tagCount > 2 ? `${tagCount} (${tagNames}…)` : tagNames, true);
+        } else {
+          setMeta(dom.cardTagsSectionMeta, 'Ninguna', false);
+        }
+
+        // Sincronizar con Outlook / OneNote
+        const syncParts = [];
+        if (dom.cardSyncOutlookInput && dom.cardSyncOutlookInput.checked) syncParts.push('Outlook');
+        if (dom.cardSyncOneNoteInput && dom.cardSyncOneNoteInput.checked) syncParts.push('OneNote');
+        setMeta(dom.cardBiSyncSectionMeta, syncParts.length > 0 ? syncParts.join(' · ') : 'Desactivado', syncParts.length > 0);
+
+        // Jerarquía y planificación
+        const hierParts = [];
+        const hasParent = Boolean(dom.cardParentSelect && dom.cardParentSelect.value);
+        if (hasParent) hierParts.push('Subtarea');
+        if (dom.cardStartDateInput && dom.cardStartDateInput.value.trim()) hierParts.push(`Inicio ${dom.cardStartDateInput.value.trim()}`);
+        if (dom.cardProgressInput && dom.cardProgressInput.value.trim() !== '') hierParts.push(`${dom.cardProgressInput.value.trim()}%`);
+        if (dom.cardMilestoneInput && dom.cardMilestoneInput.checked) hierParts.push('◆ Hito');
+        const depsCount = dom.cardDepsContainer ? dom.cardDepsContainer.querySelectorAll('input[type="checkbox"]:checked').length : 0;
+        if (depsCount > 0) hierParts.push(`${depsCount} dep.`);
+        setMeta(dom.cardHierarchySectionMeta, hierParts.length > 0 ? hierParts.join(' · ') : 'Sin padre', hierParts.length > 0);
+
+        // Pegar vínculo de OneNote
+        const pasteHasText = Boolean(dom.onenotePasteInput && dom.onenotePasteInput.value.trim());
+        const hasLink = Boolean((dom.desktopUriInput && dom.desktopUriInput.value.trim()) || (dom.webUrlInput && dom.webUrlInput.value.trim()));
+        if (pasteHasText) {
+          setMeta(dom.cardPasteSectionMeta, 'Detectado', true);
+        } else if (hasLink) {
+          setMeta(dom.cardPasteSectionMeta, 'Vinculada', true);
+        } else {
+          setMeta(dom.cardPasteSectionMeta, 'Sin pegar', false);
+        }
       }
 
       let pendingBd27LinkTaskId = null;
@@ -30414,6 +30623,10 @@ self.addEventListener('fetch', (event) => {
           if (e.target === dom.cardModalBackdrop) closeCardModal();
         });
         dom.cardForm.addEventListener('submit', saveCardForm);
+        const scheduleModalSummaries = () => setTimeout(updateCardModalSectionSummaries, 0);
+        dom.cardForm.addEventListener('input', scheduleModalSummaries);
+        dom.cardForm.addEventListener('change', scheduleModalSummaries);
+        dom.cardForm.addEventListener('click', scheduleModalSummaries);
 
         let suppressNextOneNoteInput = false;
         dom.onenotePasteInput.addEventListener('paste', () => {
@@ -30422,12 +30635,14 @@ self.addEventListener('fetch', (event) => {
             suppressNextOneNoteInput = false;
             applyOneNoteParse(dom.onenotePasteInput.value);
             syncCardModalBiSyncUI();
+            updateCardModalSectionSummaries();
           }, 0);
         });
         dom.onenotePasteInput.addEventListener('input', () => {
           if (suppressNextOneNoteInput) return;
           applyOneNoteParse(dom.onenotePasteInput.value);
           syncCardModalBiSyncUI();
+          updateCardModalSectionSummaries();
         });
 
         dom.cardDueTimeInput.addEventListener('input', syncDefaultEndTimeForStartInput);
