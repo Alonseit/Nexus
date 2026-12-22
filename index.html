@@ -9933,9 +9933,8 @@
         </div>
         <div class="modal-body">
           <p class="form-hint" style="margin:0 0 10px;">
-            Configura las columnas de la derecha para contabilizar días automáticamente (ej. <em>Viaje</em>, <em>Vacaciones</em>).
-            En <strong>Disp./año</strong> puedes fijar manualmente el total anual disponible (ej. <code>30</code>) para mostrar la tercera cifra <code>sem/acum/total</code>.
-            Con <strong>L–V</strong> y <strong>Sin festivos</strong> activos, solo cuentan días laborables sin tarjetas <em>Festiu</em>, <em>Festivo</em> ni <em>Holiday</em>.
+            Configura las columnas de la derecha para contabilizar días automáticamente por <strong>año natural real</strong> (sin depender de las semanas visibles).
+            Cada año puede tener su propio cupo (<code>Cupo año</code>), y con <strong>Acumular sobrantes entre años</strong> los días no consumidos pasan al año siguiente hasta consumirse.
           </p>
           <div id="ypCountersList" class="yp-manage-list"></div>
           <div style="margin-top: 12px;">
@@ -35614,6 +35613,7 @@ self.addEventListener('fetch', (event) => {
               targetsByYear: {},
               weekdaysOnly: false,
               excludeHolidays: false,
+              carryOver: false,
               format: 'week_cum'
             },
             {
@@ -35626,6 +35626,7 @@ self.addEventListener('fetch', (event) => {
               targetsByYear: {},
               weekdaysOnly: true,
               excludeHolidays: true,
+              carryOver: true,
               format: 'week_cum'
             }
           ],
@@ -35655,6 +35656,7 @@ self.addEventListener('fetch', (event) => {
           const isVac = ypIsVacationCounter(c);
           if (typeof c.weekdaysOnly !== 'boolean') c.weekdaysOnly = isVac;
           if (typeof c.excludeHolidays !== 'boolean') c.excludeHolidays = isVac;
+          if (typeof c.carryOver !== 'boolean') c.carryOver = isVac;
           if (c.target !== null && c.target !== undefined && c.target !== '') {
             const num = Number(c.target);
             c.target = Number.isFinite(num) && num > 0 ? Math.round(num) : null;
@@ -35663,6 +35665,131 @@ self.addEventListener('fetch', (event) => {
           }
         });
         return yp;
+      }
+
+      // Libro contable por año natural real (independiente de qué semanas se muestren)
+      // con acumulación FIFO de días no consumidos al año siguiente cuando counter.carryOver === true.
+      function ypBuildCounterLedger(yp) {
+        const holidayDates = new Set();
+        (yp.items || []).forEach(item => {
+          if (!ypIsHolidayCard(item) || !item.startDate || !item.endDate) return;
+          const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
+          const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
+          let cursor = ypParseDateISO(s);
+          const endDate = ypParseDateISO(e);
+          while (cursor && endDate && cursor <= endDate) {
+            holidayDates.add(formatDateISO(cursor));
+            cursor = ypAddDays(cursor, 1);
+          }
+        });
+
+        const counterById = new Map((yp.counters || []).map(c => [c.id, c]));
+        const datesByCounterYear = new Map((yp.counters || []).map(c => [c.id, new Map()]));
+
+        (yp.items || []).forEach(item => {
+          if (!item || !Array.isArray(item.counterIds) || item.counterIds.length === 0) return;
+          if (!item.startDate || !item.endDate) return;
+          const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
+          const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
+          let cursor = ypParseDateISO(s);
+          const endDate = ypParseDateISO(e);
+          while (cursor && endDate && cursor <= endDate) {
+            const iso = formatDateISO(cursor);
+            const yr = cursor.getFullYear();
+            const dow = cursor.getDay();
+            const isWeekend = dow === 0 || dow === 6;
+            const isHoliday = holidayDates.has(iso);
+            item.counterIds.forEach(cid => {
+              const cfg = counterById.get(cid);
+              if (!cfg) return;
+              if (cfg.weekdaysOnly && isWeekend) return;
+              if (cfg.excludeHolidays && isHoliday) return;
+              const byYear = datesByCounterYear.get(cid);
+              if (!byYear.has(yr)) byYear.set(yr, new Set());
+              byYear.get(yr).add(iso);
+            });
+            cursor = ypAddDays(cursor, 1);
+          }
+        });
+
+        const sortedByCounterYear = new Map();
+        datesByCounterYear.forEach((byYear, cid) => {
+          const sortedMap = new Map();
+          byYear.forEach((set, yr) => {
+            sortedMap.set(yr, [...set].sort());
+          });
+          sortedByCounterYear.set(cid, sortedMap);
+        });
+
+        function getYearStats(counter, targetYear) {
+          const yNum = Number(targetYear);
+          const byYear = sortedByCounterYear.get(counter.id) || new Map();
+          const hasExplicitFor = (yr) => {
+            if (!counter.targetsByYear || typeof counter.targetsByYear !== 'object') return false;
+            const v = counter.targetsByYear[String(yr)];
+            return v !== undefined && v !== null && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0;
+          };
+
+          let startYear = yNum;
+          if (counter.carryOver) {
+            byYear.forEach((arr, yr) => {
+              if (arr.length > 0 && yr < startYear) startYear = yr;
+            });
+            if (counter.targetsByYear && typeof counter.targetsByYear === 'object') {
+              Object.keys(counter.targetsByYear).forEach(k => {
+                const yr = Number(k);
+                if (Number.isFinite(yr) && yr < startYear && hasExplicitFor(yr)) {
+                  startYear = yr;
+                }
+              });
+            }
+          }
+
+          let carryIn = 0;
+          let baseAllowance = 0;
+          let available = null;
+          let used = 0;
+
+          for (let yr = startYear; yr <= yNum; yr++) {
+            const rawBase = ypGetCounterTargetForYear(counter, yr);
+            const hasBase = rawBase !== null && rawBase > 0;
+            const yrUsed = (byYear.get(yr) || []).length;
+            if (yr === yNum) {
+              baseAllowance = hasBase ? rawBase : 0;
+              used = yrUsed;
+              available = (hasBase || carryIn > 0) ? (baseAllowance + carryIn) : null;
+            } else if (counter.carryOver) {
+              const yrAvail = (hasBase ? rawBase : 0) + carryIn;
+              carryIn = Math.max(0, yrAvail - yrUsed);
+            } else {
+              carryIn = 0;
+            }
+          }
+
+          return {
+            year: yNum,
+            baseAllowance,
+            carryIn,
+            available,
+            used,
+            remaining: available !== null ? (available - used) : null,
+            hasTarget: available !== null,
+            dates: byYear.get(yNum) || []
+          };
+        }
+
+        function getCumThrough(counter, year, endISO) {
+          const byYear = sortedByCounterYear.get(counter.id) || new Map();
+          const list = byYear.get(Number(year)) || [];
+          let count = 0;
+          for (let i = 0; i < list.length; i++) {
+            if (list[i] <= endISO) count++;
+            else break;
+          }
+          return count;
+        }
+
+        return { holidayDates, datesByCounterYear, sortedByCounterYear, getYearStats, getCumThrough };
       }
 
       function ypGetYearSetting(year) {
@@ -35832,9 +35959,9 @@ self.addEventListener('fetch', (event) => {
           }
         });
 
-        // Precalcular días únicos por contador para cada semana
-        const yearTotals = new Map(counters.map(c => [c.id, 0]));
-        const yearCumMap = new Map(counters.map(c => [c.id, 0]));
+        // Libro contable real por año natural (independiente de semanas previas/visibles)
+        const ledger = ypBuildCounterLedger(yp);
+        const yearStatsByCounter = new Map(counters.map(c => [c.id, ledger.getYearStats(c, year)]));
         const segCumMap = new Map(counters.map(c => [c.id, 0]));
 
         const sheet = dom.ypSheet;
@@ -35925,26 +36052,9 @@ self.addEventListener('fetch', (event) => {
             sheet.appendChild(sepBlock);
           }
 
-          // Calcular fechas con tarjeta Festiu / Festivo / Holiday en esta semana
-          const holidayDatesInWeek = new Set();
-          yp.items.forEach(item => {
-            if (!ypIsHolidayCard(item)) return;
-            const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
-            const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
-            if (e < weekInfo.mondayISO || s > weekInfo.sundayISO) return;
-            const fromISO = s < weekInfo.mondayISO ? weekInfo.mondayISO : s;
-            const toISO = e > weekInfo.sundayISO ? weekInfo.sundayISO : e;
-            let cursor = ypParseDateISO(fromISO);
-            const endDate = ypParseDateISO(toISO);
-            while (cursor && endDate && cursor <= endDate) {
-              holidayDatesInWeek.add(formatDateISO(cursor));
-              cursor = ypAddDays(cursor, 1);
-            }
-          });
-
-          // Calcular días únicos por contador en esta semana
+          // Agrupar días válidos de esta semana por contador y año natural real
           const counterById = new Map(counters.map(c => [c.id, c]));
-          const weekCounterSets = new Map(counters.map(c => [c.id, new Set()]));
+          const weekCounterByYear = new Map(counters.map(c => [c.id, new Map()]));
           yp.items.forEach(item => {
             if (!item || !Array.isArray(item.counterIds) || item.counterIds.length === 0) return;
             const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
@@ -35956,15 +36066,18 @@ self.addEventListener('fetch', (event) => {
             const endDate = ypParseDateISO(toISO);
             while (cursor && endDate && cursor <= endDate) {
               const iso = formatDateISO(cursor);
+              const yr = cursor.getFullYear();
               const dow = cursor.getDay(); // 0=Dom, 6=Sáb
               const isWeekend = dow === 0 || dow === 6;
-              const isHoliday = holidayDatesInWeek.has(iso);
+              const isHoliday = ledger.holidayDates.has(iso);
               item.counterIds.forEach(cid => {
                 const counterCfg = counterById.get(cid);
                 if (!counterCfg) return;
                 if (counterCfg.weekdaysOnly && isWeekend) return;
                 if (counterCfg.excludeHolidays && isHoliday) return;
-                weekCounterSets.get(cid).add(iso);
+                const yrMap = weekCounterByYear.get(cid);
+                if (!yrMap.has(yr)) yrMap.set(yr, new Set());
+                yrMap.get(yr).add(iso);
               });
               cursor = ypAddDays(cursor, 1);
             }
@@ -36120,44 +36233,77 @@ self.addEventListener('fetch', (event) => {
           daysCol.appendChild(lanesWrap);
           inner.appendChild(daysCol);
 
-          // Columnas contadoras a la derecha
+          // Columnas contadoras a la derecha (por año natural real, con acumulación entre años)
           counters.forEach(counter => {
             const cell = document.createElement('div');
             cell.className = 'yp-counter-cell';
             cell.style.background = counter.color || '#e5e7eb';
             cell.style.color = ypGetTextColorForBg(counter.color || '#e5e7eb');
 
-            const wCount = weekCounterSets.get(counter.id).size;
-            // Acumular solo si la semana pertenece al año o si es semana previa
-            yearCumMap.set(counter.id, yearCumMap.get(counter.id) + wCount);
-            segCumMap.set(counter.id, segCumMap.get(counter.id) + wCount);
-            yearTotals.set(counter.id, yearTotals.get(counter.id) + wCount);
+            const yrMap = weekCounterByYear.get(counter.id);
+            const yrKeys = [...yrMap.keys()].sort((a, b) => a - b);
+            const weekTotal = yrKeys.reduce((acc, yk) => acc + yrMap.get(yk).size, 0);
+            segCumMap.set(counter.id, segCumMap.get(counter.id) + weekTotal);
 
-            if (wCount > 0) {
+            if (weekTotal > 0) {
               cell.classList.add('has-value');
-              const yCum = yearCumMap.get(counter.id);
+              cell.style.flexDirection = 'column';
+              cell.style.justifyContent = 'flex-end';
+              cell.style.alignItems = 'center';
               const sCum = segCumMap.get(counter.id);
-              const target = ypGetCounterTargetForYear(counter, year);
-              let text = '';
-              if (counter.format === 'week') {
-                text = String(wCount);
-              } else if (counter.format === 'cum') {
-                text = target ? `${yCum}/${target}` : String(yCum);
-              } else if (counter.format === 'week_seg') {
-                text = target ? `${wCount}/${sCum}/${target}` : `${wCount}/${sCum}`;
+              const lines = [];
+              const tipParts = [];
+              let anyOver = false;
+
+              yrKeys.forEach(yk => {
+                const yrSet = yrMap.get(yk);
+                const wCount = yrSet.size;
+                const lastIsoInYr = [...yrSet].sort().pop();
+                const yCum = ledger.getCumThrough(counter, yk, lastIsoInYr);
+                const st = ledger.getYearStats(counter, yk);
+                const target = st.available;
+                if (target !== null && yCum > target) anyOver = true;
+
+                let text = '';
+                if (counter.format === 'week') {
+                  text = String(wCount);
+                } else if (counter.format === 'cum') {
+                  text = target !== null ? `${yCum}/${target}` : String(yCum);
+                } else if (counter.format === 'week_seg') {
+                  text = target !== null ? `${wCount}/${sCum}/${target}` : `${wCount}/${sCum}`;
+                } else {
+                  text = target !== null ? `${wCount}/${yCum}/${target}` : `${wCount}/${yCum}`;
+                }
+                const prefix = (yrKeys.length > 1 || yk !== year) ? `${String(yk).slice(2)}:` : '';
+                lines.push(`${prefix}${text}`);
+
+                const availInfo = target !== null
+                  ? ` / ${target} d disp.${st.carryIn > 0 ? ` (${st.baseAllowance} + ${st.carryIn} ant.)` : ''} · quedan ${target - yCum} d`
+                  : '';
+                tipParts.push(`${yk}: ${wCount} d sem. · ${yCum} d acum.${availInfo}`);
+              });
+
+              if (lines.length === 1) {
+                cell.textContent = lines[0];
               } else {
-                // week_cum (por defecto, igual que la imagen 2/3/11, 4/7/11, 4/4/30)
-                text = target ? `${wCount}/${yCum}/${target}` : `${wCount}/${yCum}`;
+                cell.innerHTML = '';
+                lines.forEach(ln => {
+                  const span = document.createElement('span');
+                  span.textContent = ln;
+                  span.style.fontSize = '10.5px';
+                  cell.appendChild(span);
+                });
               }
-              cell.textContent = text;
-              if (target && yCum > target) {
-                cell.classList.add('is-over-target');
-              }
-              const remainPart = target ? ` / ${target} d disponibles (quedan ${target - yCum} d)` : '';
-              const rulePart = (counter.weekdaysOnly || counter.excludeHolidays)
-                ? `\nCuenta solo: ${[counter.weekdaysOnly ? 'L–V' : '', counter.excludeHolidays ? 'sin festivos' : ''].filter(Boolean).join(', ')}`
+
+              if (anyOver) cell.classList.add('is-over-target');
+              const rulePart = (counter.weekdaysOnly || counter.excludeHolidays || counter.carryOver)
+                ? `\nReglas: ${[
+                  counter.weekdaysOnly ? 'L–V' : '',
+                  counter.excludeHolidays ? 'sin festivos' : '',
+                  counter.carryOver ? 'acumula sobrantes' : ''
+                ].filter(Boolean).join(', ')}`
                 : '';
-              cell.title = `${counter.name}: ${wCount} d esta semana · ${yCum} d acumulados${remainPart}${rulePart}`;
+              cell.title = `${counter.name}\n${tipParts.join('\n')}${rulePart}`;
             }
 
             inner.appendChild(cell);
@@ -36167,36 +36313,39 @@ self.addEventListener('fetch', (event) => {
           sheet.appendChild(weekBlock);
         });
 
-        // Pie de tabla con totales anuales
+        // Pie de tabla con totales reales del año natural seleccionado
         const footer = document.createElement('div');
         footer.className = 'yp-grid-row yp-sheet-footer';
         const fLabel = document.createElement('div');
         fLabel.className = 'yp-footer-label';
-        fLabel.innerHTML = `<span>Total visible ${year}${leadingWeeks > 0 ? ` (+${leadingWeeks} sem. previas)` : ''} · ${weeks.length} semanas</span><span>Clic en W# para abrir en Calendario · Clic en cualquier celda para añadir tarjeta</span>`;
+        fLabel.innerHTML = `<span>Total real año ${year} (independiente de semanas previas)</span><span>Clic en W# para abrir en Calendario · Clic en cualquier celda para añadir tarjeta</span>`;
         footer.appendChild(fLabel);
         counters.forEach(counter => {
           const tCell = document.createElement('div');
           tCell.className = 'yp-footer-total';
-          const tot = yearTotals.get(counter.id) || 0;
-          const target = ypGetCounterTargetForYear(counter, year);
-          tCell.textContent = target ? `${tot} / ${target}` : `${tot} d`;
-          if (target) tCell.title = `${counter.name}: ${tot} usados de ${target} disponibles (quedan ${target - tot} d)`;
+          const st = yearStatsByCounter.get(counter.id);
+          tCell.textContent = st.hasTarget ? `${st.used} / ${st.available}` : `${st.used} d`;
+          if (st.hasTarget) {
+            tCell.title = `${counter.name} ${year}: ${st.used} usados · ${st.available} disp.${st.carryIn > 0 ? ` (${st.baseAllowance} cupo + ${st.carryIn} ant.)` : ''} · quedan ${st.remaining} d`;
+          }
           footer.appendChild(tCell);
         });
         sheet.appendChild(footer);
 
-        // Barra resumen en la toolbar superior
+        // Barra resumen en la toolbar superior (año natural real)
         if (dom.ypSummaryBar) {
           dom.ypSummaryBar.innerHTML = '';
           counters.forEach(counter => {
-            const tot = yearTotals.get(counter.id) || 0;
-            const target = ypGetCounterTargetForYear(counter, year);
+            const st = yearStatsByCounter.get(counter.id);
             const pill = document.createElement('span');
             pill.className = 'yp-summary-pill';
             pill.style.background = counter.color || '#e5e7eb';
             pill.style.color = ypGetTextColorForBg(counter.color || '#e5e7eb');
-            pill.textContent = `${counter.symbol || '∑'} ${counter.name}: ${tot}${target ? `/${target}` : ''} d`;
-            if (target) pill.title = `Quedan ${target - tot} d disponibles en ${year}`;
+            const carryTag = st.carryIn > 0 ? ` (+${st.carryIn})` : '';
+            pill.textContent = `${counter.symbol || '∑'} ${counter.name}: ${st.used}${st.hasTarget ? `/${st.available}` : ''} d${carryTag}`;
+            if (st.hasTarget) {
+              pill.title = `${year}: cupo ${st.baseAllowance} d${st.carryIn > 0 ? ` + ${st.carryIn} d no consumidos previos` : ''} = ${st.available} d · Usados: ${st.used} d · Quedan: ${st.remaining} d`;
+            }
             dom.ypSummaryBar.appendChild(pill);
           });
         }
@@ -36420,8 +36569,8 @@ self.addEventListener('fetch', (event) => {
           targetInput.max = '366';
           targetInput.className = 'input-control';
           targetInput.style.width = '88px';
-          targetInput.placeholder = 'Disp./año';
-          targetInput.title = `Días disponibles en ${ypSelectedYear} (tercera cifra: sem/acum/total)`;
+          targetInput.placeholder = `Cupo ${ypSelectedYear}`;
+          targetInput.title = `Días base disponibles en ${ypSelectedYear} (independiente de otros años)`;
           targetInput.value = currentYearTarget ? String(currentYearTarget) : '';
           targetInput.addEventListener('change', () => {
             if (!counter.targetsByYear || typeof counter.targetsByYear !== 'object') {
@@ -36430,23 +36579,22 @@ self.addEventListener('fetch', (event) => {
             const raw = targetInput.value.trim();
             if (raw === '') {
               delete counter.targetsByYear[String(ypSelectedYear)];
-              counter.target = null;
             } else {
               const n = Number(raw);
               const clean = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
               if (clean) {
                 counter.targetsByYear[String(ypSelectedYear)] = clean;
-                counter.target = clean;
               } else {
                 delete counter.targetsByYear[String(ypSelectedYear)];
               }
             }
             persistState();
+            ypRenderCountersList();
             renderYearPlanView();
           });
 
           const optsWrap = document.createElement('div');
-          optsWrap.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;padding-left:42px;font-size:11.5px;color:var(--text-secondary);';
+          optsWrap.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:10px;width:100%;padding-left:42px;font-size:11.5px;color:var(--text-secondary);';
 
           const wdLabel = document.createElement('label');
           wdLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;';
@@ -36456,6 +36604,7 @@ self.addEventListener('fetch', (event) => {
           wdCb.addEventListener('change', () => {
             counter.weekdaysOnly = wdCb.checked;
             persistState();
+            ypRenderCountersList();
             renderYearPlanView();
           });
           const wdTxt = document.createElement('span');
@@ -36471,6 +36620,7 @@ self.addEventListener('fetch', (event) => {
           holCb.addEventListener('change', () => {
             counter.excludeHolidays = holCb.checked;
             persistState();
+            ypRenderCountersList();
             renderYearPlanView();
           });
           const holTxt = document.createElement('span');
@@ -36478,8 +36628,35 @@ self.addEventListener('fetch', (event) => {
           holLabel.appendChild(holCb);
           holLabel.appendChild(holTxt);
 
+          const carryLabel = document.createElement('label');
+          carryLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;';
+          const carryCb = document.createElement('input');
+          carryCb.type = 'checkbox';
+          carryCb.checked = Boolean(counter.carryOver);
+          carryCb.addEventListener('change', () => {
+            counter.carryOver = carryCb.checked;
+            persistState();
+            ypRenderCountersList();
+            renderYearPlanView();
+          });
+          const carryTxt = document.createElement('span');
+          carryTxt.textContent = 'Acumular sobrantes entre años';
+          carryLabel.appendChild(carryCb);
+          carryLabel.appendChild(carryTxt);
+
+          const stPreview = ypBuildCounterLedger(yp).getYearStats(counter, ypSelectedYear);
+          const previewSpan = document.createElement('span');
+          previewSpan.style.cssText = 'font-weight:600;color:var(--text-primary);margin-left:auto;';
+          if (stPreview.hasTarget) {
+            previewSpan.textContent = stPreview.carryIn > 0
+              ? `${ypSelectedYear}: ${stPreview.baseAllowance} + ${stPreview.carryIn} ant. = ${stPreview.available} disp.`
+              : `${ypSelectedYear}: ${stPreview.available} disp. (${stPreview.remaining} rest.)`;
+          }
+
           optsWrap.appendChild(wdLabel);
           optsWrap.appendChild(holLabel);
+          optsWrap.appendChild(carryLabel);
+          if (stPreview.hasTarget) optsWrap.appendChild(previewSpan);
 
           const upBtn = document.createElement('button');
           upBtn.type = 'button';
