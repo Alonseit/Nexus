@@ -2081,20 +2081,57 @@
     .card-parent-crumb {
       font-size: 11px;
       color: var(--text-muted);
-      line-height: 1.25;
+      line-height: 1.3;
       margin: -2px 0 4px 0;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      gap: 3px;
     }
 
     .card-parent-crumb-arrow {
       color: var(--accent);
       font-weight: 700;
       flex-shrink: 0;
+    }
+
+    .card-parent-crumb-sep {
+      color: var(--text-tertiary);
+      font-weight: 600;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .card-parent-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-radius: 3px;
+      padding: 0 2px;
+      transition: color 0.12s, background-color 0.12s, text-decoration-color 0.12s;
+    }
+
+    .card-parent-link:hover,
+    .card-parent-link:focus-visible {
+      color: var(--accent);
+      background-color: rgba(37, 99, 235, 0.08);
+      text-decoration: underline;
+      outline: none;
+    }
+
+    @keyframes cardHighlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.55); border-color: var(--accent); }
+      35% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.22); border-color: var(--accent); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    .card.card-highlight-pulse {
+      animation: cardHighlightPulse 1.6s ease-out;
+      border-color: var(--accent) !important;
+      z-index: 4;
     }
 
     .cal-milestone-dot {
@@ -8344,7 +8381,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v400)">v4.0</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v410)">v4.1</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -9937,7 +9974,7 @@
                 <ul class="help-list">
                   <li><strong>Una única fuente de verdad:</strong> No dupliques información larga en el tablero. Usa títulos breves y accionables en las tarjetas (ej. <em>«Validar alcance con cliente X»</em>) y deja todo el detalle, seguimiento y archivos en la nota enlazada.</li>
                   <li><strong>Página vs. Párrafo según el nivel de detalle:</strong> Enlaza una <em>Página</em> cuando la nota entera representa un entregable, tema o proyecto. Enlaza un <em>Párrafo</em> cuando de una misma nota extensa (por ejemplo, un acta de reunión o un diario semanal) nazcan varias tareas con estados o fechas distintas; así no necesitas trocear la nota ni pierdes el contexto original.</li>
-                  <li><strong>Jerarquía N1–N3 alineada con OneNote:</strong> Puedes descomponer iniciativas hasta en <strong>3 niveles</strong> (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>), encajando directamente con el indentado de páginas y subpáginas de OneNote.</li>
+                  <li><strong>Jerarquía N1–N3 alineada con OneNote:</strong> Puedes descomponer iniciativas hasta en <strong>3 niveles</strong> (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>), encajando directamente con el indentado de páginas y subpáginas de OneNote. En las tarjetas de la vista <strong>Kanban</strong> (v4.1) se muestra siempre la insignia de nivel (<span class="pwa-code-inline">N1</span>, <span class="pwa-code-inline">N2</span> o <span class="pwa-code-inline">N3</span>) y la ruta jerárquica con enlaces clicables a las tarjetas padre (en las <span class="pwa-code-inline">N3</span> aparecen ambos niveles superiores: <span class="pwa-code-inline">↳ N1 › N2</span>). Al pulsar un enlace se desplaza y resalta la tarjeta padre en el tablero, o se abre su ventana si está filtrada, oculta o archivada.</li>
                   <li><strong>Títulos claros desde el origen:</strong> La app sugiere el título a partir del vínculo de OneNote. Dar nombres claros y concretos a tus páginas o encabezados elimina fricción al capturar tareas.</li>
                   <li><strong>Cuida la permanencia de las notas enlazadas:</strong> Tanto las tarjetas activas como las del <em>Archivo histórico</em> son punteros a OneNote. Evita borrar páginas o párrafos que estén vinculados; mantenerlos en OneNote convierte el archivo del tablero en un índice ligero y consultable de todo lo completado.</li>
                   <li><strong>Fecha de la nota ≠ fecha límite:</strong> La fecha que OneNote coloca en la cabecera indica cuándo se creó la nota, no necesariamente cuándo vence la acción. Captúrala solo si coincide con tu fecha objetivo o ajústala para reflejar cuándo quieres actuar.</li>
@@ -10747,8 +10784,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.0';
-      const PWA_CACHE_VERSION = 'v400';
+      const APP_VERSION = '4.1';
+      const PWA_CACHE_VERSION = 'v410';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -20738,6 +20775,41 @@
         return btn;
       }
 
+      function navigateToParentCard(parentCardId) {
+        if (!parentCardId || !state) return;
+        const targetCard = (state.cards || []).find(c => c.id === parentCardId)
+          || (state.archivedCards || []).find(c => c.id === parentCardId)
+          || null;
+        if (!targetCard) return;
+
+        // Intentar encontrar y resaltar la tarjeta en el tablero Kanban si está visible
+        const selectorId = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
+          ? CSS.escape(parentCardId)
+          : String(parentCardId).replace(/"/g, '\\"');
+        const targetEl = dom.board
+          ? dom.board.querySelector(`.card[data-card-id="${selectorId}"]`)
+          : null;
+
+        if (targetEl && !dom.board.hidden) {
+          // Si está dentro de un grupo colapsado, expandirlo brevemente o abrir el modal
+          const isVisible = targetEl.offsetParent !== null;
+          if (isVisible) {
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            targetEl.classList.remove('card-highlight-pulse');
+            void targetEl.offsetWidth;
+            targetEl.classList.add('card-highlight-pulse');
+            setTimeout(() => targetEl.classList.remove('card-highlight-pulse'), 1700);
+            return;
+          }
+        }
+
+        // Si no está visible (p. ej. filtrada, en columna/grupo colapsado, fuera de foco o archivada), abrir su modal
+        openCardModal(targetCard);
+        if (typeof showToast === 'function') {
+          showToast(`Abierta tarjeta padre: «${targetCard.title}»`, 'info');
+        }
+      }
+
       function createCardElement(card, options = {}) {
         const multiGroupTags = Array.isArray(options.multiGroupTags) ? options.multiGroupTags : [];
         const multiGroupCount = multiGroupTags.length;
@@ -20749,12 +20821,22 @@
         el.draggable = true;
         el.dataset.cardId = card.id;
 
-        // Meta superior (prioridad, tipo párrafo, fecha/hora)
+        // Meta superior (nivel, prioridad, tipo párrafo, fecha/hora)
         const topMeta = document.createElement('div');
         topMeta.className = 'card-top-meta';
 
         const badgeGroup = document.createElement('div');
         badgeGroup.className = 'badge-group';
+
+        const hIdx = options.hierarchyIdx || _boardHierarchyCache || buildHierarchyIndex(state.cards);
+        const effLevel = Math.max(1, Math.min(3, (hIdx.effectiveLevelById && hIdx.effectiveLevelById.get(card.id)) || 1));
+        const lvlBadge = document.createElement('span');
+        lvlBadge.className = `tree-level-badge lvl-${effLevel}`;
+        lvlBadge.textContent = `N${effLevel}`;
+        lvlBadge.title = effLevel === 1
+          ? 'Nivel 1 (tarea raíz)'
+          : `Nivel ${effLevel} de indentación (subtarea)`;
+        badgeGroup.appendChild(lvlBadge);
 
         const prioBadge = document.createElement('span');
         prioBadge.className = `badge badge-prio-${card.priority}`;
@@ -20768,7 +20850,6 @@
           badgeGroup.appendChild(paraBadge);
         }
 
-        const hIdx = options.hierarchyIdx || _boardHierarchyCache || buildHierarchyIndex(state.cards);
         const subStats = getCardSubtaskStats(card.id, hIdx);
         if (subStats.hasChildren) {
           const subBadge = document.createElement('span');
@@ -20847,20 +20928,46 @@
 
         el.appendChild(topMeta);
 
-        const parentCard = card.parentId ? hIdx.byId.get(card.parentId) : null;
-        if (parentCard) {
+        const ancestors = [];
+        const visitedAnc = new Set([card.id]);
+        let curParentId = card.parentId;
+        while (curParentId && !visitedAnc.has(curParentId) && ancestors.length < 2) {
+          visitedAnc.add(curParentId);
+          const ancCard = hIdx.byId.get(curParentId);
+          if (!ancCard) break;
+          ancestors.unshift(ancCard);
+          curParentId = ancCard.parentId;
+        }
+        if (ancestors.length > 0) {
           const crumb = document.createElement('div');
           crumb.className = 'card-parent-crumb';
-          crumb.title = `Subtarea de: ${parentCard.title}`;
+          crumb.title = `Ruta jerárquica: ${ancestors.map(a => a.title).join(' › ')}`;
           const arrow = document.createElement('span');
           arrow.className = 'card-parent-crumb-arrow';
           arrow.textContent = '↳';
-          const pName = document.createElement('span');
-          pName.style.overflow = 'hidden';
-          pName.style.textOverflow = 'ellipsis';
-          pName.textContent = parentCard.title;
           crumb.appendChild(arrow);
-          crumb.appendChild(pName);
+          ancestors.forEach((anc, i) => {
+            if (i > 0) {
+              const sep = document.createElement('span');
+              sep.className = 'card-parent-crumb-sep';
+              sep.textContent = '›';
+              crumb.appendChild(sep);
+            }
+            const link = document.createElement('a');
+            link.href = `#card-${encodeURIComponent(anc.id)}`;
+            link.className = 'card-parent-link';
+            link.textContent = anc.title;
+            link.title = `Ir a tarjeta padre (N${(hIdx.effectiveLevelById && hIdx.effectiveLevelById.get(anc.id)) || (i + 1)}): ${anc.title}`;
+            link.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              navigateToParentCard(anc.id);
+            });
+            link.addEventListener('mousedown', (e) => {
+              e.stopPropagation();
+            });
+            crumb.appendChild(link);
+          });
           el.appendChild(crumb);
         }
 
