@@ -7772,7 +7772,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v312)">v3.12</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v313)">v3.13</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · Gantt</span>
           </div>
@@ -9632,7 +9632,7 @@
               <ul class="help-list">
                 <li><strong>Pegado inteligente:</strong> En OneNote usa <em>Copiar vínculo a la página</em> o <em>Copiar vínculo al párrafo</em> y pégalo en la caja morada contraíble situada en la parte inferior de la tarjeta. Detecta automáticamente el enlace de escritorio (<span class="pwa-code-inline">onenote:...</span>), el enlace web y el título. Los bloques opcionales de la tarjeta (<em>Fecha límite</em>, <em>Etiquetas</em>, <em>Sincronizar</em>, <em>Jerarquía y planificación</em> y pegado de OneNote) se contraen con un resumen visible en su cabecera.</li>
                 <li><strong>Página vs. Párrafo:</strong> <em>Página</em> abre la nota completa; <em>Párrafo</em> salta directamente a la línea concreta dentro de la nota y muestra una insignia azul.</li>
-                <li><strong>Creación de notas en OneNote y fecha de cabecera:</strong> Desde el modal de tarjeta puedes crear una página nueva eligiendo la sección del árbol real de OneNote, la nota previa de referencia y el indentado (<em>Mismo nivel</em> o <em>+1 Indentado</em>) para que el Puente COM la genere al instante. Si deseas capturar la fecha/hora de la nota, pégala también en la misma caja o ajústala manualmente.</li>
+                <li><strong>Creación de notas en OneNote y fecha de cabecera:</strong> Desde el modal de tarjeta puedes crear una página nueva eligiendo la sección del árbol real de OneNote, la nota previa de referencia y el indentado (<em>Mismo nivel</em> o <em>+1 Indentado</em>) para que el Puente COM la genere al instante. El contenedor de información de NEXUS se crea por defecto a la <strong>derecha del título</strong> (si ya existe en la página, se respeta su posición). Si deseas capturar la fecha/hora de la nota, pégala también en la misma caja o ajústala manualmente.</li>
               </ul>
             </div>
           </details>
@@ -10064,8 +10064,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '3.12';
-      const PWA_CACHE_VERSION = 'v312';
+      const APP_VERSION = '3.13';
+      const PWA_CACHE_VERSION = 'v313';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';

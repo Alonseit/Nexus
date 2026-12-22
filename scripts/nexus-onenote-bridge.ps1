@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Puente local Windows v3.10 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
+  Puente local Windows v3.13 para NEXUS <-> OneNote Desktop + Outlook Desktop + Espejo Nube GitHub Privado.
 
 .DESCRIPTION
   1. OneNote Desktop (COM):
@@ -665,6 +665,49 @@ function Update-PageTitleAndMeta {
       }
     } else {
       $newOutline = $pageDoc.CreateElement("one", "Outline", $nsUri)
+
+      # Posicionar por defecto el bloque NEXUS a la derecha del titulo de la pagina
+      $invCulture = [System.Globalization.CultureInfo]::InvariantCulture
+      $posX = 468.0
+      $posY = 36.0
+      $boxWidth = 360.0
+      $boxHeight = 72.0
+      $titleEl = $pageDoc.SelectSingleNode("//one:Title", $nsm)
+      if ($null -ne $titleEl) {
+        $titlePosEl = $titleEl.SelectSingleNode("one:Position", $nsm)
+        $titleSizeEl = $titleEl.SelectSingleNode("one:Size", $nsm)
+        $tX = 0.0
+        $tY = 0.0
+        $tW = 0.0
+        $hasTX = $false
+        if ($null -ne $titlePosEl) {
+          if ([double]::TryParse($titlePosEl.GetAttribute("y"), [System.Globalization.NumberStyles]::Float, $invCulture, [ref]$tY) -and $tY -ge 18.0) {
+            $posY = [Math]::Round($tY, 1)
+          }
+          $hasTX = [double]::TryParse($titlePosEl.GetAttribute("x"), [System.Globalization.NumberStyles]::Float, $invCulture, [ref]$tX)
+        }
+        if ($hasTX -and $null -ne $titleSizeEl) {
+          if ([double]::TryParse($titleSizeEl.GetAttribute("width"), [System.Globalization.NumberStyles]::Float, $invCulture, [ref]$tW) -and $tW -gt 0.0) {
+            $suggestedX = [Math]::Round($tX + $tW + 36.0, 1)
+            if ($suggestedX -gt $posX) {
+              $posX = $suggestedX
+            }
+          }
+        }
+      }
+
+      $posEl = $pageDoc.CreateElement("one", "Position", $nsUri)
+      $posEl.SetAttribute("x", $posX.ToString("0.0", $invCulture))
+      $posEl.SetAttribute("y", $posY.ToString("0.0", $invCulture))
+      $posEl.SetAttribute("z", "0")
+      [void]$newOutline.AppendChild($posEl)
+
+      $sizeEl = $pageDoc.CreateElement("one", "Size", $nsUri)
+      $sizeEl.SetAttribute("width", $boxWidth.ToString("0.0", $invCulture))
+      $sizeEl.SetAttribute("height", $boxHeight.ToString("0.0", $invCulture))
+      $sizeEl.SetAttribute("isSetByUser", "true")
+      [void]$newOutline.AppendChild($sizeEl)
+
       $oeChildren = $pageDoc.CreateElement("one", "OEChildren", $nsUri)
       foreach ($ln in $lines) {
         $oe = $pageDoc.CreateElement("one", "OE", $nsUri)
