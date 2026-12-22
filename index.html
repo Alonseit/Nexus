@@ -10083,8 +10083,15 @@
             </div>
             <div class="form-group">
               <label class="form-label">
-                <span>Contabilizar en columnas (opcional)</span>
-                <span class="form-hint">Suma días únicos por semana</span>
+                <span>Mostrar en planes anuales</span>
+                <span class="form-hint">Marca en qué planes aparece esta tarjeta</span>
+              </label>
+              <div id="ypCardPlansWrap" class="yp-counter-checks"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">
+                <span id="ypCardCountersLabel">Contabilizar en columnas (este plan)</span>
+                <span class="form-hint">Los sumatorios son independientes por plan anual</span>
               </label>
               <div id="ypCardCountersWrap" class="yp-counter-checks"></div>
             </div>
@@ -11554,7 +11561,7 @@
                 <li><strong>Múltiples tarjetas por fecha y multi-día:</strong> Haz clic en cualquier día o celda vacía para destacar un hito, viaje, vacaciones o festivo con texto, rango de fechas, color, nota breve y columnas contadoras. Varias tarjetas en una misma fecha se apilan automáticamente en filas (carriles) sin solaparse.</li>
                 <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em>). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>. En <em>Vacaciones</em> (o cualquier columna con esas opciones activas), solo computan días laborables (<strong>L–V</strong>) sin tarjetas <em>Festiu</em>, <em>Festivo</em> ni <em>Holiday</em>, y puedes fijar manualmente el total de días disponibles al año (tercera cifra: <span class="pwa-code-inline">sem/acum/total</span>, por defecto 30).</li>
                 <li><strong>Filas separadoras entre semanas (Tramos):</strong> Desde <strong>Tramos</strong> (o pulsando <strong>+ tramo</strong> al pasar el ratón por <strong>W#</strong>) elige <strong>entre qué semanas</strong> ubicar cada separador (por ejemplo, para dividir el año en 3, 4 o más tramos variables), con etiqueta, color y repetición opcional de cabecera. Pulsa la cabecera de cualquier tramo (o <strong>Compactar / Expandir</strong>) para plegarlo/desplegarlo; cada cambio de tramo incluye su fila de <strong>subtotal</strong> de sumatorios (y chips de subtotal cuando está compactado).</li>
-                <li><strong>Múltiples planes anuales:</strong> Igual que en <em>Proyectos</em>, desde el menú <strong>Vistas › Planes anuales › + Nuevo plan anual…</strong> (o con el botón <strong>+ Plan</strong>) puedes crear tantos planes anuales independientes como necesites. Los planes nuevos se crean completamente en blanco (sin columnas de <em>Viaje</em> ni <em>Vacaciones</em> por defecto), pudiendo añadir cualquier columna de sumatorio desde <strong>Columnas ∑</strong>.</li>
+                <li><strong>Múltiples planes anuales y tarjetas compartidas:</strong> Igual que en <em>Proyectos</em>, desde el menú <strong>Vistas › Planes anuales › + Nuevo plan anual…</strong> (o con el botón <strong>+ Plan</strong>) puedes crear tantos planes anuales independientes como necesites (sin columnas de <em>Viaje</em> ni <em>Vacaciones</em> por defecto). Al crear o editar una tarjeta, usa las casillas de <strong>Mostrar en planes anuales</strong> para elegir en qué planes aparece; los <strong>sumatorios</strong> se configuran y calculan por cada plan anual de forma independiente.</li>
               </ul>
             </div>
           </details>
@@ -12314,6 +12321,8 @@
         ypCardEndInput: document.getElementById('ypCardEndInput'),
         ypCardColorPalette: document.getElementById('ypCardColorPalette'),
         ypCardColorInput: document.getElementById('ypCardColorInput'),
+        ypCardPlansWrap: document.getElementById('ypCardPlansWrap'),
+        ypCardCountersLabel: document.getElementById('ypCardCountersLabel'),
         ypCardCountersWrap: document.getElementById('ypCardCountersWrap'),
         ypCardNoteInput: document.getElementById('ypCardNoteInput'),
         ypDeleteCardBtn: document.getElementById('ypDeleteCardBtn'),
@@ -35951,6 +35960,97 @@ self.addEventListener('fetch', (event) => {
         return rec;
       }
 
+      // Repositorio único de tarjetas compartido entre planes anuales.
+      // Cada tarjeta guarda planIds: [...] y counterIdsByPlan: { [planId]: [...] }
+      // para que los sumatorios pertenezcan siempre a cada plan anual y no a la tarjeta.
+      function ypNormalizeSharedItem(item, fallbackPlanId = 'default') {
+        if (!item || typeof item !== 'object') return null;
+        if (!item.id) item.id = ypGenId('ypi');
+        if (!Array.isArray(item.planIds) || item.planIds.length === 0) {
+          item.planIds = [fallbackPlanId];
+        } else {
+          item.planIds = [...new Set(item.planIds.filter(id => typeof id === 'string' && id.trim()))];
+          if (item.planIds.length === 0) item.planIds = [fallbackPlanId];
+        }
+        if (!item.counterIdsByPlan || typeof item.counterIdsByPlan !== 'object') {
+          item.counterIdsByPlan = {};
+          if (Array.isArray(item.counterIds) && item.counterIds.length > 0) {
+            item.counterIdsByPlan[fallbackPlanId] = [...new Set(item.counterIds)];
+          }
+        }
+        // Limpiar propiedad legada para evitar confusión
+        delete item.counterIds;
+        return item;
+      }
+
+      function ypGetSharedItems() {
+        if (!state || typeof state !== 'object') return [];
+        if (!state.yearPlan || typeof state.yearPlan !== 'object') {
+          state.yearPlan = ypCreateDefaultData();
+          state.yearPlan.name = 'Plan anual';
+        }
+        if (!Array.isArray(state.yearPlan.items)) state.yearPlan.items = [];
+        const byId = new Map();
+        const canonical = [];
+
+        // Normalizar tarjetas ya alojadas en el pool principal
+        state.yearPlan.items.forEach(raw => {
+          const item = ypNormalizeSharedItem(raw, 'default');
+          if (!item) return;
+          if (!byId.has(item.id)) {
+            byId.set(item.id, item);
+            canonical.push(item);
+          }
+        });
+
+        // Migrar tarjetas antiguas guardadas dentro de planes personalizados
+        if (Array.isArray(state.yearPlans)) {
+          state.yearPlans.forEach(p => {
+            if (!p || typeof p !== 'object' || !Array.isArray(p.items) || p.items.length === 0) return;
+            const pid = p.id || 'default';
+            p.items.forEach(raw => {
+              const item = ypNormalizeSharedItem(raw, pid);
+              if (!item) return;
+              if (byId.has(item.id)) {
+                const existing = byId.get(item.id);
+                if (!existing.planIds.includes(pid)) existing.planIds.push(pid);
+                if (Array.isArray(item.counterIdsByPlan[pid]) && !existing.counterIdsByPlan[pid]) {
+                  existing.counterIdsByPlan[pid] = [...item.counterIdsByPlan[pid]];
+                }
+              } else {
+                byId.set(item.id, item);
+                canonical.push(item);
+              }
+            });
+            p.items = [];
+          });
+        }
+
+        state.yearPlan.items = canonical;
+        return canonical;
+      }
+
+      function ypGetItemPlanIds(item) {
+        if (!item || !Array.isArray(item.planIds)) return ['default'];
+        return item.planIds.filter(id => typeof id === 'string' && id.trim());
+      }
+
+      function ypGetItemCounterIdsForPlan(item, planId) {
+        if (!item || typeof item !== 'object') return [];
+        const pid = planId || activeYearPlanId || 'default';
+        if (item.counterIdsByPlan && typeof item.counterIdsByPlan === 'object') {
+          const list = item.counterIdsByPlan[pid];
+          return Array.isArray(list) ? list : [];
+        }
+        if (Array.isArray(item.counterIds)) return item.counterIds;
+        return [];
+      }
+
+      function ypGetItemsForPlan(planId) {
+        const pid = planId || activeYearPlanId || 'default';
+        return ypGetSharedItems().filter(item => ypGetItemPlanIds(item).includes(pid));
+      }
+
       function ensureYearPlanState() {
         return ypGetActivePlanRecord().data;
       }
@@ -35968,7 +36068,7 @@ self.addEventListener('fetch', (event) => {
           btn.className = 'views-menu-item sub-item' + ((activeView === 'yearplan' && activeYearPlanId === p.id) ? ' active' : '');
           btn.setAttribute('role', 'menuitem');
           btn.title = p.subtitle || p.name;
-          const itemCount = Array.isArray(p.data.items) ? p.data.items.length : 0;
+          const itemCount = ypGetItemsForPlan(p.id).length;
           const nameSpan = document.createElement('span');
           nameSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
           nameSpan.textContent = `• ${p.name}`;
@@ -35993,9 +36093,11 @@ self.addEventListener('fetch', (event) => {
 
       // Libro contable por año natural real (independiente de qué semanas se muestren)
       // con acumulación FIFO de días no consumidos al año siguiente cuando counter.carryOver === true.
-      function ypBuildCounterLedger(yp) {
+      function ypBuildCounterLedger(yp, planId = null) {
+        const pid = planId || activeYearPlanId || 'default';
+        const planItems = ypGetItemsForPlan(pid);
         const holidayDates = new Set();
-        (yp.items || []).forEach(item => {
+        planItems.forEach(item => {
           if (!ypIsHolidayCard(item) || !item.startDate || !item.endDate) return;
           const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
           const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
@@ -36010,8 +36112,9 @@ self.addEventListener('fetch', (event) => {
         const counterById = new Map((yp.counters || []).map(c => [c.id, c]));
         const datesByCounterYear = new Map((yp.counters || []).map(c => [c.id, new Map()]));
 
-        (yp.items || []).forEach(item => {
-          if (!item || !Array.isArray(item.counterIds) || item.counterIds.length === 0) return;
+        planItems.forEach(item => {
+          const itemCounterIds = ypGetItemCounterIdsForPlan(item, pid);
+          if (!item || itemCounterIds.length === 0) return;
           if (!item.startDate || !item.endDate) return;
           const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
           const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
@@ -36023,7 +36126,7 @@ self.addEventListener('fetch', (event) => {
             const dow = cursor.getDay();
             const isWeekend = dow === 0 || dow === 6;
             const isHoliday = holidayDates.has(iso);
-            item.counterIds.forEach(cid => {
+            itemCounterIds.forEach(cid => {
               const cfg = counterById.get(cid);
               if (!cfg) return;
               if (cfg.weekdaysOnly && isWeekend) return;
@@ -36295,8 +36398,9 @@ self.addEventListener('fetch', (event) => {
           }
         });
 
-        // Libro contable real por año natural (independiente de semanas previas/visibles)
-        const ledger = ypBuildCounterLedger(yp);
+        // Libro contable real por año natural (específico de este plan anual)
+        const planItems = ypGetItemsForPlan(planRec.id);
+        const ledger = ypBuildCounterLedger(yp, planRec.id);
         const yearStatsByCounter = new Map(counters.map(c => [c.id, ledger.getYearStats(c, year)]));
         const counterById = new Map(counters.map(c => [c.id, c]));
 
@@ -36379,8 +36483,9 @@ self.addEventListener('fetch', (event) => {
           // Precalcular días por semana del tramo (para subtotales tanto expandido como compactado)
           const weekDataList = tramo.weeks.map(weekInfo => {
             const weekCounterByYear = new Map(counters.map(c => [c.id, new Map()]));
-            yp.items.forEach(item => {
-              if (!item || !Array.isArray(item.counterIds) || item.counterIds.length === 0) return;
+            planItems.forEach(item => {
+              const itemCounterIds = ypGetItemCounterIdsForPlan(item, planRec.id);
+              if (!item || itemCounterIds.length === 0) return;
               const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
               const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
               if (e < weekInfo.mondayISO || s > weekInfo.sundayISO) return;
@@ -36394,7 +36499,7 @@ self.addEventListener('fetch', (event) => {
                 const dow = cursor.getDay();
                 const isWeekend = dow === 0 || dow === 6;
                 const isHoliday = ledger.holidayDates.has(iso);
-                item.counterIds.forEach(cid => {
+                itemCounterIds.forEach(cid => {
                   const counterCfg = counterById.get(cid);
                   if (!counterCfg) return;
                   if (counterCfg.weekdaysOnly && isWeekend) return;
@@ -36620,7 +36725,7 @@ self.addEventListener('fetch', (event) => {
             daysCol.appendChild(datesRow);
 
             // Carriles de tarjetas (si no hay tarjetas, 1 subfila vacía limpia)
-            const lanes = ypPackWeekLanes(weekInfo, yp.items);
+            const lanes = ypPackWeekLanes(weekInfo, planItems);
             const lanesWrap = document.createElement('div');
             lanesWrap.className = 'yp-lanes-wrap';
 
@@ -36858,15 +36963,46 @@ self.addEventListener('fetch', (event) => {
         dom.ypCardColorPalette.appendChild(custom);
       }
 
+      function ypRenderCardPlanChecks(selectedPlanIds = []) {
+        if (!dom.ypCardPlansWrap) return;
+        const plans = ypGetAllPlans();
+        const sel = new Set(selectedPlanIds);
+        dom.ypCardPlansWrap.innerHTML = '';
+        plans.forEach(p => {
+          const lbl = document.createElement('label');
+          lbl.className = 'yp-counter-check';
+          lbl.style.background = sel.has(p.id) ? '#eff6ff' : 'var(--bg-surface)';
+          lbl.style.borderColor = sel.has(p.id) ? '#93c5fd' : 'var(--border-strong)';
+          lbl.style.color = 'var(--text-primary)';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = p.id;
+          cb.checked = sel.has(p.id);
+          cb.addEventListener('change', () => {
+            lbl.style.background = cb.checked ? '#eff6ff' : 'var(--bg-surface)';
+            lbl.style.borderColor = cb.checked ? '#93c5fd' : 'var(--border-strong)';
+          });
+          const span = document.createElement('span');
+          span.textContent = p.name;
+          lbl.appendChild(cb);
+          lbl.appendChild(span);
+          dom.ypCardPlansWrap.appendChild(lbl);
+        });
+      }
+
       function ypRenderCardCounterChecks(selectedIds = []) {
         if (!dom.ypCardCountersWrap) return;
-        const yp = ensureYearPlanState();
+        const planRec = ypGetActivePlanRecord();
+        const yp = planRec.data;
+        if (dom.ypCardCountersLabel) {
+          dom.ypCardCountersLabel.textContent = `Contabilizar en columnas (${planRec.name})`;
+        }
         const sel = new Set(selectedIds);
         dom.ypCardCountersWrap.innerHTML = '';
         if (yp.counters.length === 0) {
           const hint = document.createElement('span');
           hint.className = 'form-hint';
-          hint.textContent = 'No hay columnas contadoras creadas. Puedes añadirlas desde «Columnas ∑».';
+          hint.textContent = `«${planRec.name}» no tiene columnas de sumatorio. Puedes añadirlas desde «Columnas ∑».`;
           dom.ypCardCountersWrap.appendChild(hint);
           return;
         }
@@ -36889,6 +37025,7 @@ self.addEventListener('fetch', (event) => {
 
       function ypOpenCardModal(data = {}) {
         if (!dom.ypCardModalBackdrop) return;
+        const planRec = ypGetActivePlanRecord();
         const isEdit = Boolean(data && data.id);
         const defaultDate = formatDateISO(new Date(ypSelectedYear, new Date().getMonth(), new Date().getDate()));
         const startDate = data.startDate || defaultDate;
@@ -36905,8 +37042,14 @@ self.addEventListener('fetch', (event) => {
         if (dom.ypDeleteCardBtn) dom.ypDeleteCardBtn.hidden = !isEdit;
         if (dom.ypDuplicateCardBtn) dom.ypDuplicateCardBtn.hidden = !isEdit;
 
+        const selectedPlanIds = (Array.isArray(data.planIds) && data.planIds.length > 0)
+          ? data.planIds
+          : [planRec.id];
+        const selectedCounterIds = ypGetItemCounterIdsForPlan(data, planRec.id);
+
         ypRenderColorPalette(color);
-        ypRenderCardCounterChecks(Array.isArray(data.counterIds) ? data.counterIds : []);
+        ypRenderCardPlanChecks(selectedPlanIds);
+        ypRenderCardCounterChecks(selectedCounterIds);
 
         dom.ypCardModalBackdrop.classList.add('open');
         setTimeout(() => {
@@ -36920,14 +37063,18 @@ self.addEventListener('fetch', (event) => {
 
       function ypSaveCardFromModal(e) {
         e.preventDefault();
-        const yp = ensureYearPlanState();
+        const planRec = ypGetActivePlanRecord();
+        const sharedItems = ypGetSharedItems();
         const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
         const title = (dom.ypCardTitleInput && dom.ypCardTitleInput.value || '').trim();
         let startDate = (dom.ypCardStartInput && dom.ypCardStartInput.value || '').trim();
         let endDate = (dom.ypCardEndInput && dom.ypCardEndInput.value || '').trim();
         const color = (dom.ypCardColorInput && dom.ypCardColorInput.value || '#93c5fd').trim();
         const note = (dom.ypCardNoteInput && dom.ypCardNoteInput.value || '').trim();
-        const counterIds = dom.ypCardCountersWrap
+        const planIds = dom.ypCardPlansWrap
+          ? [...dom.ypCardPlansWrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value)
+          : [planRec.id];
+        const activePlanCounterIds = dom.ypCardCountersWrap
           ? [...dom.ypCardCountersWrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value)
           : [];
 
@@ -36940,12 +37087,29 @@ self.addEventListener('fetch', (event) => {
           if (typeof showToast === 'function') showToast('Selecciona una fecha de inicio.', 'warning');
           return;
         }
+        if (planIds.length === 0) {
+          if (typeof showToast === 'function') showToast('Selecciona al menos un plan anual (o usa Eliminar).', 'warning');
+          return;
+        }
         if (!endDate) endDate = startDate;
         if (endDate < startDate) {
           const tmp = startDate;
           startDate = endDate;
           endDate = tmp;
         }
+
+        const idx = id ? sharedItems.findIndex(x => x && x.id === id) : -1;
+        const prevCounterMap = (idx >= 0 && sharedItems[idx].counterIdsByPlan && typeof sharedItems[idx].counterIdsByPlan === 'object')
+          ? { ...sharedItems[idx].counterIdsByPlan }
+          : {};
+        // Actualizar únicamente los sumatorios del plan activo; los de otros planes se preservan
+        prevCounterMap[planRec.id] = activePlanCounterIds;
+
+        // Limpiar sumatorios de planes desmarcados si ya no muestran la tarjeta
+        const planSet = new Set(planIds);
+        Object.keys(prevCounterMap).forEach(pid => {
+          if (!planSet.has(pid)) delete prevCounterMap[pid];
+        });
 
         const payload = {
           id: id || ypGenId('ypi'),
@@ -36954,15 +37118,15 @@ self.addEventListener('fetch', (event) => {
           endDate,
           color,
           textColor: ypGetTextColorForBg(color),
-          counterIds,
+          planIds,
+          counterIdsByPlan: prevCounterMap,
           note
         };
 
-        const idx = id ? yp.items.findIndex(x => x && x.id === id) : -1;
         if (idx >= 0) {
-          yp.items[idx] = payload;
+          sharedItems[idx] = payload;
         } else {
-          yp.items.push(payload);
+          sharedItems.push(payload);
         }
         persistState();
         ypCloseCardModal();
@@ -37112,7 +37276,7 @@ self.addEventListener('fetch', (event) => {
           carryLabel.appendChild(carryCb);
           carryLabel.appendChild(carryTxt);
 
-          const stPreview = ypBuildCounterLedger(yp).getYearStats(counter, ypSelectedYear);
+          const stPreview = ypBuildCounterLedger(yp, activeYearPlanId).getYearStats(counter, ypSelectedYear);
           const previewSpan = document.createElement('span');
           previewSpan.style.cssText = 'font-weight:600;color:var(--text-primary);margin-left:auto;';
           if (stPreview.hasTarget) {
@@ -37148,10 +37312,11 @@ self.addEventListener('fetch', (event) => {
           delBtn.textContent = '×';
           delBtn.title = 'Eliminar columna';
           delBtn.addEventListener('click', () => {
+            const pid = activeYearPlanId || 'default';
             yp.counters = yp.counters.filter(c => c.id !== counter.id);
-            yp.items.forEach(item => {
-              if (Array.isArray(item.counterIds)) {
-                item.counterIds = item.counterIds.filter(cid => cid !== counter.id);
+            ypGetSharedItems().forEach(item => {
+              if (item.counterIdsByPlan && Array.isArray(item.counterIdsByPlan[pid])) {
+                item.counterIdsByPlan[pid] = item.counterIdsByPlan[pid].filter(cid => cid !== counter.id);
               }
             });
             persistState();
@@ -37391,9 +37556,18 @@ self.addEventListener('fetch', (event) => {
           if (typeof showToast === 'function') showToast('El plan principal no se puede eliminar.', 'warning');
           return;
         }
-        if (!confirm(`¿Eliminar el plan anual «${rec.name}» y todas sus tarjetas? Esta acción no se puede deshacer.`)) {
+        if (!confirm(`¿Eliminar el plan anual «${rec.name}»? Las tarjetas compartidas con otros planes se conservarán en ellos.`)) {
           return;
         }
+        // Quitar este plan de las tarjetas compartidas; borrar solo las que queden sin ningún plan
+        const pool = ypGetSharedItems();
+        state.yearPlan.items = pool.filter(item => {
+          item.planIds = ypGetItemPlanIds(item).filter(pid => pid !== rec.id);
+          if (item.counterIdsByPlan && typeof item.counterIdsByPlan === 'object') {
+            delete item.counterIdsByPlan[rec.id];
+          }
+          return item.planIds.length > 0;
+        });
         state.yearPlans = (state.yearPlans || []).filter(p => p && p.id !== rec.id);
         activeYearPlanId = 'default';
         persistState();
@@ -37492,18 +37666,23 @@ self.addEventListener('fetch', (event) => {
         if (dom.ypDeleteCardBtn) dom.ypDeleteCardBtn.addEventListener('click', () => {
           const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
           if (!id) return;
-          const yp = ensureYearPlanState();
-          yp.items = yp.items.filter(x => x && x.id !== id);
+          const pool = ypGetSharedItems();
+          state.yearPlan.items = pool.filter(x => x && x.id !== id);
           persistState();
           ypCloseCardModal();
           renderYearPlanView();
         });
         if (dom.ypDuplicateCardBtn) dom.ypDuplicateCardBtn.addEventListener('click', () => {
           const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
-          const yp = ensureYearPlanState();
-          const src = yp.items.find(x => x && x.id === id);
+          const pool = ypGetSharedItems();
+          const src = pool.find(x => x && x.id === id);
           if (!src) return;
-          ypOpenCardModal({ ...src, id: '', title: src.title });
+          ypOpenCardModal({
+            ...src,
+            id: '',
+            planIds: [...ypGetItemPlanIds(src)],
+            counterIdsByPlan: src.counterIdsByPlan ? JSON.parse(JSON.stringify(src.counterIdsByPlan)) : {}
+          });
         });
 
         // Modal Columnas Contadoras
