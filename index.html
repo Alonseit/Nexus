@@ -8381,7 +8381,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v410)">v4.1</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v420)">v4.2</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -10374,10 +10374,11 @@
               <ul class="help-list">
                 <li><strong>Propósito:</strong> La antigua vista <em>BD 2027</em> evoluciona en v4.0 a <strong>Proyectos</strong>. Aquí puedes gestionar <strong>BD 2027</strong> (60-fTS) y crear tantos proyectos adicionales como necesites, todos con la misma estructura estratégica: <strong>Metas › Objetivos › Tareas › Subtareas</strong>, sin saturar tu tablero Kanban diario.</li>
                 <li><strong>Crear y gestionar proyectos:</strong> Pulsa <strong>+ Nuevo proyecto</strong> en la barra superior de la vista <em>Proyectos</em> o directamente desde el menú <strong>Vistas › + Nuevo proyecto…</strong>. Puedes editar el nombre y subtítulo de <strong>todos</strong> los proyectos (incluido <strong>BD 2027</strong>) con <strong>Editar proyecto</strong>, y eliminar cualquier proyecto personalizado. <strong>BD 2027</strong> permanece protegido contra eliminación y sus datos siguen viviendo en <span class="pwa-code-inline">state.bd2027</span> para mantener compatibilidad total con la sincronización de OneNote.</li>
-                <li><strong>Mismas características en todos los proyectos:</strong> KPIs globales, tarjetas de progreso por Meta (clicables para filtrar), filtros combinables (búsqueda, país/ámbito, trimestre <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridad, estado y ocultar hechas), plegado por Meta/Objetivo, alta y edición de Metas, Objetivos, Tareas y Subtareas.</li>
+                <li><strong>Mismas características en todos los proyectos:</strong> KPIs globales, tarjetas de progreso por Meta (clicables para filtrar), filtros combinables (búsqueda, país/ámbito, trimestre <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridad, estado y ocultar hechas), plegado por Meta/Objetivo, alta, edición y <strong>etiquetas</strong> de tareas usando exactamente el mismo selector multiselección que la aplicación principal (buscar, añadir, cambiar color, renombrar, borrar y marcar etiquetas).</li>
+                <li><strong>Borrado seguro:</strong> Puedes borrar <strong>Metas</strong>, <strong>Objetivos</strong> y <strong>Tareas</strong> con el botón <strong>Borrar</strong> siempre que no contengan elementos conectados con el Kanban principal o OneNote (si están vinculados, el botón aparece deshabilitado para proteger la integridad de tus datos).</li>
                 <li><strong>Persistencia unificada:</strong> BD 2027 se guarda en <span class="pwa-code-inline">state.bd2027</span> y los proyectos adicionales en <span class="pwa-code-inline">state.projects</span>, dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>).</li>
                 <li><strong>Importar / Exportar por proyecto:</strong> Cada proyecto dispone de sus propios botones <strong>Importar JSON</strong> y <strong>Exportar JSON</strong> para cargar o respaldar ese proyecto de forma independiente.</li>
-                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en cualquier tarea de un proyecto se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas del proyecto, trimestre y país/ámbito) para que elijas su columna, tarea padre y sincronización con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, queda marcada como <strong>✓ En Kanban</strong> y sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (y en OneNote con etiqueta nativa <strong>To Do</strong> cuando la tarjeta padre está vinculada a OneNote).</li>
+                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>) e ir a la tarjeta (<span class="pwa-code-inline">✓ En Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en cualquier tarea de un proyecto se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas del proyecto, trimestre, país/ámbito y etiquetas personalizadas de la tarea) para que elijas su columna, tarea padre y sincronización con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, queda marcada como <strong>✓ En Kanban</strong>; al pulsar esa insignia ahora se navega directamente a la tarjeta en el tablero <strong>Kanban</strong> y se resalta visualmente (o se abre su ventana si está filtrada, oculta o archivada). Sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (y en OneNote con etiqueta nativa <strong>To Do</strong> cuando la tarjeta padre está vinculada a OneNote).</li>
               </ul>
             </div>
           </details>
@@ -10784,8 +10785,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.1';
-      const PWA_CACHE_VERSION = 'v410';
+      const APP_VERSION = '4.2';
+      const PWA_CACHE_VERSION = 'v420';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
