@@ -10373,7 +10373,7 @@
             <div class="help-section-body">
               <ul class="help-list">
                 <li><strong>Propósito:</strong> La antigua vista <em>BD 2027</em> evoluciona en v4.0 a <strong>Proyectos</strong>. Aquí puedes gestionar <strong>BD 2027</strong> (60-fTS) y crear tantos proyectos adicionales como necesites, todos con la misma estructura estratégica: <strong>Metas › Objetivos › Tareas › Subtareas</strong>, sin saturar tu tablero Kanban diario.</li>
-                <li><strong>Crear y gestionar proyectos:</strong> Pulsa <strong>+ Nuevo proyecto</strong> en la barra superior de la vista <em>Proyectos</em> o directamente desde el menú <strong>Vistas › + Nuevo proyecto…</strong>. Puedes editar el nombre/subtítulo o eliminar cualquier proyecto personalizado; <strong>BD 2027</strong> permanece protegido como proyecto principal y sus datos siguen viviendo en <span class="pwa-code-inline">state.bd2027</span> para mantener compatibilidad total con la sincronización de OneNote.</li>
+                <li><strong>Crear y gestionar proyectos:</strong> Pulsa <strong>+ Nuevo proyecto</strong> en la barra superior de la vista <em>Proyectos</em> o directamente desde el menú <strong>Vistas › + Nuevo proyecto…</strong>. Puedes editar el nombre y subtítulo de <strong>todos</strong> los proyectos (incluido <strong>BD 2027</strong>) con <strong>Editar proyecto</strong>, y eliminar cualquier proyecto personalizado. <strong>BD 2027</strong> permanece protegido contra eliminación y sus datos siguen viviendo en <span class="pwa-code-inline">state.bd2027</span> para mantener compatibilidad total con la sincronización de OneNote.</li>
                 <li><strong>Mismas características en todos los proyectos:</strong> KPIs globales, tarjetas de progreso por Meta (clicables para filtrar), filtros combinables (búsqueda, país/ámbito, trimestre <span class="pwa-code-inline">Q1</span>–<span class="pwa-code-inline">Q4</span>, prioridad, estado y ocultar hechas), plegado por Meta/Objetivo, alta y edición de Metas, Objetivos, Tareas y Subtareas.</li>
                 <li><strong>Persistencia unificada:</strong> BD 2027 se guarda en <span class="pwa-code-inline">state.bd2027</span> y los proyectos adicionales en <span class="pwa-code-inline">state.projects</span>, dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>).</li>
                 <li><strong>Importar / Exportar por proyecto:</strong> Cada proyecto dispone de sus propios botones <strong>Importar JSON</strong> y <strong>Exportar JSON</strong> para cargar o respaldar ese proyecto de forma independiente.</li>
@@ -32790,12 +32790,13 @@ self.addEventListener('fetch', (event) => {
       }
 
       function getAllProjects() {
+        const bdData = ensureProjectDataShape(getBd27Data());
         const list = [{
           id: 'bd2027',
-          name: 'BD 2027',
-          subtitle: 'Plan de Desarrollo de Negocio 2027 · Rol 60-fTS',
+          name: (typeof bdData.name === 'string' && bdData.name.trim()) ? bdData.name.trim() : 'BD 2027',
+          subtitle: (typeof bdData.subtitle === 'string' && bdData.subtitle.trim()) ? bdData.subtitle.trim() : 'Plan de Desarrollo de Negocio 2027 · Rol 60-fTS',
           isCore: true,
-          data: ensureProjectDataShape(getBd27Data())
+          data: bdData
         }];
         if (state && Array.isArray(state.projects)) {
           state.projects.forEach(p => {
@@ -32937,9 +32938,9 @@ self.addEventListener('fetch', (event) => {
       }
 
       function openEditProjectModal(projectId) {
-        if (!Array.isArray(state.projects)) return;
-        const p = state.projects.find(x => x && x.id === projectId);
-        if (!p) return;
+        const rec = getAllProjects().find(x => x && x.id === projectId);
+        if (!rec) return;
+        const targetData = rec.data;
         const backdrop = document.createElement('div');
         backdrop.className = 'bd27-modal-backdrop';
         backdrop.innerHTML = `
@@ -32948,44 +32949,62 @@ self.addEventListener('fetch', (event) => {
             <div class="bd27-form-grid">
               <div class="bd27-field bd27-form-full">
                 <label>Nombre del proyecto</label>
-                <input type="text" class="bd27-input" id="editPrjName" value="${escBd27(p.name)}" maxlength="60">
+                <input type="text" class="bd27-input" id="editPrjName" value="${escBd27(rec.name)}" maxlength="60">
               </div>
               <div class="bd27-field bd27-form-full">
                 <label>Descripción / Subtítulo</label>
-                <input type="text" class="bd27-input" id="editPrjSubtitle" value="${escBd27(p.subtitle || '')}" maxlength="120">
+                <input type="text" class="bd27-input" id="editPrjSubtitle" value="${escBd27(rec.subtitle || '')}" maxlength="120">
               </div>
             </div>
+            ${rec.isCore ? '<p style="margin:4px 0 0;font-size:11.5px;color:var(--muted,#64748b)">Proyecto principal vinculado a OneNote: puedes editar su nombre y descripción, pero no eliminarlo.</p>' : ''}
             <div class="bd27-bar" style="justify-content:flex-end;margin-top:12px;margin-bottom:0">
-              <button type="button" class="bd27-btn danger" id="editPrjDelete">Eliminar proyecto</button>
+              ${!rec.isCore ? '<button type="button" class="bd27-btn danger" id="editPrjDelete">Eliminar proyecto</button>' : ''}
               <button type="button" class="bd27-btn" id="editPrjCancel">Cancelar</button>
               <button type="button" class="bd27-btn primary" id="editPrjSave">Guardar</button>
             </div>
           </div>`;
         document.body.appendChild(backdrop);
         const close = () => backdrop.remove();
+        const nameInput = backdrop.querySelector('#editPrjName');
+        setTimeout(() => nameInput && nameInput.focus(), 20);
         backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
         backdrop.querySelector('#editPrjCancel').addEventListener('click', close);
-        backdrop.querySelector('#editPrjDelete').addEventListener('click', () => {
-          if (!confirm(`¿Eliminar el proyecto «${p.name}» y todas sus metas, objetivos y tareas?`)) return;
-          state.projects = state.projects.filter(x => x && x.id !== p.id);
-          activeProjectId = 'bd2027';
+        const delBtn = backdrop.querySelector('#editPrjDelete');
+        if (delBtn && !rec.isCore) {
+          delBtn.addEventListener('click', () => {
+            if (!confirm(`¿Eliminar el proyecto «${rec.name}» y todas sus metas, objetivos y tareas?`)) return;
+            state.projects = (state.projects || []).filter(x => x && x.id !== rec.id);
+            activeProjectId = 'bd2027';
+            persistState();
+            saveViewPrefs();
+            close();
+            renderActiveView();
+            if (typeof showToast === 'function') {
+              showToast(`Proyecto «${rec.name}» eliminado.`, 'info');
+            }
+          });
+        }
+        const doSave = () => {
+          const name = backdrop.querySelector('#editPrjName').value.trim();
+          if (!name) { nameInput && nameInput.focus(); return; }
+          const subtitle = backdrop.querySelector('#editPrjSubtitle').value.trim()
+            || (rec.isCore ? 'Plan de Desarrollo de Negocio 2027 · Rol 60-fTS' : 'Metas › Objetivos › Tareas › Subtareas');
+          targetData.name = name;
+          targetData.subtitle = subtitle;
+          targetData.savedAt = new Date().toISOString();
           persistState();
-          saveViewPrefs();
           close();
           renderActiveView();
           if (typeof showToast === 'function') {
-            showToast(`Proyecto «${p.name}» eliminado.`, 'info');
+            showToast(`Proyecto «${name}» actualizado.`, 'success');
           }
-        });
-        backdrop.querySelector('#editPrjSave').addEventListener('click', () => {
-          const name = backdrop.querySelector('#editPrjName').value.trim();
-          if (!name) return;
-          p.name = name;
-          p.subtitle = backdrop.querySelector('#editPrjSubtitle').value.trim() || 'Metas › Objetivos › Tareas › Subtareas';
-          p.savedAt = new Date().toISOString();
-          persistState();
-          close();
-          renderActiveView();
+        };
+        backdrop.querySelector('#editPrjSave').addEventListener('click', doSave);
+        backdrop.querySelectorAll('input').forEach(inp => {
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); doSave(); }
+            if (e.key === 'Escape') close();
+          });
         });
       }
 
@@ -33199,7 +33218,7 @@ self.addEventListener('fetch', (event) => {
                 </button>`;
               }).join('')}
             </div>
-            ${!rec.isCore ? `<button type="button" class="bd27-btn sm" id="prjEditBtn" title="Renombrar o eliminar este proyecto">Editar proyecto</button>` : ''}
+            <button type="button" class="bd27-btn sm" id="prjEditBtn" title="${rec.isCore ? 'Editar nombre y descripción de este proyecto' : 'Renombrar o eliminar este proyecto'}">Editar proyecto</button>
             <button type="button" class="bd27-btn primary sm" id="prjNewBtn">+ Nuevo proyecto</button>
           </div>`;
 
