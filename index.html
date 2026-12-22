@@ -33008,6 +33008,26 @@ self.addEventListener('fetch', (event) => {
         });
       }
 
+      function isProjectTaskLinked(task, isCore = false) {
+        if (!task || !state) return false;
+        if (task.nexusCardId && typeof findCardAnywhere === 'function' && findCardAnywhere(task.nexusCardId)) {
+          return true;
+        }
+        if (Array.isArray(task.subs)) {
+          for (const sub of task.subs) {
+            if (sub && sub.nexusCardId && typeof findCardAnywhere === 'function' && findCardAnywhere(sub.nexusCardId)) {
+              return true;
+            }
+          }
+        }
+        if (isCore && task.id) {
+          const idStr = String(task.id);
+          if (Array.isArray(state.cards) && state.cards.some(c => c && String(c.bd27TaskId || '') === idStr)) return true;
+          if (Array.isArray(state.archivedCards) && state.archivedCards.some(c => c && String(c.bd27TaskId || '') === idStr)) return true;
+        }
+        return false;
+      }
+
       function sendBd27TaskToKanban(taskId) {
         const rec = getActiveProjectRecord();
         const d = rec.data;
@@ -33098,7 +33118,10 @@ self.addEventListener('fetch', (event) => {
               </div>
             </div>
             <div class="bd27-bar" style="justify-content:flex-end;margin-top:12px;margin-bottom:0">
-              ${t ? '<button type="button" class="bd27-btn danger" id="bd27FDel">Eliminar</button>' : ''}
+              ${t ? (() => {
+                const linkedNow = isProjectTaskLinked(t, rec.isCore);
+                return `<button type="button" class="bd27-btn danger" id="bd27FDel" ${linkedNow ? 'disabled style="opacity:.45;cursor:not-allowed" title="No se puede borrar: está conectada con el Kanban principal"' : ''}>Eliminar</button>`;
+              })() : ''}
               <button type="button" class="bd27-btn" id="bd27FCancel">Cancelar</button>
               <button type="button" class="bd27-btn primary" id="bd27FSave">Guardar</button>
             </div>
@@ -33110,6 +33133,10 @@ self.addEventListener('fetch', (event) => {
         const delBtn = backdrop.querySelector('#bd27FDel');
         if (delBtn && t) {
           delBtn.addEventListener('click', () => {
+            if (isProjectTaskLinked(t, rec.isCore)) {
+              alert('No se puede eliminar esta tarea porque está conectada con la aplicación principal (Kanban / OneNote).');
+              return;
+            }
             if (!confirm(`¿Eliminar esta tarea de «${rec.name}»?`)) return;
             d.tasks = d.tasks.filter(x => String(x.id) !== String(t.id));
             saveActiveProjectData();
@@ -33248,6 +33275,8 @@ self.addEventListener('fetch', (event) => {
         } else {
           d.metas.filter(m => !bd27Ui.meta || bd27Ui.meta === m.id).forEach(m => {
             const mObjs = d.objs.filter(o => o.meta === m.id);
+            const mObjIds = mObjs.map(o => o.id);
+            const mLinkedCount = d.tasks.filter(t => mObjIds.includes(t.obj) && isProjectTaskLinked(t, rec.isCore)).length;
             const mCollapseKey = `${rec.id}::${m.id}`;
             const mCollapsed = bd27Ui.collapsedMetas.has(mCollapseKey);
             listHtml += `
@@ -33255,11 +33284,13 @@ self.addEventListener('fetch', (event) => {
                 <button type="button" class="bd27-btn sm" data-bd27-toggle-meta="${escBd27(mCollapseKey)}">${mCollapsed ? '▸' : '▾'}</button>
                 <span style="flex:1">${escBd27(m.id)} · ${escBd27(m.name)}</span>
                 <button type="button" class="bd27-btn sm" data-bd27-edit-meta="${escBd27(m.id)}">Editar</button>
+                <button type="button" class="bd27-btn sm danger" data-bd27-del-meta="${escBd27(m.id)}" ${mLinkedCount > 0 ? `disabled style="opacity:.45;cursor:not-allowed" title="No se puede borrar: ${mLinkedCount} tarea(s) conectada(s) con el Kanban principal"` : `title="Borrar Meta ${escBd27(m.id)}"`}>Borrar</button>
                 <button type="button" class="bd27-btn sm" data-bd27-add-obj="${escBd27(m.id)}">+ Objetivo</button>
               </div>`;
             if (!mCollapsed) {
               mObjs.forEach(o => {
                 const oTasks = filteredTasks.filter(t => t.obj === o.id);
+                const oLinkedCount = d.tasks.filter(t => t.obj === o.id && isProjectTaskLinked(t, rec.isCore)).length;
                 const oCollapseKey = `${rec.id}::${o.id}`;
                 const oCollapsed = bd27Ui.collapsedObjs.has(oCollapseKey);
                 listHtml += `
@@ -33267,6 +33298,7 @@ self.addEventListener('fetch', (event) => {
                     <button type="button" class="bd27-btn sm" data-bd27-toggle-obj="${escBd27(oCollapseKey)}">${oCollapsed ? '▸' : '▾'}</button>
                     <span style="flex:1">${escBd27(o.id)} · ${escBd27(o.name)} (${oTasks.length})</span>
                     <button type="button" class="bd27-btn sm" data-bd27-edit-obj="${escBd27(o.id)}">Editar</button>
+                    <button type="button" class="bd27-btn sm danger" data-bd27-del-obj="${escBd27(o.id)}" ${oLinkedCount > 0 ? `disabled style="opacity:.45;cursor:not-allowed" title="No se puede borrar: ${oLinkedCount} tarea(s) conectada(s) con el Kanban principal"` : `title="Borrar Objetivo ${escBd27(o.id)}"`}>Borrar</button>
                     <button type="button" class="bd27-btn sm" data-bd27-add-task="${escBd27(o.id)}">+ Tarea</button>
                   </div>`;
                 if (!oCollapsed) {
@@ -33280,6 +33312,7 @@ self.addEventListener('fetch', (event) => {
                             <span style="${s.done ? 'text-decoration:line-through;opacity:.6' : ''}">${escBd27(s.title)}</span>
                           </label>`).join('')}
                       </div>` : '';
+                    const isLinked = isProjectTaskLinked(t, rec.isCore);
                     const linkedCard = t.nexusCardId ? state.cards.find(c => c.id === t.nexusCardId) : null;
                     listHtml += `
                       <div class="bd27-task">
@@ -33293,6 +33326,7 @@ self.addEventListener('fetch', (event) => {
                           ? `<button type="button" class="bd27-badge ok" style="cursor:pointer" data-bd27-to-kanban="${escBd27(t.id)}" title="Editar tarjeta vinculada en el Kanban">✓ En Kanban</button>`
                           : `<button type="button" class="bd27-btn sm" data-bd27-to-kanban="${escBd27(t.id)}" title="Abrir ventana de nueva tarjeta en el Kanban">→ Kanban</button>`}
                         <button type="button" class="bd27-btn sm" data-bd27-edit-task="${escBd27(t.id)}">Editar</button>
+                        <button type="button" class="bd27-btn sm danger" data-bd27-del-task="${escBd27(t.id)}" ${isLinked ? 'disabled style="opacity:.45;cursor:not-allowed" title="No se puede borrar: está conectada con el Kanban principal"' : 'title="Borrar tarea"'}>Borrar</button>
                         ${subsHtml}
                       </div>`;
                   });
@@ -33547,6 +33581,72 @@ self.addEventListener('fetch', (event) => {
         });
         container.querySelectorAll('[data-bd27-edit-task]').forEach(el => {
           el.addEventListener('click', () => openBd27TaskModal(el.getAttribute('data-bd27-edit-task')));
+        });
+        container.querySelectorAll('[data-bd27-del-meta]').forEach(el => {
+          el.addEventListener('click', () => {
+            const metaId = el.getAttribute('data-bd27-del-meta');
+            const m = d.metas.find(x => x.id === metaId);
+            if (!m) return;
+            const mObjs = d.objs.filter(o => o.meta === metaId);
+            const mObjIds = mObjs.map(o => o.id);
+            const mTasks = d.tasks.filter(t => mObjIds.includes(t.obj));
+            const linked = mTasks.filter(t => isProjectTaskLinked(t, rec.isCore));
+            if (linked.length > 0) {
+              alert(`No se puede borrar la Meta «${m.id} · ${m.name}» porque contiene ${linked.length} tarea(s) conectada(s) con la aplicación principal (Kanban / OneNote).`);
+              return;
+            }
+            const extra = [];
+            if (mObjs.length) extra.push(`${mObjs.length} objetivo(s)`);
+            if (mTasks.length) extra.push(`${mTasks.length} tarea(s)`);
+            const suffix = extra.length ? `\n\nTambién se borrarán: ${extra.join(' y ')}.` : '';
+            if (!confirm(`¿Borrar la Meta «${m.id} · ${m.name}»?${suffix}`)) return;
+            d.metas = d.metas.filter(x => x.id !== metaId);
+            d.objs = d.objs.filter(o => o.meta !== metaId);
+            d.tasks = d.tasks.filter(t => !mObjIds.includes(t.obj));
+            bd27Ui.collapsedMetas.delete(`${rec.id}::${metaId}`);
+            mObjIds.forEach(oid => bd27Ui.collapsedObjs.delete(`${rec.id}::${oid}`));
+            if (bd27Ui.meta === metaId) bd27Ui.meta = '';
+            saveActiveProjectData();
+            renderBd2027View();
+            if (typeof showToast === 'function') showToast(`Meta ${m.id} eliminada.`, 'info');
+          });
+        });
+        container.querySelectorAll('[data-bd27-del-obj]').forEach(el => {
+          el.addEventListener('click', () => {
+            const objId = el.getAttribute('data-bd27-del-obj');
+            const o = d.objs.find(x => x.id === objId);
+            if (!o) return;
+            const oTasks = d.tasks.filter(t => t.obj === objId);
+            const linked = oTasks.filter(t => isProjectTaskLinked(t, rec.isCore));
+            if (linked.length > 0) {
+              alert(`No se puede borrar el Objetivo «${o.id} · ${o.name}» porque contiene ${linked.length} tarea(s) conectada(s) con la aplicación principal (Kanban / OneNote).`);
+              return;
+            }
+            const suffix = oTasks.length ? `\n\nTambién se borrarán ${oTasks.length} tarea(s).` : '';
+            if (!confirm(`¿Borrar el Objetivo «${o.id} · ${o.name}»?${suffix}`)) return;
+            d.objs = d.objs.filter(x => x.id !== objId);
+            d.tasks = d.tasks.filter(t => t.obj !== objId);
+            bd27Ui.collapsedObjs.delete(`${rec.id}::${objId}`);
+            saveActiveProjectData();
+            renderBd2027View();
+            if (typeof showToast === 'function') showToast(`Objetivo ${o.id} eliminado.`, 'info');
+          });
+        });
+        container.querySelectorAll('[data-bd27-del-task]').forEach(el => {
+          el.addEventListener('click', () => {
+            const taskId = el.getAttribute('data-bd27-del-task');
+            const t = d.tasks.find(x => String(x.id) === String(taskId));
+            if (!t) return;
+            if (isProjectTaskLinked(t, rec.isCore)) {
+              alert('No se puede borrar esta tarea porque está conectada con la aplicación principal (Kanban / OneNote).');
+              return;
+            }
+            if (!confirm(`¿Borrar la tarea «${t.title}» de «${rec.name}»?`)) return;
+            d.tasks = d.tasks.filter(x => String(x.id) !== String(taskId));
+            saveActiveProjectData();
+            renderBd2027View();
+            if (typeof showToast === 'function') showToast('Tarea eliminada.', 'info');
+          });
         });
         container.querySelectorAll('[data-bd27-done]').forEach(el => {
           el.addEventListener('change', (e) => {
