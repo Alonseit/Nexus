@@ -9934,7 +9934,8 @@
         <div class="modal-body">
           <p class="form-hint" style="margin:0 0 10px;">
             Configura las columnas de la derecha para contabilizar días automáticamente (ej. <em>Viaje</em>, <em>Vacaciones</em>).
-            Si defines un <strong>Objetivo</strong>, el formato con acumulado mostrará <code>sem / acum / objetivo</code> (como <code>4/11/30</code>).
+            En <strong>Disp./año</strong> puedes fijar manualmente el total anual disponible (ej. <code>30</code>) para mostrar la tercera cifra <code>sem/acum/total</code>.
+            Con <strong>L–V</strong> y <strong>Sin festivos</strong> activos, solo cuentan días laborables sin tarjetas <em>Festiu</em>, <em>Festivo</em> ni <em>Holiday</em>.
           </p>
           <div id="ypCountersList" class="yp-manage-list"></div>
           <div style="margin-top: 12px;">
@@ -11369,7 +11370,7 @@
                 <li><strong>Hoja en blanco independiente:</strong> <strong>Plan anual</strong> está completamente desligada de tareas, notas, eventos, filtros globales y de la cola de sincronización (<span class="pwa-code-inline">syncOutbox</span>) de OneNote/Outlook. Se guarda en <span class="pwa-code-inline">state.yearPlan</span> (localStorage y <span class="pwa-code-inline">onenote-kanban.json</span> al sincronizar).</li>
                 <li><strong>Enlace directo al Calendario real:</strong> Pulsa cualquier número de semana (<strong>W1</strong>, <strong>W2</strong>…) para abrir esa semana en la vista <em>Calendario</em>. Doble clic (o <span class="pwa-code-inline">Shift</span>/<span class="pwa-code-inline">Alt</span> + clic) en un día abre ese día concreto en el calendario.</li>
                 <li><strong>Múltiples tarjetas por fecha y multi-día:</strong> Haz clic en cualquier día o celda vacía para destacar un hito, viaje, vacaciones o festivo con texto, rango de fechas, color, nota breve y columnas contadoras. Varias tarjetas en una misma fecha se apilan automáticamente en filas (carriles) sin solaparse.</li>
-                <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em>). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>.</li>
+                <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em>). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>. En <em>Vacaciones</em> (o cualquier columna con esas opciones activas), solo computan días laborables (<strong>L–V</strong>) sin tarjetas <em>Festiu</em>, <em>Festivo</em> ni <em>Holiday</em>, y puedes fijar manualmente el total de días disponibles al año (tercera cifra: <span class="pwa-code-inline">sem/acum/total</span>, por defecto 30).</li>
                 <li><strong>Filas separadoras entre semanas (Tramos):</strong> Desde <strong>Tramos</strong> (o pulsando <strong>+ tramo</strong> al pasar el ratón por <strong>W#</strong>) elige <strong>entre qué semanas</strong> ubicar cada separador (por ejemplo, para dividir el año en 3, 4 o más tramos variables según Pascua, verano u otros hitos), con etiqueta, color y repetición opcional de cabecera.</li>
               </ul>
             </div>
@@ -35574,12 +35575,59 @@ self.addEventListener('fetch', (event) => {
         return lum < 0.52 ? '#ffffff' : '#0f172a';
       }
 
+      const YP_HOLIDAY_REGEX = /\b(festiu|festivo|holiday)s?\b/i;
+
+      function ypIsHolidayCard(item) {
+        if (!item || typeof item.title !== 'string') return false;
+        return YP_HOLIDAY_REGEX.test(item.title.trim());
+      }
+
+      function ypIsVacationCounter(counter) {
+        if (!counter) return false;
+        if (counter.id === 'ypc_vacaciones') return true;
+        return /\b(vacaciones|vacances|vacation|vacaciones?)\b/i.test(String(counter.name || ''));
+      }
+
+      function ypGetCounterTargetForYear(counter, year) {
+        if (!counter) return null;
+        if (counter.targetsByYear && typeof counter.targetsByYear === 'object') {
+          const yrVal = counter.targetsByYear[String(year)];
+          if (yrVal !== undefined && yrVal !== null && yrVal !== '') {
+            const n = Number(yrVal);
+            if (Number.isFinite(n) && n > 0) return Math.round(n);
+          }
+        }
+        return counter.target ? Math.round(Number(counter.target)) : null;
+      }
+
       function ypCreateDefaultData() {
         return {
           version: 1,
           counters: [
-            { id: 'ypc_viaje', name: 'Viaje', symbol: '∑', color: '#f5e6b3', scope: 'year', target: null, format: 'week_cum' },
-            { id: 'ypc_vacaciones', name: 'Vacaciones', symbol: '∑', color: '#e5e7eb', scope: 'year', target: null, format: 'week_cum' }
+            {
+              id: 'ypc_viaje',
+              name: 'Viaje',
+              symbol: '∑',
+              color: '#f5e6b3',
+              scope: 'year',
+              target: null,
+              targetsByYear: {},
+              weekdaysOnly: false,
+              excludeHolidays: false,
+              format: 'week_cum'
+            },
+            {
+              id: 'ypc_vacaciones',
+              name: 'Vacaciones',
+              symbol: '∑',
+              color: '#e5e7eb',
+              scope: 'year',
+              target: 30,
+              targetsByYear: {},
+              weekdaysOnly: true,
+              excludeHolidays: true,
+              format: 'week_cum'
+            }
           ],
           items: [],
           separators: [],
@@ -35603,11 +35651,15 @@ self.addEventListener('fetch', (event) => {
           if (typeof c.symbol !== 'string' || !c.symbol.trim()) c.symbol = '∑';
           if (typeof c.color !== 'string' || !c.color.trim()) c.color = '#e5e7eb';
           if (!['week', 'week_cum', 'week_seg', 'cum'].includes(c.format)) c.format = 'week_cum';
+          if (!c.targetsByYear || typeof c.targetsByYear !== 'object') c.targetsByYear = {};
+          const isVac = ypIsVacationCounter(c);
+          if (typeof c.weekdaysOnly !== 'boolean') c.weekdaysOnly = isVac;
+          if (typeof c.excludeHolidays !== 'boolean') c.excludeHolidays = isVac;
           if (c.target !== null && c.target !== undefined && c.target !== '') {
             const num = Number(c.target);
             c.target = Number.isFinite(num) && num > 0 ? Math.round(num) : null;
           } else {
-            c.target = null;
+            c.target = isVac ? 30 : null;
           }
         });
         return yp;
@@ -35873,7 +35925,25 @@ self.addEventListener('fetch', (event) => {
             sheet.appendChild(sepBlock);
           }
 
+          // Calcular fechas con tarjeta Festiu / Festivo / Holiday en esta semana
+          const holidayDatesInWeek = new Set();
+          yp.items.forEach(item => {
+            if (!ypIsHolidayCard(item)) return;
+            const s = item.startDate <= item.endDate ? item.startDate : item.endDate;
+            const e = item.startDate <= item.endDate ? item.endDate : item.startDate;
+            if (e < weekInfo.mondayISO || s > weekInfo.sundayISO) return;
+            const fromISO = s < weekInfo.mondayISO ? weekInfo.mondayISO : s;
+            const toISO = e > weekInfo.sundayISO ? weekInfo.sundayISO : e;
+            let cursor = ypParseDateISO(fromISO);
+            const endDate = ypParseDateISO(toISO);
+            while (cursor && endDate && cursor <= endDate) {
+              holidayDatesInWeek.add(formatDateISO(cursor));
+              cursor = ypAddDays(cursor, 1);
+            }
+          });
+
           // Calcular días únicos por contador en esta semana
+          const counterById = new Map(counters.map(c => [c.id, c]));
           const weekCounterSets = new Map(counters.map(c => [c.id, new Set()]));
           yp.items.forEach(item => {
             if (!item || !Array.isArray(item.counterIds) || item.counterIds.length === 0) return;
@@ -35886,10 +35956,15 @@ self.addEventListener('fetch', (event) => {
             const endDate = ypParseDateISO(toISO);
             while (cursor && endDate && cursor <= endDate) {
               const iso = formatDateISO(cursor);
+              const dow = cursor.getDay(); // 0=Dom, 6=Sáb
+              const isWeekend = dow === 0 || dow === 6;
+              const isHoliday = holidayDatesInWeek.has(iso);
               item.counterIds.forEach(cid => {
-                if (weekCounterSets.has(cid)) {
-                  weekCounterSets.get(cid).add(iso);
-                }
+                const counterCfg = counterById.get(cid);
+                if (!counterCfg) return;
+                if (counterCfg.weekdaysOnly && isWeekend) return;
+                if (counterCfg.excludeHolidays && isHoliday) return;
+                weekCounterSets.get(cid).add(iso);
               });
               cursor = ypAddDays(cursor, 1);
             }
@@ -36062,7 +36137,7 @@ self.addEventListener('fetch', (event) => {
               cell.classList.add('has-value');
               const yCum = yearCumMap.get(counter.id);
               const sCum = segCumMap.get(counter.id);
-              const target = counter.target;
+              const target = ypGetCounterTargetForYear(counter, year);
               let text = '';
               if (counter.format === 'week') {
                 text = String(wCount);
@@ -36078,7 +36153,11 @@ self.addEventListener('fetch', (event) => {
               if (target && yCum > target) {
                 cell.classList.add('is-over-target');
               }
-              cell.title = `${counter.name}: ${wCount} d esta semana · ${yCum} d acumulados${target ? ` / objetivo ${target} d` : ''}`;
+              const remainPart = target ? ` / ${target} d disponibles (quedan ${target - yCum} d)` : '';
+              const rulePart = (counter.weekdaysOnly || counter.excludeHolidays)
+                ? `\nCuenta solo: ${[counter.weekdaysOnly ? 'L–V' : '', counter.excludeHolidays ? 'sin festivos' : ''].filter(Boolean).join(', ')}`
+                : '';
+              cell.title = `${counter.name}: ${wCount} d esta semana · ${yCum} d acumulados${remainPart}${rulePart}`;
             }
 
             inner.appendChild(cell);
@@ -36099,7 +36178,9 @@ self.addEventListener('fetch', (event) => {
           const tCell = document.createElement('div');
           tCell.className = 'yp-footer-total';
           const tot = yearTotals.get(counter.id) || 0;
-          tCell.textContent = counter.target ? `${tot} / ${counter.target}` : `${tot} d`;
+          const target = ypGetCounterTargetForYear(counter, year);
+          tCell.textContent = target ? `${tot} / ${target}` : `${tot} d`;
+          if (target) tCell.title = `${counter.name}: ${tot} usados de ${target} disponibles (quedan ${target - tot} d)`;
           footer.appendChild(tCell);
         });
         sheet.appendChild(footer);
@@ -36109,11 +36190,13 @@ self.addEventListener('fetch', (event) => {
           dom.ypSummaryBar.innerHTML = '';
           counters.forEach(counter => {
             const tot = yearTotals.get(counter.id) || 0;
+            const target = ypGetCounterTargetForYear(counter, year);
             const pill = document.createElement('span');
             pill.className = 'yp-summary-pill';
             pill.style.background = counter.color || '#e5e7eb';
             pill.style.color = ypGetTextColorForBg(counter.color || '#e5e7eb');
-            pill.textContent = `${counter.symbol || '∑'} ${counter.name}: ${tot}${counter.target ? `/${counter.target}` : ''} d`;
+            pill.textContent = `${counter.symbol || '∑'} ${counter.name}: ${tot}${target ? `/${target}` : ''} d`;
+            if (target) pill.title = `Quedan ${target - tot} d disponibles en ${year}`;
             dom.ypSummaryBar.appendChild(pill);
           });
         }
@@ -36330,21 +36413,73 @@ self.addEventListener('fetch', (event) => {
             renderYearPlanView();
           });
 
+          const currentYearTarget = ypGetCounterTargetForYear(counter, ypSelectedYear);
           const targetInput = document.createElement('input');
           targetInput.type = 'number';
           targetInput.min = '1';
           targetInput.max = '366';
           targetInput.className = 'input-control';
-          targetInput.style.width = '78px';
-          targetInput.placeholder = 'Obj.';
-          targetInput.title = 'Objetivo / cupo anual opcional (ej. 30)';
-          targetInput.value = counter.target ? String(counter.target) : '';
+          targetInput.style.width = '88px';
+          targetInput.placeholder = 'Disp./año';
+          targetInput.title = `Días disponibles en ${ypSelectedYear} (tercera cifra: sem/acum/total)`;
+          targetInput.value = currentYearTarget ? String(currentYearTarget) : '';
           targetInput.addEventListener('change', () => {
-            const n = Number(targetInput.value);
-            counter.target = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+            if (!counter.targetsByYear || typeof counter.targetsByYear !== 'object') {
+              counter.targetsByYear = {};
+            }
+            const raw = targetInput.value.trim();
+            if (raw === '') {
+              delete counter.targetsByYear[String(ypSelectedYear)];
+              counter.target = null;
+            } else {
+              const n = Number(raw);
+              const clean = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+              if (clean) {
+                counter.targetsByYear[String(ypSelectedYear)] = clean;
+                counter.target = clean;
+              } else {
+                delete counter.targetsByYear[String(ypSelectedYear)];
+              }
+            }
             persistState();
             renderYearPlanView();
           });
+
+          const optsWrap = document.createElement('div');
+          optsWrap.style.cssText = 'display:flex;align-items:center;gap:10px;width:100%;padding-left:42px;font-size:11.5px;color:var(--text-secondary);';
+
+          const wdLabel = document.createElement('label');
+          wdLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;';
+          const wdCb = document.createElement('input');
+          wdCb.type = 'checkbox';
+          wdCb.checked = Boolean(counter.weekdaysOnly);
+          wdCb.addEventListener('change', () => {
+            counter.weekdaysOnly = wdCb.checked;
+            persistState();
+            renderYearPlanView();
+          });
+          const wdTxt = document.createElement('span');
+          wdTxt.textContent = 'Solo L–V (laborables)';
+          wdLabel.appendChild(wdCb);
+          wdLabel.appendChild(wdTxt);
+
+          const holLabel = document.createElement('label');
+          holLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;';
+          const holCb = document.createElement('input');
+          holCb.type = 'checkbox';
+          holCb.checked = Boolean(counter.excludeHolidays);
+          holCb.addEventListener('change', () => {
+            counter.excludeHolidays = holCb.checked;
+            persistState();
+            renderYearPlanView();
+          });
+          const holTxt = document.createElement('span');
+          holTxt.textContent = 'Excluir Festiu / Festivo / Holiday';
+          holLabel.appendChild(holCb);
+          holLabel.appendChild(holTxt);
+
+          optsWrap.appendChild(wdLabel);
+          optsWrap.appendChild(holLabel);
 
           const upBtn = document.createElement('button');
           upBtn.type = 'button';
@@ -36385,6 +36520,7 @@ self.addEventListener('fetch', (event) => {
           row.appendChild(targetInput);
           row.appendChild(upBtn);
           row.appendChild(delBtn);
+          row.appendChild(optsWrap);
           dom.ypCountersList.appendChild(row);
         });
       }
