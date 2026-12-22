@@ -8381,7 +8381,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v420)">v4.2</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v430)">v4.3</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -10378,7 +10378,7 @@
                 <li><strong>Borrado seguro:</strong> Puedes borrar <strong>Metas</strong>, <strong>Objetivos</strong> y <strong>Tareas</strong> con el botón <strong>Borrar</strong> siempre que no contengan elementos conectados con el Kanban principal o OneNote (si están vinculados, el botón aparece deshabilitado para proteger la integridad de tus datos).</li>
                 <li><strong>Persistencia unificada:</strong> BD 2027 se guarda en <span class="pwa-code-inline">state.bd2027</span> y los proyectos adicionales en <span class="pwa-code-inline">state.projects</span>, dentro del mismo JSON principal de NEXUS (y en <span class="pwa-code-inline">localStorage</span>), sincronizándose al pulsar <strong>Sincronizar</strong> (<span class="help-kbd">Ctrl+S</span>).</li>
                 <li><strong>Importar / Exportar por proyecto:</strong> Cada proyecto dispone de sus propios botones <strong>Importar JSON</strong> y <strong>Exportar JSON</strong> para cargar o respaldar ese proyecto de forma independiente.</li>
-                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>) e ir a la tarjeta (<span class="pwa-code-inline">✓ En Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en cualquier tarea de un proyecto se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas del proyecto, trimestre, país/ámbito y etiquetas personalizadas de la tarea) para que elijas su columna, tarea padre y sincronización con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, queda marcada como <strong>✓ En Kanban</strong>; al pulsar esa insignia ahora se navega directamente a la tarjeta en el tablero <strong>Kanban</strong> y se resalta visualmente (o se abre su ventana si está filtrada, oculta o archivada). Sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (y en OneNote con etiqueta nativa <strong>To Do</strong> cuando la tarjeta padre está vinculada a OneNote).</li>
+                <li><strong>Pasar al Kanban (<span class="pwa-code-inline">→ Kanban</span>) e ir a la tarjeta (<span class="pwa-code-inline">✓ En Kanban</span>):</strong> Al pulsar <strong>→ Kanban</strong> en cualquier tarea de un proyecto se abre la ventana de <strong>Nueva tarjeta</strong> pre-rellenada (título, prioridad, fechas y etiquetas del proyecto, trimestre, país/ámbito y etiquetas personalizadas de la tarea) para que elijas su columna, tarea padre y sincronización con <strong>OneNote</strong> y/o <strong>Outlook</strong>. Al guardar, queda marcada como <strong>✓ En Kanban</strong>; al pulsar esa insignia (v4.3) cambia a la vista <strong>Kanban</strong>, despliega automáticamente la columna, grupo, rol o subtarea si estaban colapsados, y selecciona/resalta la tarjeta destino sin abrir su ventana de edición (igual que los enlaces jerárquicos entre tarjetas). Sus subtareas se crean como subtareas reales de esa tarjeta en NEXUS (y en OneNote con etiqueta nativa <strong>To Do</strong> cuando la tarjeta padre está vinculada a OneNote).</li>
               </ul>
             </div>
           </details>
@@ -10785,8 +10785,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.2';
-      const PWA_CACHE_VERSION = 'v420';
+      const APP_VERSION = '4.3';
+      const PWA_CACHE_VERSION = 'v430';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -20776,38 +20776,94 @@
         return btn;
       }
 
-      function navigateToParentCard(parentCardId) {
+      function navigateToParentCard(parentCardId, { openModalIfHidden = false } = {}) {
         if (!parentCardId || !state) return;
-        const targetCard = (state.cards || []).find(c => c.id === parentCardId)
-          || (state.archivedCards || []).find(c => c.id === parentCardId)
-          || null;
+        const activeCard = (state.cards || []).find(c => c.id === parentCardId) || null;
+        const archivedCard = !activeCard
+          ? ((state.archivedCards || []).find(c => c.id === parentCardId) || null)
+          : null;
+        const targetCard = activeCard || archivedCard;
         if (!targetCard) return;
 
-        // Intentar encontrar y resaltar la tarjeta en el tablero Kanban si está visible
+        // Si solo existe en el Archivo histórico, no hay tarjeta visible en el Kanban
+        if (!activeCard) {
+          if (openModalIfHidden) {
+            openCardModal(targetCard);
+          }
+          if (typeof showToast === 'function') {
+            showToast(`La tarjeta «${targetCard.title}» está en el Archivo histórico.`, 'info');
+          }
+          return;
+        }
+
+        // Asegurar que estamos en la vista Tablero (Kanban)
+        if (activeView !== 'board') {
+          activeView = 'board';
+          saveViewPrefs();
+          renderActiveView();
+        }
+
         const selectorId = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
           ? CSS.escape(parentCardId)
           : String(parentCardId).replace(/"/g, '\\"');
-        const targetEl = dom.board
-          ? dom.board.querySelector(`.card[data-card-id="${selectorId}"]`)
-          : null;
+        const findCardEl = () => (dom.board ? dom.board.querySelector(`.card[data-card-id="${selectorId}"]`) : null);
 
-        if (targetEl && !dom.board.hidden) {
-          // Si está dentro de un grupo colapsado, expandirlo brevemente o abrir el modal
-          const isVisible = targetEl.offsetParent !== null;
-          if (isVisible) {
-            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-            targetEl.classList.remove('card-highlight-pulse');
-            void targetEl.offsetWidth;
-            targetEl.classList.add('card-highlight-pulse');
-            setTimeout(() => targetEl.classList.remove('card-highlight-pulse'), 1700);
-            return;
+        // Si la tarjeta está en columna/grupo/rol colapsado o escondida por hideSubtasks, desplegarla
+        let needsRerender = false;
+        const col = (state.columns || []).find(c => c.id === activeCard.columnId) || null;
+        if (col) {
+          if (typeof collapsedColumns !== 'undefined' && collapsedColumns.delete(col.id)) needsRerender = true;
+          const colGroup = col.groupId ? (state.columnGroups || []).find(g => g.id === col.groupId) : null;
+          if (colGroup && typeof collapsedColumnGroups !== 'undefined' && collapsedColumnGroups.delete(colGroup.id)) needsRerender = true;
+          const roleId = col.roleId || (colGroup && colGroup.roleId) || '';
+          if (roleId && typeof collapsedRoles !== 'undefined' && collapsedRoles.delete(roleId)) needsRerender = true;
+        }
+        if (activeCard.parentId && typeof hideSubtasks !== 'undefined' && hideSubtasks) {
+          hideSubtasks = false;
+          if (dom.hideSubtasksFilterInput) dom.hideSubtasksFilterInput.checked = false;
+          needsRerender = true;
+        }
+
+        if (needsRerender) {
+          saveViewPrefs();
+          renderBoard();
+        }
+
+        const targetEl = findCardEl();
+        if (targetEl) {
+          let ancestor = targetEl.parentElement;
+          let expandedGroup = false;
+          while (ancestor && ancestor !== dom.board) {
+            if (ancestor.classList && ancestor.classList.contains('collapsed')) {
+              ancestor.classList.remove('collapsed');
+              if (ancestor.dataset && ancestor.dataset.collapseKey && typeof collapsedGroups !== 'undefined') {
+                collapsedGroups.delete(ancestor.dataset.collapseKey);
+              }
+              expandedGroup = true;
+            }
+            ancestor = ancestor.parentElement;
+          }
+          if (expandedGroup) {
+            saveViewPrefs();
           }
         }
 
-        // Si no está visible (p. ej. filtrada, en columna/grupo colapsado, fuera de foco o archivada), abrir su modal
-        openCardModal(targetCard);
+        // Si está presente en el tablero, desplazar y resaltar la tarjeta (sin abrir el modal)
+        if (targetEl && !dom.board.hidden) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+          targetEl.classList.remove('card-highlight-pulse');
+          void targetEl.offsetWidth;
+          targetEl.classList.add('card-highlight-pulse');
+          setTimeout(() => targetEl.classList.remove('card-highlight-pulse'), 2000);
+          return;
+        }
+
+        // Si sigue oculta (por filtros activos o foco global), avisar sin abrir la ventana de edición
+        if (openModalIfHidden) {
+          openCardModal(activeCard);
+        }
         if (typeof showToast === 'function') {
-          showToast(`Abierta tarjeta padre: «${targetCard.title}»`, 'info');
+          showToast(`La tarjeta «${activeCard.title}» está oculta por el foco o los filtros activos en Kanban.`, 'info');
         }
       }
 
@@ -33047,11 +33103,9 @@ self.addEventListener('fetch', (event) => {
             renderActiveView();
           }
           requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              if (typeof navigateToParentCard === 'function') {
-                navigateToParentCard(existing.id);
-              }
-            });
+            if (typeof navigateToParentCard === 'function') {
+              navigateToParentCard(existing.id, { openModalIfHidden: false });
+            }
           });
           return;
         }
