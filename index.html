@@ -6052,10 +6052,17 @@
       min-height: 0;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
       background-color: #f8fafc;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
       box-shadow: var(--shadow-sm);
+    }
+
+    .tree-table-wrap.is-panning,
+    .tree-table-wrap.is-panning * {
+      cursor: grabbing !important;
+      user-select: none !important;
     }
 
     .tree-table {
@@ -9435,7 +9442,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v460)">v4.6</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v470)">v4.7</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -10173,6 +10180,11 @@
 
           <button type="button" id="treeExpandAllBtn" class="btn btn-sm" title="Expandir todo el árbol">Expandir todo</button>
           <button type="button" id="treeCollapseAllBtn" class="btn btn-sm" title="Contraer ramas del árbol">Contraer todo</button>
+          <div class="mindmap-zoom-group" aria-label="Zoom de la vista Árbol">
+            <button type="button" id="treeZoomOutBtn" title="Alejar" aria-label="Alejar">&minus;</button>
+            <span id="treeZoomLabel" class="mindmap-zoom-label" role="button" tabindex="0" title="Restablecer zoom al 100%" style="cursor:pointer;">100%</span>
+            <button type="button" id="treeZoomInBtn" title="Acercar" aria-label="Acercar">+</button>
+          </div>
           <button type="button" id="treeResetColsBtn" class="btn btn-sm" hidden title="Restablecer orden y ancho de columnas">Restablecer col.</button>
         </div>
 
@@ -11272,7 +11284,7 @@
 
       <div class="modal-body">
         <p class="help-intro">
-          Cómo pensar y aprovechar NEXUS v4.6: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
+          Cómo pensar y aprovechar NEXUS v4.7: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
         </p>
 
         <div class="help-sections">
@@ -11760,6 +11772,7 @@
                 <li><strong>5 modos de agrupación:</strong> Alterna entre <strong>OneNote</strong> (Libreta › Grupo de secciones › Sección › Tareas), <strong>Roles / Col.</strong> (Rol › Bloque › Columna › Tareas), <strong>Completo</strong> (Rol › Bloque › Columna › Libreta › Sección › Tareas), <strong>Solo tareas</strong> y <strong>Etiquetas</strong>.</li>
                 <li><strong>Tabla personalizable (columnas fijas, móviles y redimensionables):</strong> Columnas <em>Título, Niv., ON, ✓, %, Inicio, Vencimiento, Rol, Grupo, Estado, Prioridad, Etiquetas, Subtareas y Acc.</em> Las <strong>dos primeras columnas permanecen fijas</strong> al desplazarte horizontalmente. Ordena haciendo clic en la cabecera, ajusta anchos arrastrando el separador vertical, <strong>mueve columnas a izquierda o derecha</strong> arrastrando cabeceras (o con <span class="help-kbd">Alt+←</span> / <span class="help-kbd">Alt+→</span>) y usa <strong>Restablecer col.</strong> cuando lo necesites (se guarda automáticamente).</li>
                 <li><strong>Edición rápida y cálculo agregado:</strong> Doble clic o <span class="help-kbd">F2</span> edita el título en línea, <span class="help-kbd">Espacio</span> marca como hecha, <strong>+</strong> crea tareas dentro de secciones, columnas o subtareas (al pulsar <span class="help-kbd">Enter</span> se abre el pop-up <strong>Nueva tarjeta</strong> pre-rellenado), con botones <strong>Expandir todo</strong>, <strong>Contraer todo</strong>, <strong>Ocultar hechas</strong>, resumen de avance (%) y fechas derivadas automáticas.</li>
+                <li><strong>Zoom y desplazamiento (<em>pinch &amp; drag</em>, v4.7):</strong> Arrastra con el ratón (o desplaza con el dedo en pantalla táctil) en cualquier zona de la tabla <strong>excepto en el nombre de la tarea</strong> para moverte horizontal y verticalmente; en el nombre de la tarea se conserva el clic para abrir, la edición en línea y el arrastre para reordenar/anidar filas. Haz <strong>pellizco con 2 dedos</strong> (o <span class="help-kbd">Ctrl/Cmd</span> + rueda) fuera del nombre de la tarea para acercar o alejar (50%–250%), o usa los botones <strong>− / 100% / +</strong> de la barra superior.</li>
               </ul>
             </div>
           </details>
@@ -12254,8 +12267,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.6';
-      const PWA_CACHE_VERSION = 'v460';
+      const APP_VERSION = '4.7';
+      const PWA_CACHE_VERSION = 'v470';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -12445,6 +12458,10 @@
       let treeHideDone = false;
       let treeInlineTarget = null; // null | { type: 'card', parentId: string } | { type: 'section', key: string, sectionMeta: object } | { type: 'column', key: string, columnId: string }
       let treeDraggedCardId = null;
+      let treeZoom = 1;
+      let treeLastPointerDownOnTitle = false;
+      let treeSuppressNextClick = false;
+      let treeDidBindPanPinch = false;
       let treeSelectedKey = null;
       let treeSortCol = null; // null | 'title' | 'done' | 'progress' | 'start' | 'due' | 'role' | 'colGroup' | 'status' | 'priority' | 'tags'
       let treeSortDir = 'asc'; // 'asc' | 'desc'
@@ -12520,6 +12537,9 @@
         treeGroupSwitcher: document.getElementById('treeGroupSwitcher'),
         treeExpandAllBtn: document.getElementById('treeExpandAllBtn'),
         treeCollapseAllBtn: document.getElementById('treeCollapseAllBtn'),
+        treeZoomOutBtn: document.getElementById('treeZoomOutBtn'),
+        treeZoomLabel: document.getElementById('treeZoomLabel'),
+        treeZoomInBtn: document.getElementById('treeZoomInBtn'),
         treeResetColsBtn: document.getElementById('treeResetColsBtn'),
         treeSummaryPill: document.getElementById('treeSummaryPill'),
         treeHideDoneInput: document.getElementById('treeHideDoneInput'),
@@ -27352,6 +27372,10 @@
         if (isCard && node.allowDnd) {
           tr.draggable = true;
           tr.addEventListener('dragstart', (e) => {
+            if (!treeLastPointerDownOnTitle) {
+              e.preventDefault();
+              return;
+            }
             treeDraggedCardId = card.id;
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', card.id);
@@ -27915,8 +27939,22 @@
         table.appendChild(tbody);
         dom.treeList.appendChild(table);
 
+        applyTreeZoom();
         dom.treeList.scrollTop = prevScrollTop;
         dom.treeList.scrollLeft = prevScrollLeft;
+      }
+
+      function applyTreeZoom() {
+        const clamped = Math.max(0.5, Math.min(2.5, Number(treeZoom) || 1));
+        treeZoom = clamped;
+        const pct = `${Math.round(clamped * 100)}%`;
+        if (dom.treeZoomLabel) dom.treeZoomLabel.textContent = pct;
+        if (dom.treeList) {
+          const table = dom.treeList.querySelector('table.tree-table');
+          if (table) {
+            table.style.zoom = Math.abs(clamped - 1) < 0.005 ? '' : String(clamped);
+          }
+        }
       }
 
 
@@ -32615,7 +32653,179 @@ self.addEventListener('fetch', (event) => {
             setCardParent(dragId, '');
           });
         }
+        if (dom.treeZoomOutBtn) {
+          dom.treeZoomOutBtn.addEventListener('click', () => {
+            treeZoom = Math.max(0.5, Math.round((treeZoom - 0.1) * 10) / 10);
+            applyTreeZoom();
+          });
+        }
+        if (dom.treeZoomInBtn) {
+          dom.treeZoomInBtn.addEventListener('click', () => {
+            treeZoom = Math.min(2.5, Math.round((treeZoom + 0.1) * 10) / 10);
+            applyTreeZoom();
+          });
+        }
+        if (dom.treeZoomLabel) {
+          const resetTreeZoom = () => {
+            treeZoom = 1;
+            applyTreeZoom();
+          };
+          dom.treeZoomLabel.addEventListener('click', resetTreeZoom);
+          dom.treeZoomLabel.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              resetTreeZoom();
+            }
+          });
+        }
         if (dom.treeList) {
+          if (!treeDidBindPanPinch) {
+            treeDidBindPanPinch = true;
+            const isExcludedForPan = (target) => {
+              if (!target || !target.closest) return false;
+              return Boolean(target.closest('.tree-row-title, button, a, input, select, textarea, .tree-col-resizer, thead th'));
+            };
+            const isOnTaskTitle = (target) => Boolean(target && target.closest && target.closest('.tree-row-title'));
+
+            // Registrar origen para distinguir arrastre de fila (.tree-row-title) vs pan de la tabla
+            dom.treeList.addEventListener('pointerdown', (e) => {
+              treeLastPointerDownOnTitle = isOnTaskTitle(e.target);
+            }, true);
+
+            // Drag-to-pan con ratón fuera del nombre de la tarea y controles interactivos
+            let isTreePanning = false;
+            let panMoved = false;
+            let panStartX = 0;
+            let panStartY = 0;
+            let panStartScrollLeft = 0;
+            let panStartScrollTop = 0;
+            let activePanPointerId = null;
+
+            dom.treeList.addEventListener('pointerdown', (e) => {
+              if (e.pointerType !== 'mouse' || e.button !== 0) return;
+              if (isExcludedForPan(e.target)) return;
+              isTreePanning = true;
+              panMoved = false;
+              activePanPointerId = e.pointerId;
+              panStartX = e.clientX;
+              panStartY = e.clientY;
+              panStartScrollLeft = dom.treeList.scrollLeft;
+              panStartScrollTop = dom.treeList.scrollTop;
+            });
+
+            dom.treeList.addEventListener('pointermove', (e) => {
+              if (!isTreePanning || e.pointerId !== activePanPointerId) return;
+              const dx = e.clientX - panStartX;
+              const dy = e.clientY - panStartY;
+              if (!panMoved && Math.hypot(dx, dy) > 4) {
+                panMoved = true;
+                dom.treeList.classList.add('is-panning');
+                try { dom.treeList.setPointerCapture(e.pointerId); } catch (_) {}
+              }
+              if (panMoved) {
+                dom.treeList.scrollLeft = panStartScrollLeft - dx;
+                dom.treeList.scrollTop = panStartScrollTop - dy;
+              }
+            });
+
+            const endTreePan = (e) => {
+              if (!isTreePanning) return;
+              if (e && activePanPointerId !== null && e.pointerId !== undefined && e.pointerId !== activePanPointerId) return;
+              if (panMoved) {
+                treeSuppressNextClick = true;
+                setTimeout(() => { treeSuppressNextClick = false; }, 100);
+              }
+              isTreePanning = false;
+              panMoved = false;
+              activePanPointerId = null;
+              dom.treeList.classList.remove('is-panning');
+            };
+            dom.treeList.addEventListener('pointerup', endTreePan);
+            dom.treeList.addEventListener('pointercancel', endTreePan);
+
+            dom.treeList.addEventListener('click', (e) => {
+              if (treeSuppressNextClick) {
+                treeSuppressNextClick = false;
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }, true);
+
+            // Pinch-to-zoom táctil (2 dedos) fuera de la zona del nombre de la tarea
+            let pinchStartDist = 0;
+            let pinchStartZoom = 1;
+            let pinchOriginX = 0;
+            let pinchOriginY = 0;
+            let pinchStartScrollLeft = 0;
+            let pinchStartScrollTop = 0;
+
+            dom.treeList.addEventListener('touchstart', (e) => {
+              if (e.touches.length !== 2) {
+                pinchStartDist = 0;
+                return;
+              }
+              const t0 = e.touches[0];
+              const t1 = e.touches[1];
+              if (isOnTaskTitle(t0.target) || isOnTaskTitle(t1.target)) {
+                pinchStartDist = 0;
+                return;
+              }
+              const dx = t0.clientX - t1.clientX;
+              const dy = t0.clientY - t1.clientY;
+              pinchStartDist = Math.hypot(dx, dy);
+              pinchStartZoom = treeZoom;
+              const rect = dom.treeList.getBoundingClientRect();
+              pinchOriginX = ((t0.clientX + t1.clientX) / 2) - rect.left;
+              pinchOriginY = ((t0.clientY + t1.clientY) / 2) - rect.top;
+              pinchStartScrollLeft = dom.treeList.scrollLeft;
+              pinchStartScrollTop = dom.treeList.scrollTop;
+            }, { passive: true });
+
+            dom.treeList.addEventListener('touchmove', (e) => {
+              if (e.touches.length !== 2 || pinchStartDist <= 0) return;
+              e.preventDefault();
+              const t0 = e.touches[0];
+              const t1 = e.touches[1];
+              const dx = t0.clientX - t1.clientX;
+              const dy = t0.clientY - t1.clientY;
+              const dist = Math.hypot(dx, dy);
+              const nextZoom = Math.max(0.5, Math.min(2.5, pinchStartZoom * (dist / pinchStartDist)));
+              const ratio = nextZoom / pinchStartZoom;
+              treeZoom = nextZoom;
+              applyTreeZoom();
+              dom.treeList.scrollLeft = (pinchStartScrollLeft + pinchOriginX) * ratio - pinchOriginX;
+              dom.treeList.scrollTop = (pinchStartScrollTop + pinchOriginY) * ratio - pinchOriginY;
+            }, { passive: false });
+
+            const endTreePinch = (e) => {
+              if (!e.touches || e.touches.length < 2) {
+                pinchStartDist = 0;
+              }
+            };
+            dom.treeList.addEventListener('touchend', endTreePinch, { passive: true });
+            dom.treeList.addEventListener('touchcancel', endTreePinch, { passive: true });
+
+            // Zoom con Ctrl/Cmd + Rueda fuera del nombre de la tarea
+            dom.treeList.addEventListener('wheel', (e) => {
+              if (!(e.ctrlKey || e.metaKey)) return;
+              if (isOnTaskTitle(e.target)) return;
+              e.preventDefault();
+              const rect = dom.treeList.getBoundingClientRect();
+              const mx = e.clientX - rect.left;
+              const my = e.clientY - rect.top;
+              const prevZoom = treeZoom;
+              const factor = e.deltaY < 0 ? 1.1 : 0.91;
+              const nextZoom = Math.max(0.5, Math.min(2.5, prevZoom * factor));
+              const ratio = nextZoom / prevZoom;
+              const prevLeft = dom.treeList.scrollLeft;
+              const prevTop = dom.treeList.scrollTop;
+              treeZoom = nextZoom;
+              applyTreeZoom();
+              dom.treeList.scrollLeft = (prevLeft + mx) * ratio - mx;
+              dom.treeList.scrollTop = (prevTop + my) * ratio - my;
+            }, { passive: false });
+          }
+
           dom.treeList.addEventListener('keydown', (e) => {
             const row = e.target && e.target.closest ? e.target.closest('.tree-row[data-node-key]') : null;
             if (!row) return;
