@@ -2041,15 +2041,29 @@ function Get-OutlookAppointmentDateRange {
 
   $dueTime = $StartDt.ToString("HH:mm")
   if ($EndDt -gt $StartDt) {
-    # Un evento que termina exactamente a las 00:00 del dia siguiente pertenece al mismo dia (ej. 22:00-00:00)
-    if ($EndDt.Date -eq $StartDt.Date.AddDays(1) -and $EndDt.TimeOfDay.TotalSeconds -eq 0) {
+    # Si un evento termina exactamente a las 00:00 de otro dia, en Outlook el dia final es exclusivo
+    # (ej. 20/01 00:00 -> 23/01 00:00 ocupa los dias 20, 21 y 22, NO el 23).
+    if ($EndDt.Date -gt $StartDt.Date -and $EndDt.TimeOfDay.TotalSeconds -eq 0) {
+      $lastDay = $EndDt.Date.AddDays(-1)
+      $dueDate = $lastDay.ToString("yyyy-MM-dd")
+      $isMultiDay = ($lastDay -gt $StartDt.Date)
+      if ($StartDt.TimeOfDay.TotalSeconds -eq 0) {
+        return @{
+          startDate  = if ($isMultiDay) { $startDate } else { "" }
+          dueDate    = $dueDate
+          dueTime    = ""
+          dueEndTime = ""
+          allDay     = $true
+          isMultiDay = $isMultiDay
+        }
+      }
       return @{
-        startDate  = ""
-        dueDate    = $startDate
+        startDate  = if ($isMultiDay) { $startDate } else { "" }
+        dueDate    = $dueDate
         dueTime    = $dueTime
         dueEndTime = "23:59"
         allDay     = $false
-        isMultiDay = $false
+        isMultiDay = $isMultiDay
       }
     }
     $dueDate = $EndDt.Date.ToString("yyyy-MM-dd")
@@ -2992,6 +3006,7 @@ function Sync-OutlookInboundToJson {
   }
 
   $seenCardIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+  $seenEventKeys = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
   $agendaColId = $null
   $nowIso = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 
@@ -3090,6 +3105,7 @@ function Sync-OutlookInboundToJson {
       if ($null -ne $matchedCard) {
         $mId = [string](Get-Prop $matchedCard "id" "")
         if ($mId) { [void]$seenCardIds.Add($mId) }
+        if ($eventKey) { [void]$seenEventKeys.Add($eventKey) }
         # Si NEXUS tiene una operacion saliente pendiente sobre esta tarjeta, NO pisarla
         if ($null -ne $PendingOutlookCardIds -and $PendingOutlookCardIds.Contains($mId)) {
           continue
@@ -3251,6 +3267,7 @@ function Sync-OutlookInboundToJson {
         }
         $cardsList.Add($newCard)
         [void]$seenCardIds.Add($shortId)
+        if ($eventKey) { [void]$seenEventKeys.Add($eventKey) }
         $stats.changed = $true
         $stats.added++
         Write-Log "Outlook -> NEXUS (nuevo): '$subj' ($dueDate $(if ($dueTime) { $dueTime } else { 'Todo el dia' }))" "OK"
@@ -3286,6 +3303,24 @@ function Sync-OutlookInboundToJson {
       $outEnabled = Get-Prop $cSyncOut "enabled" $true
       $outStatus = [string](Get-Prop $cSyncOut "status" "")
       $outSource = [string](Get-Prop $cSyncOut "source" "")
+
+      # Deduplicar: si otra tarjeta ya reclamo exactamente este mismo eventKey en este ciclo,
+      # eliminar el duplicado siempre que NO tenga nota de OneNote ni vinculo BD 2027.
+      if ($effEv -and $seenEventKeys.Contains($effEv)) {
+        $dupOn = Get-Prop $c "onenote" $null
+        $dupHasOn = ($null -ne $dupOn) -and (
+          ([string](Get-Prop $dupOn "pageId" "")) -ne "" -or
+          ([string](Get-Prop $dupOn "desktopUri" "")) -ne "" -or
+          ([string](Get-Prop $dupOn "webUrl" "")) -ne ""
+        )
+        $dupHasBd27 = (([string](Get-Prop $c "bd27SubId" "")) -ne "") -or (([string](Get-Prop $c "bd27TaskId" "")) -ne "")
+        if (-not $dupHasOn -and -not $dupHasBd27) {
+          $stats.changed = $true
+          $stats.deleted++
+          Write-Log "Outlook -> NEXUS (duplicado eliminado): '$(Get-Prop $c 'title' $cId)' ($cId)" "INFO"
+          continue
+        }
+      }
 
       $isSyncedOutlookCard = ($effEv -ne "") -and ($outEnabled -ne $false) -and (
         $outStatus -eq "synced" -or $cId.StartsWith("out_") -or $outSource -eq "outlook_desktop_bridge"
