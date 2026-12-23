@@ -10696,20 +10696,23 @@
                 <div id="cardDueDayFields">
                   <div class="form-row">
                     <div class="form-group">
-                      <label for="cardDueDateInput" class="form-label">Fecha de la nota / límite</label>
+                      <label for="cardStartDateInput" class="form-label">Fecha inicio <span class="form-hint">(opcional · multi-día / Gantt)</span></label>
+                      <input type="date" id="cardStartDateInput" class="input-control">
+                    </div>
+                    <div class="form-group">
+                      <label for="cardDueTimeInput" class="form-label">Hora inicio</label>
+                      <input type="time" id="cardDueTimeInput" class="input-control">
+                    </div>
+                  </div>
+
+                  <div class="form-row" style="margin-top:8px;">
+                    <div class="form-group">
+                      <label for="cardDueDateInput" class="form-label">Fecha fin / límite</label>
                       <input type="date" id="cardDueDateInput" class="input-control">
                     </div>
-
-                    <div class="form-row">
-                      <div class="form-group">
-                        <label for="cardDueTimeInput" class="form-label">Hora inicio</label>
-                        <input type="time" id="cardDueTimeInput" class="input-control">
-                      </div>
-
-                      <div class="form-group">
-                        <label for="cardDueEndTimeInput" class="form-label">Hora fin</label>
-                        <input type="time" id="cardDueEndTimeInput" class="input-control">
-                      </div>
+                    <div class="form-group">
+                      <label for="cardDueEndTimeInput" class="form-label">Hora fin</label>
+                      <input type="time" id="cardDueEndTimeInput" class="input-control">
                     </div>
                   </div>
 
@@ -10863,15 +10866,9 @@
                   </select>
                 </div>
 
-                <div class="form-row">
-                  <div class="form-group" style="margin:0;">
-                    <label for="cardStartDateInput" class="form-label">Fecha inicio <span class="form-hint">(Gantt)</span></label>
-                    <input type="date" id="cardStartDateInput" class="input-control">
-                  </div>
-                  <div class="form-group" style="margin:0;">
-                    <label for="cardProgressInput" class="form-label">Progreso % <span class="form-hint">(0–100)</span></label>
-                    <input type="number" id="cardProgressInput" class="input-control" min="0" max="100" step="5" placeholder="Auto">
-                  </div>
+                <div class="form-group" style="margin:0;">
+                  <label for="cardProgressInput" class="form-label">Progreso % <span class="form-hint">(0–100)</span></label>
+                  <input type="number" id="cardProgressInput" class="input-control" min="0" max="100" step="5" placeholder="Auto">
                 </div>
 
                 <div class="form-group" style="margin:0;">
