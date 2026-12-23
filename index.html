@@ -3216,6 +3216,84 @@
       border-color: var(--border-strong);
     }
 
+    .cal-event-pill.is-multiday-start {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+      border-right-style: dashed;
+      margin-right: -4px;
+    }
+
+    .cal-event-pill.is-multiday-mid {
+      border-radius: 0;
+      border-left-style: dashed;
+      border-left-width: 1px;
+      border-right-style: dashed;
+      margin-left: -4px;
+      margin-right: -4px;
+      opacity: 0.92;
+    }
+
+    .cal-event-pill.is-multiday-end {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+      border-left-style: dashed;
+      border-left-width: 1px;
+      margin-left: -4px;
+    }
+
+    .cal-multiday-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: rgba(100, 116, 139, 0.14);
+      border-radius: 999px;
+      padding: 0 4px;
+      line-height: 1.4;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .cal-rec-badge,
+    .card-rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: rgba(59, 130, 246, 0.12);
+      border-radius: 999px;
+      padding: 0 4px;
+      line-height: 1.35;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .card-rec-badge.is-exception {
+      color: #b45309;
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .card-rec-info-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .card-rec-info-box.is-exception {
+      border-color: #fde68a;
+      background: #fffbeb;
+      color: #92400e;
+    }
+
     .cal-event-pill.prio-high,
     .cal-timed-event.prio-high,
     .cal-day-event-card.prio-high { border-left-color: #dc2626; }
@@ -9442,7 +9520,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v470)">v4.7</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v480)">v4.8</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -9699,6 +9777,10 @@
                 <label class="toolbar-menu-checkbox-row" for="hideSubtasksFilterInput" title="En Tablero y Calendario muestra solo tareas principales">
                   <input type="checkbox" id="hideSubtasksFilterInput">
                   <span>Ocultar subtareas</span>
+                </label>
+                <label class="toolbar-menu-checkbox-row" for="compactRecurringSeriesInput" title="En Tablero y Árbol muestra solo la próxima ocurrencia de cada serie recurrente (el Calendario sigue mostrando todas)">
+                  <input type="checkbox" id="compactRecurringSeriesInput">
+                  <span>Solo próxima de cada serie ↻</span>
                 </label>
               </div>
 
@@ -10707,6 +10789,7 @@
                   </label>
                   <span id="cardOutlookSyncStatus" class="bisync-status-chip">Sin vincular</span>
                 </div>
+                <div id="cardRecurrenceInfoBox" class="card-rec-info-box" hidden></div>
 
                 <div class="bisync-card-row">
                   <label class="bisync-card-toggle" for="cardSyncOneNoteInput">
@@ -11284,7 +11367,7 @@
 
       <div class="modal-body">
         <p class="help-intro">
-          Cómo pensar y aprovechar NEXUS v4.7: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
+          Cómo pensar y aprovechar NEXUS v4.8: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
         </p>
 
         <div class="help-sections">
@@ -11745,7 +11828,7 @@
             <div class="help-section-body">
               <ul class="help-list">
                 <li><strong>Búsqueda y filtros multiselección:</strong> Filtra en tiempo real por texto y selecciona una o varias <strong>Prioridades</strong> y/o <strong>Etiquetas</strong> (incluida <em>Sin etiqueta</em>), combinables con el desplegable <strong>Foco</strong> y aplicables a las <strong>4 vistas</strong>.</li>
-                <li><strong>Menú Vista (Tablero y Calendario):</strong> Permite <strong>Ordenar tarjetas</strong> (<em>Manual</em>, <em>Fecha próximas/lejanas</em>, <em>Nombre A–Z/Z–A</em>, <em>Prioridad</em>, <em>Categoría</em>), <strong>Agrupar dentro de columnas</strong> (<em>Fecha</em>, <em>Categoría</em> —las multi-etiqueta se marcan con borde discontinuo e insignia <span class="pwa-code-inline">×2</span>/<span class="pwa-code-inline">×3</span>—, o <em>Prioridad</em>) con botones <strong>Contraer grupos / Expandir grupos</strong>, expandir todas las columnas/bloques/roles contraídos, y activar <strong>Ocultar subtareas</strong> para ver solo tareas principales.</li>
+                <li><strong>Menú Vista (Tablero, Calendario y Árbol):</strong> Permite <strong>Ordenar tarjetas</strong> (<em>Manual</em>, <em>Fecha próximas/lejanas</em>, <em>Nombre A–Z/Z–A</em>, <em>Prioridad</em>, <em>Categoría</em>), <strong>Agrupar dentro de columnas</strong> (<em>Fecha</em>, <em>Categoría</em> —las multi-etiqueta se marcan con borde discontinuo e insignia <span class="pwa-code-inline">×2</span>/<span class="pwa-code-inline">×3</span>—, o <em>Prioridad</em>) con botones <strong>Contraer grupos / Expandir grupos</strong>, expandir todas las columnas/bloques/roles contraídos, activar <strong>Ocultar subtareas</strong> y activar <strong>Solo próxima de cada serie ↻</strong> para compactar en Tablero y Árbol las series recurrentes de Outlook (dejando visibles todas las ocurrencias en Calendario y cualquier tarjeta con nota de OneNote o vínculo BD 2027).</li>
                 <li><strong>Gestión de etiquetas y colores:</strong> Configúralas al editar tarjetas o desde <em>Más opciones (⋮) → Gestionar etiquetas</em>. Cada color tiñe la insignia y los bloques en Calendario/Gantt. La etiqueta de sistema <span class="pwa-code-inline">outlook</span> siempre existe, no se puede eliminar y se mantiene transparente.</li>
               </ul>
             </div>
@@ -11757,6 +11840,8 @@
               <ul class="help-list">
                 <li><strong>Cambiar vista y modo:</strong> Alterna entre <em>Tablero</em>, <em>Calendario</em>, <em>Árbol</em> y <em>Gantt</em> arriba a la izquierda. El calendario abre en modo <strong>Semanal</strong> por defecto y permite pasar a <strong>Diario</strong> o <strong>Mensual</strong>.</li>
                 <li><strong>Duración proporcional, «Todo el día» y tick:</strong> Las tarjetas admiten <em>Hora inicio</em> y <em>Hora fin</em>, o marcar <strong>Todo el día</strong> para mostrarlas en la franja superior. En <strong>Semanal</strong> y <strong>Diaria</strong> los bloques con hora escalan proporcionalmente a su duración (repartiéndose si solapan), y todas las vistas incluyen el tick de completado.</li>
+                <li><strong>Eventos multi-día (v4.8):</strong> Las tarjetas y eventos de Outlook con <em>Fecha inicio</em> anterior a <em>Vencimiento</em> (<span class="pwa-code-inline">startDate → dueDate</span>) se muestran en todos los días del rango: en <strong>Mensual</strong> como píldoras conectadas con insignia <span class="pwa-code-inline">1/3</span>, y en <strong>Semanal / Diaria</strong> en la banda superior <em>Sin hora</em>. El puente Windows sincroniza rangos completos tanto en todo el día como en eventos con hora.</li>
+                <li><strong>Series recurrentes de Outlook (v4.8):</strong> Las ocurrencias de una serie se marcan con <span class="pwa-code-inline">↻</span> (<span class="pwa-code-inline">↻!</span> si es una excepción movida), muestran su patrón de repetición en el modal avisando de que los cambios solo afectan a <em>esa ocurrencia</em> (la serie maestra queda protegida), y pueden compactarse en Tablero y Árbol desde <em>Vista → Solo próxima de cada serie ↻</em>.</li>
                 <li><strong>Número de semana y colores por categoría:</strong> Muestra siempre la <strong>semana ISO</strong> (<span class="pwa-code-inline">S01</span>–<span class="pwa-code-inline">S53</span>; en mensual haz clic en el número de semana para ir a la vista semanal). Colores automáticos por categoría: <strong>10-DAR</strong> (verde), <strong>20-EDL</strong> (violeta), <strong>30-ERG</strong> (amarillo), <strong>40-LAE</strong> (azul), <strong>50-RGM</strong> (naranja) y <strong>60-FTS</strong> (rojo).</li>
                 <li><strong>Navegación, orden mensual y creación rápida:</strong> En mensual las tarjetas sin hora aparecen arriba. Usa <em>Hoy</em>, botones <span class="help-kbd">←</span> / <span class="help-kbd">→</span>, clic en el número del día para ir a su vista diaria, botón <strong>+</strong> de cada día o clic en cualquier franja horaria.</li>
                 <li><strong>Paneles laterales «Semana» y «Sin fecha» + drag-and-drop:</strong> El panel colapsable <strong>Semana</strong> agrupa tareas con límite semanal (con opciones <em>Todas</em> y <em>Ocultar comp.</em>). El panel <strong>Sin fecha</strong> agrupa de forma colapsable por <strong>columna del tablero</strong> (con lupa de foco en cabecera de columna y tarjeta), permite <strong>Ocultar comp.</strong>, crear tareas y alternar el lado izquierdo/derecho. Arrastra cualquier tarjeta entre días, franjas horarias (conserva duración), <em>Sin hora</em>, <em>Semana</em> o <em>Sin fecha</em>.</li>
@@ -12267,8 +12352,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.7';
-      const PWA_CACHE_VERSION = 'v470';
+      const APP_VERSION = '4.8';
+      const PWA_CACHE_VERSION = 'v480';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -12452,6 +12537,7 @@
       let calWeeklyShowAll = false;
       let calWeeklyHideDone = false;
       let hideSubtasks = false;
+      let compactRecurringSeries = false;
       let bd27TodoPropagating = false;
       let treeGroupBy = 'hierarchy'; // 'hierarchy' | 'column' | 'full' | 'tasks' | 'tag'
       let treeCollapsedIds = new Set();
@@ -12749,6 +12835,7 @@
         subtasksVisibilityWrap: document.getElementById('subtasksVisibilityWrap'),
         subtasksVisibilityDivider: document.getElementById('subtasksVisibilityDivider'),
         hideSubtasksFilterInput: document.getElementById('hideSubtasksFilterInput'),
+        compactRecurringSeriesInput: document.getElementById('compactRecurringSeriesInput'),
         openArchiveBtn: document.getElementById('openArchiveBtn'),
         archiveBtnLabel: document.getElementById('archiveBtnLabel'),
         createMenuWrap: document.getElementById('createMenuWrap'),
@@ -12850,6 +12937,7 @@
         cardOpenBiSyncBtn: document.getElementById('cardOpenBiSyncBtn'),
         cardSyncOutlookInput: document.getElementById('cardSyncOutlookInput'),
         cardOutlookSyncStatus: document.getElementById('cardOutlookSyncStatus'),
+        cardRecurrenceInfoBox: document.getElementById('cardRecurrenceInfoBox'),
         cardSyncOneNoteInput: document.getElementById('cardSyncOneNoteInput'),
         cardSyncOneNoteLabel: document.getElementById('cardSyncOneNoteLabel'),
         cardOneNoteSyncStatus: document.getElementById('cardOneNoteSyncStatus'),
@@ -14660,6 +14748,9 @@
             if (typeof prefs.hideSubtasks === 'boolean') {
               hideSubtasks = prefs.hideSubtasks;
             }
+            if (typeof prefs.compactRecurringSeries === 'boolean') {
+              compactRecurringSeries = prefs.compactRecurringSeries;
+            }
             if (prefs.treeGroupBy === 'onenote') {
               treeGroupBy = 'hierarchy';
             } else if (['hierarchy', 'column', 'full', 'tasks', 'tag'].includes(prefs.treeGroupBy)) {
@@ -14716,6 +14807,7 @@
         if (dom.calWeeklyShowAllInput) dom.calWeeklyShowAllInput.checked = calWeeklyShowAll;
         if (dom.calWeeklyHideDoneInput) dom.calWeeklyHideDoneInput.checked = calWeeklyHideDone;
         if (dom.hideSubtasksFilterInput) dom.hideSubtasksFilterInput.checked = hideSubtasks;
+        if (dom.compactRecurringSeriesInput) dom.compactRecurringSeriesInput.checked = compactRecurringSeries;
         if (dom.treeHideDoneInput) dom.treeHideDoneInput.checked = treeHideDone;
         if (dom.ganttHideDoneInput) dom.ganttHideDoneInput.checked = ganttHideDone;
         if (dom.ganttShowUnscheduledInput) dom.ganttShowUnscheduledInput.checked = ganttShowUnscheduled;
@@ -14751,6 +14843,7 @@
             calWeeklyHideDone,
             calendarMode,
             hideSubtasks,
+            compactRecurringSeries,
             treeGroupBy,
             treeCollapsedIds: [...treeCollapsedIds],
             treeHideDone,
@@ -15024,16 +15117,17 @@
           : 0;
         const totalCollapsed = collapsedColsCount + collapsedGroupsCount;
         const activeHideSubtasks = (activeView === 'board' || activeView === 'calendar') && hideSubtasks;
-        const activeCount = (activeSort ? 1 : 0) + (activeGroup ? 1 : 0) + (activeHideSubtasks ? 1 : 0);
+        const activeCompactSeries = (activeView === 'board' || activeView === 'tree') && compactRecurringSeries;
+        const activeCount = (activeSort ? 1 : 0) + (activeGroup ? 1 : 0) + (activeHideSubtasks ? 1 : 0) + (activeCompactSeries ? 1 : 0);
 
         if (dom.viewOptionsMenuHeader) {
-          dom.viewOptionsMenuHeader.hidden = !isBoard && !activeHideSubtasks;
+          dom.viewOptionsMenuHeader.hidden = !isBoard && !activeHideSubtasks && !activeCompactSeries;
         }
         if (dom.viewOptionsHeaderTitle) {
           dom.viewOptionsHeaderTitle.textContent = isBoard ? 'Orden y agrupación' : 'Opciones de calendario';
         }
         if (dom.resetViewOptionsBtn) {
-          dom.resetViewOptionsBtn.hidden = !activeSort && !activeGroup && !activeHideSubtasks;
+          dom.resetViewOptionsBtn.hidden = !activeSort && !activeGroup && !activeHideSubtasks && !activeCompactSeries;
         }
         if (activeCount > 0 || totalCollapsed > 0) {
           const badgeNum = activeCount + (totalCollapsed > 0 ? 1 : 0);
@@ -15043,7 +15137,9 @@
               ? 'Agrupado'
               : (activeSort
                 ? 'Ordenado'
-                : (activeHideSubtasks ? 'Sin subtareas' : `Vista · ${totalCollapsed}`)));
+                : (activeHideSubtasks
+                  ? 'Sin subtareas'
+                  : (activeCompactSeries ? 'Series ↻' : `Vista · ${totalCollapsed}`))));
           dom.viewOptionsBtn.classList.add('has-selection');
         } else {
           dom.viewOptionsLabel.textContent = 'Vista';
@@ -15859,6 +15955,37 @@
         }
       }
 
+      function getCompactRecurringRepresentativeIds() {
+        const todayISO = formatDateISO(new Date());
+        const bySeries = new Map();
+        (state.cards || []).forEach(c => {
+          if (!c || !matchesBaseFilters(c)) return;
+          const rec = getCardRecurrenceInfo(c);
+          if (!rec || !rec.seriesMasterId) return;
+          if (!bySeries.has(rec.seriesMasterId)) bySeries.set(rec.seriesMasterId, []);
+          bySeries.get(rec.seriesMasterId).push(c);
+        });
+        const keepIds = new Set();
+        bySeries.forEach(list => {
+          list.sort((a, b) => {
+            const ad = a.dueDate || '9999-12-31';
+            const bd = b.dueDate || '9999-12-31';
+            return ad.localeCompare(bd) || (a.dueTime || '').localeCompare(b.dueTime || '');
+          });
+          // Priorizar la próxima ocurrencia pendiente desde hoy; si no, primera pendiente; si no, la más reciente
+          const pick = list.find(c => !isCardDone(c) && (c.dueDate || '') >= todayISO)
+            || list.find(c => !isCardDone(c))
+            || list[list.length - 1];
+          if (pick) keepIds.add(pick.id);
+          // Conservar también cualquier ocurrencia que tenga nota OneNote o vínculo BD 2027
+          list.forEach(c => {
+            const hasOn = Boolean(c.onenote && (c.onenote.pageId || c.onenote.desktopUri));
+            if (hasOn || c.bd27SubId || c.bd27TaskId) keepIds.add(c.id);
+          });
+        });
+        return keepIds;
+      }
+
       function matchesFilters(card, { ignoreHideSubtasks = false, focusScope = null } = {}) {
         const scope = focusScope || _activeFocusScope || (globalFocus ? resolveGlobalFocusScope(globalFocus) : null);
         let bypassHideSubtasks = ignoreHideSubtasks;
@@ -15873,7 +16000,15 @@
         if (!bypassHideSubtasks && hideSubtasks && (activeView === 'board' || activeView === 'calendar') && card && card.parentId) {
           return false;
         }
-        return matchesBaseFilters(card);
+        if (!matchesBaseFilters(card)) return false;
+        if (compactRecurringSeries && (activeView === 'board' || activeView === 'tree') && !(scope && scope.focusCardId)) {
+          const rec = getCardRecurrenceInfo(card);
+          if (rec && rec.seriesMasterId) {
+            const keepIds = getCompactRecurringRepresentativeIds();
+            if (!keepIds.has(card.id)) return false;
+          }
+        }
+        return true;
       }
 
       function getSortedColumns() {
@@ -19597,27 +19732,41 @@
       function buildOutlookPayload(card) {
         const cfg = getSyncConfig();
         const dueDate = card.dueDate || '';
-        const isAllDay = Boolean(dueDate && !card.dueTime && !card.dueEndTime);
+        const startDate = (card.startDate && isValidISODate(card.startDate) && dueDate && card.startDate < dueDate)
+          ? card.startDate
+          : dueDate;
+        const isMultiDay = Boolean(startDate && dueDate && startDate < dueDate);
+        const isAllDay = Boolean(
+          dueDate && (
+            card.allDay === true ||
+            (card.allDay !== false && !card.dueTime && !card.dueEndTime)
+          )
+        );
         let startDateTime = '';
         let endDateTime = '';
 
         if (dueDate) {
           if (isAllDay) {
-            startDateTime = `${dueDate}T00:00:00`;
+            startDateTime = `${startDate}T00:00:00`;
             endDateTime = `${addDaysToISODate(dueDate, 1)}T00:00:00`;
           } else {
             const startMin = timeToMinutes(card.dueTime || '09:00') ?? (9 * 60);
             const explicitEnd = card.dueEndTime ? timeToMinutes(card.dueEndTime) : null;
             const duration = Math.max(15, Number(cfg.defaultEventDurationMin) || 60);
-            let endMin = explicitEnd !== null && explicitEnd > startMin
-              ? explicitEnd
-              : startMin + duration;
             let endDate = dueDate;
-            if (endMin >= 24 * 60) {
-              endDate = addDaysToISODate(dueDate, 1);
-              endMin = endMin - (24 * 60);
+            let endMin;
+            if (isMultiDay) {
+              endMin = explicitEnd !== null ? explicitEnd : startMin;
+            } else {
+              endMin = explicitEnd !== null && explicitEnd > startMin
+                ? explicitEnd
+                : startMin + duration;
+              if (endMin >= 24 * 60) {
+                endDate = addDaysToISODate(dueDate, 1);
+                endMin = endMin - (24 * 60);
+              }
             }
-            startDateTime = `${dueDate}T${minutesToTime(startMin)}:00`;
+            startDateTime = `${startDate}T${minutesToTime(startMin)}:00`;
             endDateTime = `${endDate}T${minutesToTime(endMin)}:00`;
           }
         }
@@ -19627,9 +19776,10 @@
 
         return {
           subject: card.title || 'Sin título',
+          startDate: isMultiDay ? startDate : '',
           dueDate,
-          dueTime: card.dueTime || '',
-          dueEndTime: card.dueEndTime || '',
+          dueTime: isAllDay ? '' : (card.dueTime || ''),
+          dueEndTime: isAllDay ? '' : (card.dueEndTime || ''),
           isAllDay,
           startDateTime,
           endDateTime,
@@ -22648,6 +22798,15 @@
           badgeGroup.appendChild(syncBadge);
         }
 
+        const cardRecInfo = getCardRecurrenceInfo(card);
+        if (cardRecInfo) {
+          const recBadge = document.createElement('span');
+          recBadge.className = `card-rec-badge${cardRecInfo.isException ? ' is-exception' : ''}`;
+          recBadge.textContent = cardRecInfo.isException ? '↻!' : '↻';
+          recBadge.title = `${cardRecInfo.summary}${cardRecInfo.isException ? ` (excepción · original ${cardRecInfo.originalDate})` : ''}`;
+          badgeGroup.appendChild(recBadge);
+        }
+
         topMeta.appendChild(badgeGroup);
 
         if (card.dueDate) {
@@ -23980,19 +24139,101 @@
         });
       }
 
-      function createCalendarEventPill(card, showTime = true) {
+      function getCardRecurrenceInfo(card) {
+        if (!card) return null;
+        const rec = card.recurrence && typeof card.recurrence === 'object' ? card.recurrence : null;
+        const rawEv = String(card.outlookEventId || (card.sync && card.sync.outlook && card.sync.outlook.eventId) || '');
+        const occMatch = rawEv.match(/^(.+)\|occ\|(\d{4}-\d{2}-\d{2})$/);
+        if (rec && (rec.seriesMasterId || rec.summary)) {
+          return {
+            isRecurring: true,
+            source: rec.source || 'outlook',
+            seriesMasterId: String(rec.seriesMasterId || (occMatch ? occMatch[1] : rawEv)),
+            isException: Boolean(rec.isException),
+            originalDate: String(rec.originalDate || (occMatch ? occMatch[2] : card.dueDate || '')),
+            summary: String(rec.summary || 'Recurrente')
+          };
+        }
+        if (occMatch) {
+          return {
+            isRecurring: true,
+            source: 'outlook',
+            seriesMasterId: occMatch[1],
+            isException: false,
+            originalDate: occMatch[2],
+            summary: 'Serie recurrente (Outlook)'
+          };
+        }
+        return null;
+      }
+
+      function getCardMultiDayRange(card) {
+        if (!card || !card.dueDate || !isValidISODate(card.dueDate)) return null;
+        const startDate = (card.startDate && isValidISODate(card.startDate) && card.startDate < card.dueDate)
+          ? card.startDate
+          : '';
+        if (!startDate) return null;
+        const totalDays = Math.min(366, Math.max(2, diffDaysISO(startDate, card.dueDate) + 1));
+        return {
+          startDate,
+          endDate: card.dueDate,
+          isMultiDay: true,
+          totalDays
+        };
+      }
+
+      function getCardMultiDayPos(card, dateISO) {
+        const range = getCardMultiDayRange(card);
+        if (!range || !dateISO) return null;
+        const dayIndex = diffDaysISO(range.startDate, dateISO) + 1;
+        return {
+          ...range,
+          dayIndex: Math.max(1, Math.min(range.totalDays, dayIndex)),
+          isStart: dateISO === range.startDate,
+          isEnd: dateISO === range.endDate,
+          isMiddle: dateISO > range.startDate && dateISO < range.endDate
+        };
+      }
+
+      function createCalendarEventPill(card, showTime = true, dateISO = '') {
         const done = isCardDone(card);
         const catCls = getCategoryColorClass(card);
+        const mdPos = dateISO ? getCardMultiDayPos(card, dateISO) : null;
+        const recInfo = getCardRecurrenceInfo(card);
         const pill = document.createElement('div');
-        pill.className = `cal-event-pill prio-${card.priority}${catCls ? ' ' + catCls : ''}${done ? ' is-done' : ''}`;
+        let mdCls = '';
+        if (mdPos) {
+          mdCls = ' is-multiday ' + (mdPos.isStart ? 'is-multiday-start' : (mdPos.isEnd ? 'is-multiday-end' : 'is-multiday-mid'));
+        }
+        pill.className = `cal-event-pill prio-${card.priority}${catCls ? ' ' + catCls : ''}${done ? ' is-done' : ''}${mdCls}`;
         const timeRange = formatCardTimeRange(card);
         const durationMin = getCardDurationMinutes(card);
         const durationText = durationMin !== null ? ` (${formatDuration(durationMin)})` : '';
-        pill.title = `${timeRange ? timeRange + durationText + ' - ' : ''}${card.title} (${getColumnTitleById(card.columnId)})`;
+        const rangeHint = mdPos ? ` [${mdPos.startDate} → ${mdPos.endDate} · Día ${mdPos.dayIndex}/${mdPos.totalDays}]` : '';
+        const recHint = recInfo ? ` · ↻ ${recInfo.summary}${recInfo.isException ? ' (excepción)' : ''}` : '';
+        pill.title = `${timeRange ? timeRange + durationText + ' - ' : ''}${card.title} (${getColumnTitleById(card.columnId)})${rangeHint}${recHint}`;
 
-        pill.appendChild(createDoneButton(card, { compact: true }));
+        if (!mdPos || mdPos.isStart) {
+          pill.appendChild(createDoneButton(card, { compact: true }));
+        }
 
-        if (showTime && timeRange) {
+        if (mdPos) {
+          const mdBadge = document.createElement('span');
+          mdBadge.className = 'cal-multiday-badge';
+          mdBadge.textContent = `${mdPos.dayIndex}/${mdPos.totalDays}`;
+          mdBadge.title = `Evento multi-día: ${mdPos.startDate} → ${mdPos.endDate}`;
+          pill.appendChild(mdBadge);
+        }
+
+        if (recInfo) {
+          const recBadge = document.createElement('span');
+          recBadge.className = `cal-rec-badge${recInfo.isException ? ' is-exception' : ''}`;
+          recBadge.textContent = '↻';
+          recBadge.title = `${recInfo.summary}${recInfo.isException ? ' (excepción modificada)' : ''}`;
+          pill.appendChild(recBadge);
+        }
+
+        if (showTime && timeRange && (!mdPos || mdPos.isStart)) {
           const timeEl = document.createElement('span');
           timeEl.className = 'cal-event-time';
           timeEl.textContent = card.dueTime || timeRange;
@@ -24135,11 +24376,21 @@
         const timeRange = formatCardTimeRange(card);
         const realDurationMin = getCardDurationMinutes(card);
         const durationLabel = realDurationMin !== null ? formatDuration(realDurationMin) : '';
-        el.title = `${timeRange ? timeRange + (durationLabel ? ` (${durationLabel})` : '') + ' - ' : ''}${card.title} (${colTitle})`;
+        const recInfo = getCardRecurrenceInfo(card);
+        const recHint = recInfo ? ` · ↻ ${recInfo.summary}${recInfo.isException ? ' (excepción)' : ''}` : '';
+        el.title = `${timeRange ? timeRange + (durationLabel ? ` (${durationLabel})` : '') + ' - ' : ''}${card.title} (${colTitle})${recHint}`;
 
         const header = document.createElement('div');
         header.className = 'cal-timed-event-header';
         header.appendChild(createDoneButton(card, { compact: true }));
+
+        if (recInfo) {
+          const recBadge = document.createElement('span');
+          recBadge.className = `cal-rec-badge${recInfo.isException ? ' is-exception' : ''}`;
+          recBadge.textContent = '↻';
+          recBadge.title = `${recInfo.summary}${recInfo.isException ? ' (excepción modificada)' : ''}`;
+          header.appendChild(recBadge);
+        }
 
         const titleEl = document.createElement('span');
         titleEl.className = 'cal-event-title';
@@ -25002,16 +25253,29 @@
         renderCalUnscheduledPanel(unscheduledCards);
 
         const cardsByDate = new Map();
-        filteredCards.filter(c => c.dueDate).forEach(card => {
-          if (!cardsByDate.has(card.dueDate)) cardsByDate.set(card.dueDate, []);
-          cardsByDate.get(card.dueDate).push(card);
+        const pushCardToDate = (iso, card) => {
+          if (!cardsByDate.has(iso)) cardsByDate.set(iso, []);
+          cardsByDate.get(iso).push(card);
+        };
+        filteredCards.filter(c => c.dueDate && isValidISODate(c.dueDate)).forEach(card => {
+          const md = getCardMultiDayRange(card);
+          if (md) {
+            for (let i = 0; i < md.totalDays; i++) {
+              pushCardToDate(addDaysToISODate(md.startDate, i), card);
+            }
+          } else {
+            pushCardToDate(card.dueDate, card);
+          }
         });
 
-        // Eventos sin hora primero (arriba), luego eventos con hora ordenados cronológicamente
+        // Multi-día y sin hora primero (arriba), luego eventos con hora ordenados cronológicamente
         cardsByDate.forEach(list => {
           list.sort((a, b) => {
-            const aHasTime = Boolean(a.dueTime);
-            const bHasTime = Boolean(b.dueTime);
+            const aMulti = Boolean(getCardMultiDayRange(a));
+            const bMulti = Boolean(getCardMultiDayRange(b));
+            if (aMulti !== bMulti) return aMulti ? -1 : 1;
+            const aHasTime = !aMulti && Boolean(a.dueTime);
+            const bHasTime = !bMulti && Boolean(b.dueTime);
             if (aHasTime !== bHasTime) return aHasTime ? 1 : -1;
             return (a.dueTime || '').localeCompare(b.dueTime || '') ||
               a.title.localeCompare(b.title, 'es', { sensitivity: 'base' });
@@ -25129,7 +25393,7 @@
           eventsWrap.className = 'cal-day-events';
           const dayCards = cardsByDate.get(dateISO) || [];
           dayCards.forEach(card => {
-            eventsWrap.appendChild(createCalendarEventPill(card, true));
+            eventsWrap.appendChild(createCalendarEventPill(card, true, dateISO));
           });
           cell.appendChild(eventsWrap);
 
@@ -25200,8 +25464,8 @@
         days.forEach(dayObj => {
           const cell = document.createElement('div');
           cell.className = 'cal-allday-cell';
-          const noTimeCards = (cardsByDate.get(dayObj.iso) || []).filter(c => !c.dueTime);
-          noTimeCards.forEach(card => cell.appendChild(createCalendarEventPill(card, false)));
+          const noTimeCards = (cardsByDate.get(dayObj.iso) || []).filter(c => !c.dueTime || Boolean(getCardMultiDayRange(c)));
+          noTimeCards.forEach(card => cell.appendChild(createCalendarEventPill(card, false, dayObj.iso)));
           attachCalendarDropZone(cell, dayObj.iso, '');
           allDayRow.appendChild(cell);
         });
@@ -25242,7 +25506,7 @@
 
           const eventsLayer = document.createElement('div');
           eventsLayer.className = 'cal-events-layer';
-          const timedCards = (cardsByDate.get(dayObj.iso) || []).filter(c => Boolean(c.dueTime));
+          const timedCards = (cardsByDate.get(dayObj.iso) || []).filter(c => Boolean(c.dueTime) && !getCardMultiDayRange(c));
           layoutTimedEvents(timedCards, WEEK_HOUR_HEIGHT, WEEK_EARLY_HOUR_HEIGHT).forEach(item => {
             eventsLayer.appendChild(createCalendarTimedEvent(item, WEEK_HOUR_HEIGHT, false, WEEK_EARLY_HOUR_HEIGHT));
           });
@@ -25293,7 +25557,7 @@
 
         const allDayList = document.createElement('div');
         allDayList.className = 'cal-day-allday-list';
-        const noTimeCards = dayCards.filter(c => !c.dueTime);
+        const noTimeCards = dayCards.filter(c => !c.dueTime || Boolean(getCardMultiDayRange(c)));
         if (noTimeCards.length === 0) {
           const hint = document.createElement('span');
           hint.className = 'form-hint';
@@ -25340,7 +25604,7 @@
 
         const eventsLayer = document.createElement('div');
         eventsLayer.className = 'cal-events-layer';
-        const timedCards = dayCards.filter(c => Boolean(c.dueTime));
+        const timedCards = dayCards.filter(c => Boolean(c.dueTime) && !getCardMultiDayRange(c));
         layoutTimedEvents(timedCards, DAY_HOUR_HEIGHT, DAY_EARLY_HOUR_HEIGHT).forEach(item => {
           eventsLayer.appendChild(createCalendarTimedEvent(item, DAY_HOUR_HEIGHT, true, DAY_EARLY_HOUR_HEIGHT));
         });
@@ -30500,6 +30764,23 @@
           }
         }
 
+        if (dom.cardRecurrenceInfoBox) {
+          const recInfo = existingCard ? getCardRecurrenceInfo(existingCard) : null;
+          if (recInfo) {
+            dom.cardRecurrenceInfoBox.hidden = false;
+            dom.cardRecurrenceInfoBox.className = `card-rec-info-box${recInfo.isException ? ' is-exception' : ''}`;
+            const excTxt = recInfo.isException
+              ? ` · Excepción modificada (fecha original: ${recInfo.originalDate})`
+              : '';
+            dom.cardRecurrenceInfoBox.innerHTML =
+              `<span><strong>↻ Serie recurrente de Outlook:</strong> ${escapeHtml(recInfo.summary)}${escapeHtml(excTxt)}.<br>` +
+              `Los cambios que guardes aquí solo afectan a <strong>esta ocurrencia</strong> (la serie maestra queda protegida).</span>`;
+          } else {
+            dom.cardRecurrenceInfoBox.hidden = true;
+            dom.cardRecurrenceInfoBox.innerHTML = '';
+          }
+        }
+
         // OneNote UI
         if (dom.cardSyncOneNoteInput && dom.cardOneNoteSyncStatus && dom.cardSyncOneNoteLabel) {
           const onChecked = dom.cardSyncOneNoteInput.checked;
@@ -33284,6 +33565,14 @@ self.addEventListener('fetch', (event) => {
             updateViewOptionsUI();
           });
         }
+        if (dom.compactRecurringSeriesInput) {
+          dom.compactRecurringSeriesInput.addEventListener('change', () => {
+            compactRecurringSeries = Boolean(dom.compactRecurringSeriesInput.checked);
+            saveViewPrefs();
+            renderActiveView();
+            updateViewOptionsUI();
+          });
+        }
         dom.resetViewOptionsBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (activeView === 'board') {
@@ -33294,6 +33583,8 @@ self.addEventListener('fetch', (event) => {
           }
           hideSubtasks = false;
           if (dom.hideSubtasksFilterInput) dom.hideSubtasksFilterInput.checked = false;
+          compactRecurringSeries = false;
+          if (dom.compactRecurringSeriesInput) dom.compactRecurringSeriesInput.checked = false;
           saveViewPrefs();
           renderActiveView();
           updateViewOptionsUI();

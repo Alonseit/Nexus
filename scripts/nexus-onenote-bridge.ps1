@@ -2018,6 +2018,177 @@ function Get-OutlookAppointmentKey {
   return $entryId
 }
 
+function Get-OutlookAppointmentDateRange {
+  param(
+    [DateTime]$StartDt,
+    [DateTime]$EndDt,
+    [bool]$IsAllDay = $false
+  )
+  $startDate = $StartDt.ToString("yyyy-MM-dd")
+  if ($IsAllDay) {
+    $lastDay = if ($EndDt.Date -gt $StartDt.Date) { $EndDt.Date.AddDays(-1) } else { $StartDt.Date }
+    $dueDate = $lastDay.ToString("yyyy-MM-dd")
+    $isMultiDay = ($lastDay -gt $StartDt.Date)
+    return @{
+      startDate  = if ($isMultiDay) { $startDate } else { "" }
+      dueDate    = $dueDate
+      dueTime    = ""
+      dueEndTime = ""
+      allDay     = $true
+      isMultiDay = $isMultiDay
+    }
+  }
+
+  $dueTime = $StartDt.ToString("HH:mm")
+  if ($EndDt -gt $StartDt) {
+    # Un evento que termina exactamente a las 00:00 del dia siguiente pertenece al mismo dia (ej. 22:00-00:00)
+    if ($EndDt.Date -eq $StartDt.Date.AddDays(1) -and $EndDt.TimeOfDay.TotalSeconds -eq 0) {
+      return @{
+        startDate  = ""
+        dueDate    = $startDate
+        dueTime    = $dueTime
+        dueEndTime = "23:59"
+        allDay     = $false
+        isMultiDay = $false
+      }
+    }
+    $dueDate = $EndDt.Date.ToString("yyyy-MM-dd")
+    $dueEndTime = $EndDt.ToString("HH:mm")
+    $isMultiDay = ($dueDate -gt $startDate)
+    return @{
+      startDate  = if ($isMultiDay) { $startDate } else { "" }
+      dueDate    = $dueDate
+      dueTime    = $dueTime
+      dueEndTime = $dueEndTime
+      allDay     = $false
+      isMultiDay = $isMultiDay
+    }
+  }
+
+  return @{
+    startDate  = ""
+    dueDate    = $startDate
+    dueTime    = $dueTime
+    dueEndTime = ""
+    allDay     = $false
+    isMultiDay = $false
+  }
+}
+
+function Format-OutlookDayOfWeekMask {
+  param([int]$Mask)
+  # olSunday=1, olMonday=2, olTuesday=4, olWednesday=8, olThursday=16, olFriday=32, olSaturday=64
+  $ordered = @(
+    @{ bit = 2; label = "L" },
+    @{ bit = 4; label = "M" },
+    @{ bit = 8; label = "X" },
+    @{ bit = 16; label = "J" },
+    @{ bit = 32; label = "V" },
+    @{ bit = 64; label = "S" },
+    @{ bit = 1; label = "D" }
+  )
+  if ($Mask -eq 62) { return "L-V" }
+  if ($Mask -eq 127) { return "todos los dias" }
+  $parts = @()
+  foreach ($d in $ordered) {
+    if (($Mask -band $d.bit) -ne 0) { $parts += $d.label }
+  }
+  return ($parts -join ", ")
+}
+
+function Get-OutlookRecurrenceMeta {
+  param(
+    $Appt,
+    [string]$EventKey,
+    [DateTime]$StartDt
+  )
+  if ($null -eq $Appt) { return $null }
+  $isRec = $false
+  try { $isRec = [bool]$Appt.IsRecurring } catch {}
+  $hasOccKey = ($EventKey -and $EventKey.Contains("|occ|"))
+  if (-not $isRec -and -not $hasOccKey) { return $null }
+
+  $masterId = $EventKey
+  $origDate = $StartDt.ToString("yyyy-MM-dd")
+  if ($EventKey -match '^(.+)\|occ\|(\d{4}-\d{2}-\d{2})$') {
+    $masterId = $Matches[1]
+    $origDate = $Matches[2]
+  } else {
+    try {
+      $eid = [string]$Appt.EntryID
+      if ($eid) { $masterId = $eid }
+    } catch {}
+  }
+
+  $recState = 0
+  try { $recState = [int]$Appt.RecurrenceState } catch {}
+  $isException = ($recState -eq 3)
+
+  $summary = "Recurrente"
+  $pattern = $null
+  try {
+    $pattern = $Appt.GetRecurrencePattern()
+    if ($null -ne $pattern) {
+      $rType = -1
+      $interval = 1
+      $dowMask = 0
+      $dom = 0
+      $inst = 0
+      try { $rType = [int]$pattern.RecurrenceType } catch {}
+      try { $interval = [Math]::Max(1, [int]$pattern.Interval) } catch {}
+      try { $dowMask = [int]$pattern.DayOfWeekMask } catch {}
+      try { $dom = [int]$pattern.DayOfMonth } catch {}
+      try { $inst = [int]$pattern.Instance } catch {}
+
+      switch ($rType) {
+        0 {
+          if ($dowMask -eq 62) {
+            $summary = "Cada dia laborable (L-V)"
+          } elseif ($interval -eq 1) {
+            $summary = "Diaria"
+          } else {
+            $summary = "Cada $interval dias"
+          }
+        }
+        1 {
+          $daysTxt = Format-OutlookDayOfWeekMask -Mask $dowMask
+          if ($interval -eq 1) {
+            $summary = if ($daysTxt) { "Semanal ($daysTxt)" } else { "Semanal" }
+          } else {
+            $summary = if ($daysTxt) { "Cada $interval semanas ($daysTxt)" } else { "Cada $interval semanas" }
+          }
+        }
+        2 {
+          if ($interval -eq 1) {
+            $summary = if ($dom -gt 0) { "Mensual (dia $dom)" } else { "Mensual" }
+          } else {
+            $summary = if ($dom -gt 0) { "Cada $interval meses (dia $dom)" } else { "Cada $interval meses" }
+          }
+        }
+        3 {
+          $ord = switch ($inst) { 1 { "1.er" } 2 { "2.o" } 3 { "3.er" } 4 { "4.o" } 5 { "ultimo" } default { "" } }
+          $daysTxt = Format-OutlookDayOfWeekMask -Mask $dowMask
+          $base = if ($interval -eq 1) { "Mensual" } else { "Cada $interval meses" }
+          $summary = if ($ord -and $daysTxt) { "$base ($ord $daysTxt)" } else { $base }
+        }
+        5 { $summary = if ($interval -eq 1) { "Anual" } else { "Cada $interval anos" } }
+        6 { $summary = if ($interval -eq 1) { "Anual" } else { "Cada $interval anos" } }
+        default { $summary = "Recurrente" }
+      }
+    }
+  } catch {} finally {
+    Release-ComObject $pattern
+  }
+
+  return [ordered]@{
+    source         = "outlook"
+    seriesMasterId = $masterId
+    isException    = $isException
+    originalDate   = $origDate
+    summary        = $summary
+  }
+}
+
 function Get-OutlookUserProp {
   param($Appt, [string]$PropName)
   $ups = $null; $up = $null
@@ -2123,7 +2294,12 @@ function Get-OutlookWindowAppointments {
               $st = [DateTime]::MinValue
               $stOk = $false
               try { $st = [DateTime]$it.Start; $stOk = $true } catch {}
-              if ($stOk -and $st -ge $WindowStart -and $st -lt $WindowEnd) {
+              $en = $st
+              if ($stOk) {
+                try { $en = [DateTime]$it.End } catch { $en = $st }
+                if ($en -le $st) { $en = $st.AddMinutes(1) }
+              }
+              if ($stOk -and $st -lt $WindowEnd -and $en -gt $WindowStart) {
                 $results.Add($it)
                 $count++
                 $keep = $true
@@ -2846,15 +3022,12 @@ function Sync-OutlookInboundToJson {
       $isMeetingAppt = Test-OutlookIsMeetingWithAttendees -Appt $appt
       $startDt = [DateTime]$appt.Start
       $endDt = [DateTime]$appt.End
-      $dueDate = $startDt.ToString("yyyy-MM-dd")
-      $dueTime = if ($isAllDay) { "" } else { $startDt.ToString("HH:mm") }
-      $dueEndTime = if ($isAllDay) {
-        ""
-      } elseif ($endDt.Date -gt $startDt.Date) {
-        "23:59"
-      } else {
-        $endDt.ToString("HH:mm")
-      }
+      $dateRange = Get-OutlookAppointmentDateRange -StartDt $startDt -EndDt $endDt -IsAllDay $isAllDay
+      $startDate = [string]$dateRange.startDate
+      $dueDate = [string]$dateRange.dueDate
+      $dueTime = [string]$dateRange.dueTime
+      $dueEndTime = [string]$dateRange.dueEndTime
+      $recMeta = Get-OutlookRecurrenceMeta -Appt $appt -EventKey $eventKey -StartDt $startDt
       $rawCats = ""
       try { $rawCats = [string]$appt.Categories } catch {}
       $catTags = @(Get-OutlookCategoriesArray -RawCategories $rawCats)
@@ -2945,6 +3118,12 @@ function Sync-OutlookInboundToJson {
           $contentChanged = $true
           $changedFields.Add("titulo")
         }
+        if (([string](Get-Prop $matchedCard "startDate" "")) -ne $startDate) {
+          Set-Prop -Obj $matchedCard -Name "startDate" -Value $startDate
+          $cardChanged = $true
+          $contentChanged = $true
+          $changedFields.Add("fecha inicio")
+        }
         if (([string](Get-Prop $matchedCard "dueDate" "")) -ne $dueDate) {
           Set-Prop -Obj $matchedCard -Name "dueDate" -Value $dueDate
           $cardChanged = $true
@@ -2962,6 +3141,22 @@ function Sync-OutlookInboundToJson {
           $cardChanged = $true
           $contentChanged = $true
           $changedFields.Add("fin")
+        }
+        $curAllDayProp = Get-Prop $matchedCard "allDay" $null
+        if ($null -eq $curAllDayProp -or [bool]$curAllDayProp -ne $isAllDay) {
+          Set-Prop -Obj $matchedCard -Name "allDay" -Value $isAllDay
+          $cardChanged = $true
+        }
+        if ($null -ne $recMeta) {
+          $curRec = Get-Prop $matchedCard "recurrence" $null
+          $curRecSig = if ($null -ne $curRec) {
+            "$([string](Get-Prop $curRec 'seriesMasterId' ''))|$([bool](Get-Prop $curRec 'isException' $false))|$([string](Get-Prop $curRec 'originalDate' ''))|$([string](Get-Prop $curRec 'summary' ''))"
+          } else { "" }
+          $newRecSig = "$($recMeta.seriesMasterId)|$($recMeta.isException)|$($recMeta.originalDate)|$($recMeta.summary)"
+          if ($curRecSig -ne $newRecSig) {
+            Set-Prop -Obj $matchedCard -Name "recurrence" -Value $recMeta
+            $cardChanged = $true
+          }
         }
 
         # Sincronizar etiquetas (conservar "outlook" y actualizar categorias de Outlook)
@@ -3017,10 +3212,12 @@ function Sync-OutlookInboundToJson {
           columnId       = $agendaColId
           title          = $subj
           priority       = "medium"
+          startDate      = $startDate
           dueDate        = $dueDate
           dueWeek        = ""
           dueTime        = $dueTime
           dueEndTime     = $dueEndTime
+          allDay         = $isAllDay
           tags           = $newTags.ToArray()
           outlookEventId = $eventKey
           onenote        = [ordered]@{
@@ -3048,6 +3245,9 @@ function Sync-OutlookInboundToJson {
           }
           createdAt      = $nowIso
           updatedAt      = $nowIso
+        }
+        if ($null -ne $recMeta) {
+          $newCard["recurrence"] = $recMeta
         }
         $cardsList.Add($newCard)
         [void]$seenCardIds.Add($shortId)
@@ -3095,8 +3295,11 @@ function Sync-OutlookInboundToJson {
         continue
       }
 
+      $cStart = [string](Get-Prop $c "startDate" "")
       $cDate = [string](Get-Prop $c "dueDate" "")
-      $inWindow = ($cDate -match '^\d{4}-\d{2}-\d{2}$') -and ($cDate -ge $winStartStr) -and ($cDate -le $winEndStr)
+      if (-not $cStart) { $cStart = $cDate }
+      if (-not $cDate) { $cDate = $cStart }
+      $inWindow = ($cStart -match '^\d{4}-\d{2}-\d{2}$') -and ($cDate -match '^\d{4}-\d{2}-\d{2}$') -and ($cStart -le $winEndStr) -and ($cDate -ge $winStartStr)
       if (-not $inWindow) {
         $keptCards.Add($c)
         continue
@@ -3129,21 +3332,20 @@ function Sync-OutlookInboundToJson {
             $mAllDay = [bool]$movedAppt.AllDayEvent
             $mStart = [DateTime]$movedAppt.Start
             $mEnd = [DateTime]$movedAppt.End
-            $mDate = $mStart.ToString("yyyy-MM-dd")
-            $mTime = if ($mAllDay) { "" } else { $mStart.ToString("HH:mm") }
-            $mEndTime = if ($mAllDay) {
-              ""
-            } elseif ($mEnd.Date -gt $mStart.Date) {
-              "23:59"
-            } else {
-              $mEnd.ToString("HH:mm")
-            }
-            if (([string](Get-Prop $c "title" "")) -ne $mSubj -or ([string](Get-Prop $c "dueDate" "")) -ne $mDate -or
-                ([string](Get-Prop $c "dueTime" "")) -ne $mTime -or ([string](Get-Prop $c "dueEndTime" "")) -ne $mEndTime) {
+            $mRange = Get-OutlookAppointmentDateRange -StartDt $mStart -EndDt $mEnd -IsAllDay $mAllDay
+            $mStartDate = [string]$mRange.startDate
+            $mDate = [string]$mRange.dueDate
+            $mTime = [string]$mRange.dueTime
+            $mEndTime = [string]$mRange.dueEndTime
+            if (([string](Get-Prop $c "title" "")) -ne $mSubj -or ([string](Get-Prop $c "startDate" "")) -ne $mStartDate -or
+                ([string](Get-Prop $c "dueDate" "")) -ne $mDate -or ([string](Get-Prop $c "dueTime" "")) -ne $mTime -or
+                ([string](Get-Prop $c "dueEndTime" "")) -ne $mEndTime) {
               Set-Prop -Obj $c -Name "title" -Value $mSubj
+              Set-Prop -Obj $c -Name "startDate" -Value $mStartDate
               Set-Prop -Obj $c -Name "dueDate" -Value $mDate
               Set-Prop -Obj $c -Name "dueTime" -Value $mTime
               Set-Prop -Obj $c -Name "dueEndTime" -Value $mEndTime
+              Set-Prop -Obj $c -Name "allDay" -Value $mAllDay
               Set-Prop -Obj $c -Name "updatedAt" -Value $nowIso
               $mSyncObj = Ensure-Prop -Obj $c -Name "sync" -DefaultValue ([pscustomobject]@{})
               $mOutObj = Ensure-Prop -Obj $mSyncObj -Name "outlook" -DefaultValue ([pscustomobject]@{ enabled = $true; eventId = $effEv; status = "synced"; lastSyncedAt = $nowIso; lastError = "" })
