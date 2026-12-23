@@ -1,5 +1,5 @@
 /* Service Worker - NEXUS PWA */
-const CACHE_NAME = 'nexus-pwa-v480';
+const CACHE_NAME = 'nexus-pwa-v490';
 const APP_SHELL = [
   './',
   './index.html',

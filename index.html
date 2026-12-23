@@ -9539,7 +9539,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v480)">v4.8</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v490)">v4.9</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -11383,7 +11383,7 @@
 
       <div class="modal-body">
         <p class="help-intro">
-          Cómo pensar y aprovechar NEXUS v4.8: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
+          Cómo pensar y aprovechar NEXUS v4.9: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
         </p>
 
         <div class="help-sections">
@@ -11402,7 +11402,7 @@
                 <ul class="help-list">
                   <li><strong>Una única fuente de verdad:</strong> No dupliques información larga en el tablero. Usa títulos breves y accionables en las tarjetas (ej. <em>«Validar alcance con cliente X»</em>) y deja todo el detalle, seguimiento y archivos en la nota enlazada.</li>
                   <li><strong>Página vs. Párrafo según el nivel de detalle:</strong> Enlaza una <em>Página</em> cuando la nota entera representa un entregable, tema o proyecto. Enlaza un <em>Párrafo</em> cuando de una misma nota extensa (por ejemplo, un acta de reunión o un diario semanal) nazcan varias tareas con estados o fechas distintas; así no necesitas trocear la nota ni pierdes el contexto original.</li>
-                  <li><strong>Jerarquía N1–N3 alineada con OneNote:</strong> Puedes descomponer iniciativas hasta en <strong>3 niveles</strong> (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>), encajando directamente con el indentado de páginas y subpáginas de OneNote. En <strong>todas las vistas</strong> (v4.4) se muestran las tareas padre si las hay, con enlaces clicables para saltar y resaltar la tarjeta padre en el Kanban sin abrir su modal: en <strong>Kanban</strong> y paneles laterales de <strong>Calendario</strong> aparece la insignia <span class="pwa-code-inline">N1</span>/<span class="pwa-code-inline">N2</span>/<span class="pwa-code-inline">N3</span> y la ruta <span class="pwa-code-inline">↳ N1 › N2</span>; en los eventos del <strong>Calendario</strong>, en <strong>Árbol</strong> (cuando el padre está en otra rama o nivel), en <strong>Gantt</strong> y en <strong>MindMap</strong> (cuando el padre no está justo encima) también se muestra la ruta de ancestros; y en <strong>Proyectos</strong>, si una tarea vinculada tiene tarea padre en el Kanban, aparece debajo del título.</li>
+                  <li><strong>Jerarquía N1–N3 alineada con OneNote:</strong> Puedes descomponer iniciativas hasta en <strong>3 niveles</strong> (<span class="pwa-code-inline">N1</span>–<span class="pwa-code-inline">N3</span>), encajando directamente con el indentado de páginas y subpáginas de OneNote. En <strong>todas las vistas</strong> (v4.9), cuando una tarjeta o elemento tiene tarea padre se muestra un indicador compacto clicable <span class="pwa-code-inline">↳</span> para <strong>no ocultar nunca el título propio</strong>: al pasar el ratón aparece la ruta completa del padre en la ventana contextual (<em>Padre (N…): …</em>) y al hacer clic en <span class="pwa-code-inline">↳</span> se salta a la tarjeta padre en el Kanban (o se abre directamente en eventos del Calendario).</li>
                   <li><strong>Títulos claros desde el origen:</strong> La app sugiere el título a partir del vínculo de OneNote. Dar nombres claros y concretos a tus páginas o encabezados elimina fricción al capturar tareas.</li>
                   <li><strong>Cuida la permanencia de las notas enlazadas:</strong> Tanto las tarjetas activas como las del <em>Archivo histórico</em> son punteros a OneNote. Evita borrar páginas o párrafos que estén vinculados; mantenerlos en OneNote convierte el archivo del tablero en un índice ligero y consultable de todo lo completado.</li>
                   <li><strong>Fecha de la nota ≠ fecha límite:</strong> La fecha que OneNote coloca en la cabecera indica cuándo se creó la nota, no necesariamente cuándo vence la acción. Captúrala solo si coincide con tu fecha objetivo o ajústala para reflejar cuándo quieres actuar.</li>
@@ -12368,8 +12368,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.8';
-      const PWA_CACHE_VERSION = 'v480';
+      const APP_VERSION = '4.9';
+      const PWA_CACHE_VERSION = 'v490';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -22608,37 +22608,27 @@
       }
 
       function createParentBreadcrumbEl(ancestors, hIdx, { extraClass = '' } = {}) {
-        const crumb = document.createElement('div');
-        crumb.className = `card-parent-crumb${extraClass ? ' ' + extraClass : ''}`;
-        crumb.title = `Ruta jerárquica: ${ancestors.map(a => a.title).join(' › ')}`;
-        const arrow = document.createElement('span');
-        arrow.className = 'card-parent-crumb-arrow';
-        arrow.textContent = '↳';
-        crumb.appendChild(arrow);
-        ancestors.forEach((anc, i) => {
-          if (i > 0) {
-            const sep = document.createElement('span');
-            sep.className = 'card-parent-crumb-sep';
-            sep.textContent = '›';
-            crumb.appendChild(sep);
-          }
-          const link = document.createElement('a');
-          link.href = `#card-${encodeURIComponent(anc.id)}`;
-          link.className = 'card-parent-link';
-          link.textContent = anc.title;
-          const ancLvl = (hIdx && hIdx.effectiveLevelById && hIdx.effectiveLevelById.get(anc.id)) || (i + 1);
-          link.title = `Ir a tarjeta padre (N${ancLvl}): ${anc.title}`;
-          link.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            navigateToParentCard(anc.id, { openModalIfHidden: false });
-          });
-          link.addEventListener('mousedown', (e) => {
-            e.stopPropagation();
-          });
-          crumb.appendChild(link);
+        const list = Array.isArray(ancestors) ? ancestors.filter(Boolean) : [];
+        const path = list.map(a => a.title).join(' › ');
+        const immediateParent = list.length > 0 ? list[list.length - 1] : null;
+        const ancLvl = immediateParent
+          ? ((hIdx && hIdx.effectiveLevelById && hIdx.effectiveLevelById.get(immediateParent.id)) || list.length)
+          : 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `cal-parent-dot${extraClass ? ' ' + extraClass : ''}`;
+        btn.textContent = '↳';
+        btn.title = `Padre (N${ancLvl}): ${path}`;
+        btn.setAttribute('aria-label', `Ir a tarea padre: ${path}`);
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (immediateParent) navigateToParentCard(immediateParent.id, { openModalIfHidden: false });
         });
-        return crumb;
+        btn.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+        });
+        return btn;
       }
 
       function navigateToParentCard(parentCardId, { openModalIfHidden = false } = {}) {
@@ -22870,36 +22860,7 @@
           curParentId = ancCard.parentId;
         }
         if (ancestors.length > 0) {
-          const crumb = document.createElement('div');
-          crumb.className = 'card-parent-crumb';
-          crumb.title = `Ruta jerárquica: ${ancestors.map(a => a.title).join(' › ')}`;
-          const arrow = document.createElement('span');
-          arrow.className = 'card-parent-crumb-arrow';
-          arrow.textContent = '↳';
-          crumb.appendChild(arrow);
-          ancestors.forEach((anc, i) => {
-            if (i > 0) {
-              const sep = document.createElement('span');
-              sep.className = 'card-parent-crumb-sep';
-              sep.textContent = '›';
-              crumb.appendChild(sep);
-            }
-            const link = document.createElement('a');
-            link.href = `#card-${encodeURIComponent(anc.id)}`;
-            link.className = 'card-parent-link';
-            link.textContent = anc.title;
-            link.title = `Ir a tarjeta padre (N${(hIdx.effectiveLevelById && hIdx.effectiveLevelById.get(anc.id)) || (i + 1)}): ${anc.title}`;
-            link.addEventListener('click', (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              navigateToParentCard(anc.id);
-            });
-            link.addEventListener('mousedown', (e) => {
-              e.stopPropagation();
-            });
-            crumb.appendChild(link);
-          });
-          el.appendChild(crumb);
+          el.appendChild(createParentBreadcrumbEl(ancestors, hIdx));
         }
 
         // Fila de título + tick de completado
@@ -27270,8 +27231,8 @@
                   : null;
                 if (onParent && onParent.title) {
                   const pHint = document.createElement('span');
-                  pHint.className = 'tree-parent-hint';
-                  pHint.textContent = `↳ ${onParent.title}`;
+                  pHint.className = 'cal-parent-dot tree-parent-hint';
+                  pHint.textContent = '↳';
                   pHint.title = `Subpágina en OneNote de: ${onParent.title}`;
                   inner.appendChild(pHint);
                 }
@@ -35684,7 +35645,9 @@ self.addEventListener('fetch', (event) => {
                       const prjHIdx = buildHierarchyIndex(state.cards);
                       const prjAnc = getCardAncestorChain(linkedCard, prjHIdx);
                       if (prjAnc.length > 0) {
-                        linkedParentHtml = `<div class="card-parent-crumb bd27-parent-crumb" title="Ruta en Kanban: ${escBd27(prjAnc.map(a => a.title).join(' › '))}"><span class="card-parent-crumb-arrow">↳</span>${prjAnc.map((a, ai) => `${ai > 0 ? '<span class="card-parent-crumb-sep">›</span>' : ''}<a href="#card-${encodeURIComponent(a.id)}" class="card-parent-link" data-bd27-jump-card="${escBd27(a.id)}">${escBd27(a.title)}</a>`).join('')}</div>`;
+                        const prjParentPath = prjAnc.map(a => a.title).join(' › ');
+                        const prjImm = prjAnc[prjAnc.length - 1];
+                        linkedParentHtml = `<a href="#card-${encodeURIComponent(prjImm.id)}" class="cal-parent-dot bd27-parent-crumb" data-bd27-jump-card="${escBd27(prjImm.id)}" title="Padre en Kanban: ${escBd27(prjParentPath)}" aria-label="Ir a tarea padre: ${escBd27(prjParentPath)}">↳</a>`;
                       }
                     }
                     listHtml += `
@@ -36351,10 +36314,11 @@ self.addEventListener('fetch', (event) => {
           if (n.kind === 'card' && n.card && n.showParentBreadcrumb && n.card.parentId) {
             const mmAnc = getCardAncestorChain(n.card, idx);
             if (mmAnc.length > 0) {
-              const pHint = document.createElement('div');
-              pHint.className = 'mm-parent-hint';
-              pHint.textContent = `↳ ${mmAnc.map(a => a.title).join(' › ')}`;
-              pHint.title = `Ruta jerárquica: ${mmAnc.map(a => a.title).join(' › ')}`;
+              const mmParentPath = mmAnc.map(a => a.title).join(' › ');
+              const pHint = document.createElement('span');
+              pHint.className = 'cal-parent-dot mm-parent-hint';
+              pHint.textContent = '↳';
+              pHint.title = `Padre: ${mmParentPath}`;
               el.appendChild(pHint);
             }
           }
