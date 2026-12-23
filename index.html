@@ -3260,6 +3260,24 @@
       margin-left: -4px;
     }
 
+    .cal-timed-event.is-multiday-slice-start {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      border-bottom-style: dashed;
+    }
+
+    .cal-timed-event.is-multiday-slice-mid {
+      border-radius: 0;
+      border-top-style: dashed;
+      border-bottom-style: dashed;
+    }
+
+    .cal-timed-event.is-multiday-slice-end {
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+      border-top-style: dashed;
+    }
+
     .cal-multiday-badge {
       font-size: 9.5px;
       font-weight: 700;
@@ -14395,7 +14413,8 @@
         if (rawDueTime && timeToMinutes(rawDueTime) !== null) {
           normalized.dueTime = rawDueTime;
           const rawDueEndTime = typeof safeCard.dueEndTime === 'string' ? safeCard.dueEndTime.trim() : '';
-          if (rawDueEndTime && timeToMinutes(rawDueEndTime) !== null && timeToMinutes(rawDueEndTime) > timeToMinutes(rawDueTime)) {
+          const isNormalizedMultiDay = Boolean(normalizedStartDate && normalizedDueDate && normalizedStartDate < normalizedDueDate);
+          if (rawDueEndTime && timeToMinutes(rawDueEndTime) !== null && (isNormalizedMultiDay || timeToMinutes(rawDueEndTime) > timeToMinutes(rawDueTime))) {
             normalized.dueEndTime = rawDueEndTime;
           }
         }
@@ -24287,18 +24306,39 @@
       }
 
       // Calcula posición vertical y columnas lado a lado para eventos con hora (respetando altura mínima visual de 20px)
-      function layoutTimedEvents(cards, hourHeight = 52, earlyHourHeight = 24) {
+      function getCardTimedSliceForDate(card, dateISO) {
+        const mdPos = dateISO ? getCardMultiDayPos(card, dateISO) : null;
+        if (mdPos) {
+          const origStart = timeToMinutes(card.dueTime);
+          if (origStart === null) return null;
+          const origEnd = timeToMinutes(card.dueEndTime);
+          if (mdPos.isStart) {
+            return { startMin: origStart, endMin: 24 * 60, durationMin: Math.max(15, 24 * 60 - origStart), mdPos };
+          }
+          if (mdPos.isMiddle) {
+            return { startMin: 0, endMin: 24 * 60, durationMin: 24 * 60, mdPos };
+          }
+          const endSlice = origEnd !== null && origEnd > 0 ? origEnd : 60;
+          return { startMin: 0, endMin: Math.min(24 * 60, Math.max(15, endSlice)), durationMin: Math.max(15, endSlice), mdPos };
+        }
+        const startMin = timeToMinutes(card.dueTime);
+        if (startMin === null) return null;
+        const rawDuration = getCardDurationMinutes(card);
+        const durationMin = rawDuration !== null ? rawDuration : getDefaultEventDurationMin();
+        const endMin = Math.min(24 * 60, startMin + Math.max(15, durationMin));
+        return { startMin, endMin, durationMin: endMin - startMin, mdPos: null };
+      }
+
+      function layoutTimedEvents(cards, hourHeight = 52, earlyHourHeight = 24, dateISO = '') {
         const items = cards
           .map(card => {
-            const startMin = timeToMinutes(card.dueTime);
-            if (startMin === null) return null;
-            const rawDuration = getCardDurationMinutes(card);
-            const durationMin = rawDuration !== null ? rawDuration : getDefaultEventDurationMin();
-            const endMin = Math.min(24 * 60, startMin + Math.max(15, durationMin));
+            const slice = getCardTimedSliceForDate(card, dateISO);
+            if (!slice) return null;
+            const { startMin, endMin, durationMin, mdPos } = slice;
             const topPx = getCalendarYForMinutes(startMin, hourHeight, earlyHourHeight);
             const actualBottomPx = getCalendarYForMinutes(endMin, hourHeight, earlyHourHeight);
             const visualBottomPx = Math.max(actualBottomPx, topPx + 21);
-            return { card, startMin, endMin, durationMin: endMin - startMin, topPx, visualBottomPx, col: 0, totalCols: 1 };
+            return { card, startMin, endMin, durationMin, mdPos, topPx, visualBottomPx, col: 0, totalCols: 1 };
           })
           .filter(Boolean)
           .sort((a, b) => (a.topPx - b.topPx) || (b.visualBottomPx - a.visualBottomPx));
@@ -24339,7 +24379,7 @@
       }
 
       function createCalendarTimedEvent(layoutItem, hourHeight, isDayView = false, earlyHourHeight = hourHeight) {
-        const { card, startMin, durationMin, col, totalCols } = layoutItem;
+        const { card, startMin, durationMin, mdPos, col, totalCols } = layoutItem;
         const done = isCardDone(card);
         const timelineTotalPx = getCalendarYForMinutes(24 * 60, hourHeight, earlyHourHeight);
         const topPx = Math.min(
@@ -24353,8 +24393,14 @@
         const isCompact = heightPx < 34;
 
         const catCls = getCategoryColorClass(card);
+        let mdSliceCls = '';
+        if (mdPos) {
+          mdSliceCls = mdPos.isStart
+            ? ' is-multiday-slice-start'
+            : (mdPos.isEnd ? ' is-multiday-slice-end' : ' is-multiday-slice-mid');
+        }
         const el = document.createElement('div');
-        el.className = `cal-timed-event prio-${card.priority}${catCls ? ' ' + catCls : ''}${done ? ' is-done' : ''}${isCompact ? ' is-compact' : ''}`;
+        el.className = `cal-timed-event prio-${card.priority}${catCls ? ' ' + catCls : ''}${done ? ' is-done' : ''}${isCompact ? ' is-compact' : ''}${mdSliceCls}`;
         el.style.top = `${topPx}px`;
         el.style.height = `${heightPx}px`;
         el.style.left = `calc(${(col / totalCols) * 100}% + 2px)`;
@@ -24367,7 +24413,8 @@
         const durationLabel = realDurationMin !== null ? formatDuration(realDurationMin) : '';
         const recInfo = getCardRecurrenceInfo(card);
         const recHint = recInfo ? ` · ↻ ${recInfo.summary}${recInfo.isException ? ' (excepción)' : ''}` : '';
-        el.title = `${timeRange ? timeRange + (durationLabel ? ` (${durationLabel})` : '') + ' - ' : ''}${card.title} (${colTitle})${recHint}`;
+        const mdHint = mdPos ? ` [${mdPos.startDate} ${card.dueTime || ''} → ${mdPos.endDate} ${card.dueEndTime || ''} · Día ${mdPos.dayIndex}/${mdPos.totalDays}]` : '';
+        el.title = `${timeRange ? timeRange + (durationLabel ? ` (${durationLabel})` : '') + ' - ' : ''}${card.title} (${colTitle})${mdHint}${recHint}`;
 
         const header = document.createElement('div');
         header.className = 'cal-timed-event-header';
@@ -25453,7 +25500,7 @@
         days.forEach(dayObj => {
           const cell = document.createElement('div');
           cell.className = 'cal-allday-cell';
-          const noTimeCards = (cardsByDate.get(dayObj.iso) || []).filter(c => !c.dueTime || Boolean(getCardMultiDayRange(c)));
+          const noTimeCards = (cardsByDate.get(dayObj.iso) || []).filter(c => !c.dueTime);
           noTimeCards.forEach(card => cell.appendChild(createCalendarEventPill(card, false, dayObj.iso)));
           attachCalendarDropZone(cell, dayObj.iso, '');
           allDayRow.appendChild(cell);
@@ -25495,8 +25542,8 @@
 
           const eventsLayer = document.createElement('div');
           eventsLayer.className = 'cal-events-layer';
-          const timedCards = (cardsByDate.get(dayObj.iso) || []).filter(c => Boolean(c.dueTime) && !getCardMultiDayRange(c));
-          layoutTimedEvents(timedCards, WEEK_HOUR_HEIGHT, WEEK_EARLY_HOUR_HEIGHT).forEach(item => {
+          const timedCards = (cardsByDate.get(dayObj.iso) || []).filter(c => Boolean(c.dueTime));
+          layoutTimedEvents(timedCards, WEEK_HOUR_HEIGHT, WEEK_EARLY_HOUR_HEIGHT, dayObj.iso).forEach(item => {
             eventsLayer.appendChild(createCalendarTimedEvent(item, WEEK_HOUR_HEIGHT, false, WEEK_EARLY_HOUR_HEIGHT));
           });
           dayCol.appendChild(eventsLayer);
@@ -25546,7 +25593,7 @@
 
         const allDayList = document.createElement('div');
         allDayList.className = 'cal-day-allday-list';
-        const noTimeCards = dayCards.filter(c => !c.dueTime || Boolean(getCardMultiDayRange(c)));
+        const noTimeCards = dayCards.filter(c => !c.dueTime);
         if (noTimeCards.length === 0) {
           const hint = document.createElement('span');
           hint.className = 'form-hint';
@@ -25593,8 +25640,8 @@
 
         const eventsLayer = document.createElement('div');
         eventsLayer.className = 'cal-events-layer';
-        const timedCards = dayCards.filter(c => Boolean(c.dueTime) && !getCardMultiDayRange(c));
-        layoutTimedEvents(timedCards, DAY_HOUR_HEIGHT, DAY_EARLY_HOUR_HEIGHT).forEach(item => {
+        const timedCards = dayCards.filter(c => Boolean(c.dueTime));
+        layoutTimedEvents(timedCards, DAY_HOUR_HEIGHT, DAY_EARLY_HOUR_HEIGHT, dateISO).forEach(item => {
           eventsLayer.appendChild(createCalendarTimedEvent(item, DAY_HOUR_HEIGHT, true, DAY_EARLY_HOUR_HEIGHT));
         });
         dayCol.appendChild(eventsLayer);
