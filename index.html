@@ -2151,6 +2151,25 @@
       padding: 0 1px;
       max-width: 110px;
     }
+    .cal-parent-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-muted);
+      background: rgba(100, 116, 139, 0.14);
+      border: 0;
+      border-radius: 3px;
+      padding: 1px 3px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .cal-parent-dot:hover {
+      color: var(--accent, #2563eb);
+      background: rgba(37, 99, 235, 0.14);
+    }
     .cal-side-parent-crumb {
       font-size: 10.5px;
       margin: 2px 0 3px 0;
@@ -24240,8 +24259,20 @@
         const calHierarchyIdx = _calHierarchyCache || buildHierarchyIndex(state.cards);
         const calAncestors = getCardAncestorChain(card, calHierarchyIdx);
         if (calAncestors.length > 0) {
-          pill.title += ` · Subtarea de: ${calAncestors.map(a => a.title).join(' › ')}`;
-          pill.appendChild(createParentBreadcrumbEl(calAncestors, calHierarchyIdx, { extraClass: 'cal-parent-crumb' }));
+          const parentPath = calAncestors.map(a => a.title).join(' › ');
+          pill.title += ` · Subtarea de: ${parentPath}`;
+          const parentDot = document.createElement('button');
+          parentDot.type = 'button';
+          parentDot.className = 'cal-parent-dot';
+          parentDot.textContent = '↳';
+          parentDot.title = `Padre: ${parentPath}`;
+          parentDot.setAttribute('aria-label', `Abrir tarea padre: ${parentPath}`);
+          const immediateParent = calAncestors[calAncestors.length - 1];
+          parentDot.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (immediateParent) openCardModal(immediateParent);
+          });
+          pill.appendChild(parentDot);
         }
         if (card.isMilestone) {
           const msDot = document.createElement('span');
