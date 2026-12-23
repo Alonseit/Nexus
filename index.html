@@ -29427,6 +29427,12 @@
       let modalSavedTimes = { start: '', end: '' };
       let modalLastAutoEndTime = '';
 
+      function isModalMultiDayRange() {
+        const startDate = dom.cardStartDateInput ? dom.cardStartDateInput.value.trim() : '';
+        const dueDate = cardDueMode === 'day' && dom.cardDueDateInput ? dom.cardDueDateInput.value.trim() : '';
+        return Boolean(startDate && dueDate && isValidISODate(startDate) && isValidISODate(dueDate) && startDate < dueDate);
+      }
+
       function syncDefaultEndTimeForStartInput() {
         const startVal = dom.cardDueTimeInput.value.trim();
         const endVal = dom.cardDueEndTimeInput.value.trim();
@@ -29439,7 +29445,8 @@
         }
         const startMin = timeToMinutes(startVal);
         const endMin = timeToMinutes(endVal);
-        if (!endVal || endVal === modalLastAutoEndTime || (startMin !== null && endMin !== null && endMin <= startMin)) {
+        const allowEarlierEnd = isModalMultiDayRange();
+        if (!endVal || endVal === modalLastAutoEndTime || (!allowEarlierEnd && startMin !== null && endMin !== null && endMin <= startMin)) {
           const autoEnd = computeDefaultEndTime(startVal);
           dom.cardDueEndTimeInput.value = autoEnd;
           modalLastAutoEndTime = autoEnd;
@@ -31156,8 +31163,9 @@
           if (dueTime && dueEndTime) {
             const startMin = timeToMinutes(dueTime);
             const endMin = timeToMinutes(dueEndTime);
-            if (startMin === null || endMin === null || endMin <= startMin) {
-              showToast('La hora de fin debe ser posterior a la hora de inicio.', 'warning');
+            const isMultiDaySave = isModalMultiDayRange();
+            if (startMin === null || endMin === null || (!isMultiDaySave && endMin <= startMin)) {
+              showToast('La hora de fin debe ser posterior a la hora de inicio (o define una Fecha inicio anterior para eventos multi-día).', 'warning');
               dom.cardDueEndTimeInput.focus();
               return;
             }
