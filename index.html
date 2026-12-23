@@ -9000,8 +9000,250 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
+    /* Periodo personalizado en Plan anual */
+    .yp-period-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .yp-period-chip:hover {
+      background: var(--bg-muted);
+      border-color: var(--accent, #2563eb);
+    }
+    .yp-period-chip[hidden] { display: none !important; }
+    .yp-period-mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .yp-period-mode-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .yp-period-mode-opt:has(input:checked) {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      color: #1e3a8a;
+    }
+    .yp-period-mode-opt input { margin: 0; }
+    .yp-period-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .yp-period-preset-btn {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .yp-period-preset-btn:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .yp-card-plans-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+    .yp-card-plans-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .yp-card-plan-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* Matriz de tarjetas por plan */
+    #ypMatrixModalBackdrop { z-index: 1010; }
+    #ypCardModalBackdrop { z-index: 1020; }
+    .yp-matrix-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .yp-matrix-stats {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 99px;
+      padding: 3px 10px;
+      white-space: nowrap;
+    }
+    .yp-matrix-wrap {
+      overflow: auto;
+      max-height: 62vh;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+    }
+    .yp-matrix-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+    }
+    .yp-matrix-table th,
+    .yp-matrix-table td {
+      border-bottom: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      padding: 6px 8px;
+      vertical-align: middle;
+    }
+    .yp-matrix-table th:last-child,
+    .yp-matrix-table td:last-child {
+      border-right: none;
+    }
+    .yp-matrix-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .yp-matrix-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--bg-muted);
+      color: var(--text-primary);
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      border-bottom: 2px solid var(--border-strong);
+      min-width: 108px;
+    }
+    .yp-matrix-table thead th.yp-matrix-col-card {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      text-align: left;
+      min-width: 240px;
+      max-width: 340px;
+      border-right: 2px solid var(--border-strong);
+    }
+    .yp-matrix-table tbody td.yp-matrix-cell-card {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--bg-surface);
+      border-right: 2px solid var(--border-strong);
+      min-width: 240px;
+      max-width: 340px;
+    }
+    .yp-matrix-table tbody tr:hover td {
+      background: var(--bg-subtle);
+    }
+    .yp-matrix-table tbody tr:hover td.yp-matrix-cell-card {
+      background: var(--bg-subtle);
+    }
+    .yp-matrix-plan-sub {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .yp-matrix-card-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .yp-matrix-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+    .yp-matrix-card-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .yp-matrix-card-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .yp-matrix-card-title:hover {
+      text-decoration: underline;
+      color: #2563eb;
+    }
+    .yp-matrix-card-date {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .yp-matrix-cell-check {
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .yp-matrix-cell-check input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #2563eb;
+      vertical-align: middle;
+    }
+    .yp-matrix-cell-check.is-checked {
+      background: rgba(59, 130, 246, 0.08);
+    }
     @media (max-width: 720px) {
-      .yp-form-row-2 { grid-template-columns: 1fr; }
+      .yp-form-row-2,
+      .yp-period-mode-group { grid-template-columns: 1fr; }
       .yp-scroll { padding: 8px; }
     }
 
@@ -9193,7 +9435,7 @@
           <div class="brand-text">
             <span class="brand-name-row">
               <span class="brand-name">NEXUS</span>
-              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v450)">v4.5</span>
+              <span id="appVersionBadge" class="brand-version" title="Versión activa de NEXUS (caché PWA v460)">v4.6</span>
             </span>
             <span class="brand-tagline">Notes · Calendar · Tree · MindMap · Gantt · Proyectos</span>
           </div>
@@ -9994,22 +10236,24 @@
     <section id="yearPlanView" class="yearplan-view" hidden aria-label="Vista Plan anual">
       <div class="yearplan-toolbar">
         <div class="yearplan-toolbar-left">
-          <div class="yp-year-nav" role="group" aria-label="Selector de año">
+          <div id="ypYearNav" class="yp-year-nav" role="group" aria-label="Selector de año">
             <button type="button" id="ypPrevYearBtn" title="Año anterior" aria-label="Año anterior">&lsaquo;</button>
             <span id="ypYearLabel" class="yp-year-label">2027</span>
             <button type="button" id="ypNextYearBtn" title="Año siguiente" aria-label="Año siguiente">&rsaquo;</button>
           </div>
+          <button type="button" id="ypPeriodRangeChip" class="yp-period-chip" hidden title="Periodo personalizado del plan (clic para editar fechas)"></button>
           <button type="button" id="ypTodayBtn" class="btn btn-sm" title="Ir al año y semana actuales">Hoy</button>
-          <button type="button" id="ypLeadingWeeksBtn" class="btn btn-sm" title="Mostrar u ocultar últimas semanas del año anterior (como W52-W53)">+ Previas</button>
+          <button type="button" id="ypLeadingWeeksBtn" class="btn btn-sm" title="Mostrar u ocultar últimas semanas previas (como W52-W53)">+ Previas</button>
           <span id="ypActivePlanBadge" class="yp-plan-name-chip" title="Hoja en blanco independiente de tareas, notas, eventos y OneNote">Plan anual</span>
-          <button type="button" id="ypEditPlanBtn" class="btn btn-sm" title="Renombrar o editar descripción del plan anual activo">Editar</button>
-          <button type="button" id="ypNewPlanBtn" class="btn btn-sm" title="Crear un nuevo plan anual en blanco">+ Plan</button>
-          <button type="button" id="ypDeletePlanBtn" class="btn btn-sm btn-danger" hidden title="Eliminar este plan anual personalizado">Eliminar</button>
+          <button type="button" id="ypEditPlanBtn" class="btn btn-sm" title="Editar nombre, descripción o periodo del plan activo">Editar</button>
+          <button type="button" id="ypNewPlanBtn" class="btn btn-sm" title="Crear un nuevo plan en blanco">+ Plan</button>
+          <button type="button" id="ypDeletePlanBtn" class="btn btn-sm btn-danger" hidden title="Eliminar este plan personalizado">Eliminar</button>
         </div>
         <div id="ypSummaryBar" class="yearplan-toolbar-center" aria-label="Totales de columnas contadoras"></div>
         <div class="yearplan-toolbar-right">
           <button type="button" id="ypToggleAllTramosBtn" class="btn btn-sm" title="Expandir o compactar todos los tramos">Compactar</button>
           <button type="button" id="ypSeparatorsBtn" class="btn btn-sm" title="Gestionar filas separadoras de tramos">Tramos</button>
+          <button type="button" id="ypMatrixBtn" class="btn btn-sm" title="Gestionar qué tarjetas aparecen en cada plan mediante una matriz">Matriz</button>
           <button type="button" id="ypCountersBtn" class="btn btn-sm" title="Añadir o configurar columnas contadoras a la derecha (∑)">Columnas ∑</button>
           <button type="button" id="ypAddCardBtn" class="btn btn-primary btn-sm">+ Tarjeta</button>
         </div>
@@ -10036,6 +10280,40 @@
             <div class="form-group">
               <label for="ypPlanSubtitleInput" class="form-label"><span>Descripción (opcional)</span></label>
               <input type="text" id="ypPlanSubtitleInput" class="input-control" placeholder="Nota breve sobre qué recoge este plan">
+            </div>
+            <div class="form-group">
+              <label class="form-label"><span>Periodo de tiempo</span></label>
+              <div class="yp-period-mode-group">
+                <label class="yp-period-mode-opt">
+                  <input type="radio" name="ypPlanPeriodMode" id="ypPlanPeriodYearRadio" value="year" checked>
+                  <span>Año natural (‹ 2027 ›)</span>
+                </label>
+                <label class="yp-period-mode-opt">
+                  <input type="radio" name="ypPlanPeriodMode" id="ypPlanPeriodCustomRadio" value="custom">
+                  <span>Periodo personalizado</span>
+                </label>
+              </div>
+              <div id="ypPlanCustomDatesWrap" hidden style="margin-top:10px;">
+                <div class="yp-form-row-2">
+                  <div class="form-group" style="margin:0;">
+                    <label for="ypPlanStartInput" class="form-label"><span>Fecha inicio *</span></label>
+                    <input type="date" id="ypPlanStartInput" class="input-control">
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label for="ypPlanEndInput" class="form-label"><span>Fecha fin *</span></label>
+                    <input type="date" id="ypPlanEndInput" class="input-control">
+                  </div>
+                </div>
+                <div class="yp-period-presets" role="group" aria-label="Atajos de periodo">
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="course">Curso (Sep–Jun)</button>
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="q1">T1 (Ene–Mar)</button>
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="q2">T2 (Abr–Jun)</button>
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="q3">T3 (Jul–Sep)</button>
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="q4">T4 (Oct–Dic)</button>
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="h1">1.er Semestre</button>
+                  <button type="button" class="yp-period-preset-btn" data-yp-preset="h2">2.º Semestre</button>
+                </div>
+              </div>
             </div>
             <p id="ypPlanCreateHint" class="form-hint" style="margin:6px 0 0;">
               Se crea completamente en blanco, sin columnas de sumatorio por defecto (puedes añadir las que quieras desde <strong>Columnas ∑</strong>).
@@ -10083,10 +10361,13 @@
             </div>
             <div class="form-group">
               <label class="form-label">
-                <span>Mostrar en planes anuales</span>
-                <span class="form-hint">Marca en qué planes aparece esta tarjeta</span>
+                <span>Planes donde se muestra</span>
+                <span class="form-hint">Se gestiona desde la matriz</span>
               </label>
-              <div id="ypCardPlansWrap" class="yp-counter-checks"></div>
+              <div class="yp-card-plans-bar">
+                <div id="ypCardPlansSummary" class="yp-card-plans-summary"></div>
+                <button type="button" id="ypCardOpenMatrixBtn" class="btn btn-sm">Gestionar en matriz…</button>
+              </div>
             </div>
             <div class="form-group">
               <label class="form-label">
@@ -10114,6 +10395,32 @@
       </div>
     </div>
 
+    <!-- Modal Matriz de tarjetas por plan -->
+    <div id="ypMatrixModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ypMatrixModalTitle">
+      <div class="modal" style="max-width: 960px; width: 95vw;">
+        <div class="modal-header">
+          <h2 id="ypMatrixModalTitle" class="modal-title">Matriz de tarjetas por plan</h2>
+          <button type="button" id="ypCloseMatrixModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="yp-matrix-toolbar">
+            <input type="search" id="ypMatrixSearchInput" class="input-control" style="max-width: 280px;" placeholder="Buscar tarjeta por título o fecha…">
+            <span id="ypMatrixStatsBadge" class="yp-matrix-stats">0 tarjetas · 0 planes</span>
+          </div>
+          <p class="form-hint" style="margin:0 0 10px;">
+            Las filas muestran todas las tarjetas ordenadas por fecha de inicio; las columnas son tus planes. Marca o desmarca cada casilla para controlar en qué planes aparece cada tarjeta (los sumatorios de cada plan se conservan por separado).
+          </p>
+          <div id="ypMatrixTableWrap" class="yp-matrix-wrap"></div>
+        </div>
+        <div class="modal-footer">
+          <span class="form-hint">Los cambios se guardan automáticamente al marcar cada casilla.</span>
+          <div class="modal-footer-right">
+            <button type="button" id="ypDoneMatrixBtn" class="btn btn-primary">Listo</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal Columnas Contadoras (∑) -->
     <div id="ypCountersModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ypCountersModalTitle">
       <div class="modal" style="max-width: 680px;">
@@ -10122,8 +10429,8 @@
           <button type="button" id="ypCloseCountersModalBtn" class="icon-btn" aria-label="Cerrar">&times;</button>
         </div>
         <div class="modal-body">
-          <p class="form-hint" style="margin:0 0 10px;">
-            Configura las columnas de la derecha para contabilizar días automáticamente por <strong>año natural real</strong> (sin depender de las semanas visibles).
+          <p id="ypCountersModalHint" class="form-hint" style="margin:0 0 10px;">
+            Configura las columnas de la derecha para contabilizar días automáticamente por <strong>año natural real</strong> o durante el <strong>periodo personalizado</strong> del plan.
             Cada año puede tener su propio cupo (<code>Cupo año</code>), y con <strong>Acumular sobrantes entre años</strong> los días no consumidos pasan al año siguiente hasta consumirse.
           </p>
           <div id="ypCountersList" class="yp-manage-list"></div>
@@ -10965,7 +11272,7 @@
 
       <div class="modal-body">
         <p class="help-intro">
-          Cómo pensar y aprovechar NEXUS v4.5: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
+          Cómo pensar y aprovechar NEXUS v4.6: relación entre tus notas de OneNote, Outlook, el <strong>menú Vistas</strong> (<em>Tablero Kanban</em>, <em>Calendario</em>, <em>Árbol tabular</em>, <em>MindMap</em>, <em>Diagrama de Gantt</em>, <em>Plan anual</em> y <em>Proyectos</em>), el <em>Foco / Zoom global</em>, el <em>acceso protegido con contraseña</em> y la referencia rápida de todas las funciones activas.
         </p>
 
         <div class="help-sections">
@@ -11553,15 +11860,16 @@
           </details>
 
           <details class="help-section">
-            <summary>14. Vista Plan anual — Planificación a 1 año vista (v4.5)</summary>
+            <summary>14. Vista Plan anual — Planificación por periodos personalizados y matriz (v4.6)</summary>
             <div class="help-section-body">
               <ul class="help-list">
-                <li><strong>Hoja en blanco independiente:</strong> <strong>Plan anual</strong> está completamente desligada de tareas, notas, eventos, filtros globales y de la cola de sincronización (<span class="pwa-code-inline">syncOutbox</span>) de OneNote/Outlook. Se guarda en <span class="pwa-code-inline">state.yearPlan</span> (localStorage y <span class="pwa-code-inline">onenote-kanban.json</span> al sincronizar).</li>
+                <li><strong>Hoja en blanco independiente:</strong> <strong>Plan anual</strong> está completamente desligada de tareas, notas, eventos, filtros globales y de la cola de sincronización (<span class="pwa-code-inline">syncOutbox</span>) de OneNote/Outlook. Se guarda en <span class="pwa-code-inline">state.yearPlan</span> y <span class="pwa-code-inline">state.yearPlans</span> (localStorage y <span class="pwa-code-inline">onenote-kanban.json</span> al sincronizar).</li>
+                <li><strong>Periodos flexibles por plan (v4.6):</strong> Al crear o editar cualquier plan puedes elegir entre <strong>Año natural</strong> (navegable con <span class="pwa-code-inline">‹ 2027 ›</span>) o <strong>Periodo personalizado</strong> con fecha de inicio y fin libres (por ejemplo, un <em>Curso escolar</em> de septiembre a junio, un trimestre, un semestre o cualquier rango). Incluye botones rápidos de atajo y los totales/sumatorios se calculan exactamente sobre el periodo elegido.</li>
                 <li><strong>Enlace directo al Calendario real:</strong> Pulsa cualquier número de semana (<strong>W1</strong>, <strong>W2</strong>…) para abrir esa semana en la vista <em>Calendario</em>, o pulsa directamente el <strong>número del día</strong> (1 toque en móvil/Android o clic en escritorio) para abrir ese día concreto en el calendario. Para añadir una tarjeta, pulsa el botón <strong>+</strong> o cualquier celda vacía debajo.</li>
                 <li><strong>Múltiples tarjetas por fecha y multi-día:</strong> Haz clic en cualquier día o celda vacía para destacar un hito, viaje, vacaciones o festivo con texto, rango de fechas, color, nota breve y columnas contadoras. Varias tarjetas en una misma fecha se apilan automáticamente en filas (carriles) sin solaparse.</li>
-                <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em>). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>. En <em>Vacaciones</em> (o cualquier columna con esas opciones activas), solo computan días laborables (<strong>L–V</strong>) sin tarjetas <em>Festiu</em>, <em>Festivo</em> ni <em>Holiday</em>, y puedes fijar manualmente el total de días disponibles al año (tercera cifra: <span class="pwa-code-inline">sem/acum/total</span>, por defecto 30).</li>
-                <li><strong>Filas separadoras entre semanas (Tramos):</strong> Desde <strong>Tramos</strong> (o pulsando <strong>+ tramo</strong> al pasar el ratón por <strong>W#</strong>) elige <strong>entre qué semanas</strong> ubicar cada separador (por ejemplo, para dividir el año en 3, 4 o más tramos variables), con etiqueta, color y repetición opcional de cabecera. Pulsa la cabecera de cualquier tramo (o <strong>Compactar / Expandir</strong>) para plegarlo/desplegarlo; cada cambio de tramo incluye su fila de <strong>subtotal</strong> de sumatorios (y chips de subtotal cuando está compactado).</li>
-                <li><strong>Múltiples planes anuales y tarjetas compartidas:</strong> Igual que en <em>Proyectos</em>, desde el menú <strong>Vistas › Planes anuales › + Nuevo plan anual…</strong> (o con el botón <strong>+ Plan</strong>) puedes crear tantos planes anuales independientes como necesites (sin columnas de <em>Viaje</em> ni <em>Vacaciones</em> por defecto). Al crear o editar una tarjeta, usa las casillas de <strong>Mostrar en planes anuales</strong> para elegir en qué planes aparece; los <strong>sumatorios</strong> se configuran y calculan por cada plan anual de forma independiente.</li>
+                <li><strong>Columnas contadoras a la derecha (∑):</strong> Desde <strong>Columnas ∑</strong> (o clic en la cabecera de la columna) puedes añadir, renombrar, recolorear, reordenar o eliminar columnas (por defecto <em>Viaje</em> y <em>Vacaciones</em> en el plan principal). Cuentan días únicos por semana con formatos <em>Solo semana</em>, <em>Solo acumulado</em>, <em>Sem / Acum (/ Obj)</em> o <em>Sem / Tramo (/ Obj)</em>. En los planes de año natural permiten cupo por año y acumulación de sobrantes entre años; en los planes con periodo personalizado cuentan y fijan el cupo sobre todo el periodo del plan.</li>
+                <li><strong>Filas separadoras entre semanas (Tramos):</strong> Desde <strong>Tramos</strong> (o pulsando <strong>+ tramo</strong> al pasar el ratón por <strong>W#</strong>) elige <strong>entre qué semanas</strong> ubicar cada separador, con etiqueta, color y repetición opcional de cabecera. Pulsa la cabecera de cualquier tramo (o <strong>Compactar / Expandir</strong>) para plegarlo/desplegarlo; cada cambio de tramo incluye su fila de <strong>subtotal</strong> de sumatorios (y chips de subtotal cuando está compactado).</li>
+                <li><strong>Múltiples planes y gestión mediante Matriz (v4.6):</strong> Desde el menú <strong>Vistas › Planes anuales › + Nuevo plan anual…</strong> (o con el botón <strong>+ Plan</strong>) puedes crear tantos planes independientes como necesites (en blanco, sin columnas de sumatorio por defecto). Para decidir en qué planes aparece cada tarjeta, pulsa el botón <strong>Matriz</strong> (o <em>Gestionar en matriz…</em> desde la ficha de una tarjeta): las <strong>filas</strong> muestran todas las tarjetas ordenadas cronológicamente por fecha y las <strong>columnas</strong> muestran tus planes, con una casilla en cada cruce para activar/desactivar la visibilidad al instante. Los sumatorios se configuran y calculan por cada plan de forma independiente.</li>
               </ul>
             </div>
           </details>
@@ -11946,8 +12254,8 @@
       /* ========================================================================
          1. Constantes y estado global
          ======================================================================== */
-      const APP_VERSION = '4.5';
-      const PWA_CACHE_VERSION = 'v450';
+      const APP_VERSION = '4.6';
+      const PWA_CACHE_VERSION = 'v460';
       const CLIENT_INSTANCE_ID = `tab_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
       const STORAGE_KEY = 'onenote_kanban_v1';
       const PREFS_STORAGE_KEY = 'onenote_kanban_prefs_v1';
@@ -12285,9 +12593,11 @@
         viewProjectsBtn: document.getElementById('viewProjectsBtn'),
         viewBd2027Btn: document.getElementById('viewProjectsBtn'),
         yearPlanView: document.getElementById('yearPlanView'),
+        ypYearNav: document.getElementById('ypYearNav'),
         ypPrevYearBtn: document.getElementById('ypPrevYearBtn'),
         ypYearLabel: document.getElementById('ypYearLabel'),
         ypNextYearBtn: document.getElementById('ypNextYearBtn'),
+        ypPeriodRangeChip: document.getElementById('ypPeriodRangeChip'),
         ypTodayBtn: document.getElementById('ypTodayBtn'),
         ypLeadingWeeksBtn: document.getElementById('ypLeadingWeeksBtn'),
         ypActivePlanBadge: document.getElementById('ypActivePlanBadge'),
@@ -12302,11 +12612,17 @@
         ypPlanModeInput: document.getElementById('ypPlanModeInput'),
         ypPlanNameInput: document.getElementById('ypPlanNameInput'),
         ypPlanSubtitleInput: document.getElementById('ypPlanSubtitleInput'),
+        ypPlanPeriodYearRadio: document.getElementById('ypPlanPeriodYearRadio'),
+        ypPlanPeriodCustomRadio: document.getElementById('ypPlanPeriodCustomRadio'),
+        ypPlanCustomDatesWrap: document.getElementById('ypPlanCustomDatesWrap'),
+        ypPlanStartInput: document.getElementById('ypPlanStartInput'),
+        ypPlanEndInput: document.getElementById('ypPlanEndInput'),
         ypPlanCreateHint: document.getElementById('ypPlanCreateHint'),
         ypCancelPlanBtn: document.getElementById('ypCancelPlanBtn'),
         ypSavePlanBtn: document.getElementById('ypSavePlanBtn'),
         ypSummaryBar: document.getElementById('ypSummaryBar'),
         ypSeparatorsBtn: document.getElementById('ypSeparatorsBtn'),
+        ypMatrixBtn: document.getElementById('ypMatrixBtn'),
         ypCountersBtn: document.getElementById('ypCountersBtn'),
         ypAddCardBtn: document.getElementById('ypAddCardBtn'),
         ypScrollContainer: document.getElementById('ypScrollContainer'),
@@ -12321,15 +12637,23 @@
         ypCardEndInput: document.getElementById('ypCardEndInput'),
         ypCardColorPalette: document.getElementById('ypCardColorPalette'),
         ypCardColorInput: document.getElementById('ypCardColorInput'),
-        ypCardPlansWrap: document.getElementById('ypCardPlansWrap'),
+        ypCardPlansSummary: document.getElementById('ypCardPlansSummary'),
+        ypCardOpenMatrixBtn: document.getElementById('ypCardOpenMatrixBtn'),
         ypCardCountersLabel: document.getElementById('ypCardCountersLabel'),
         ypCardCountersWrap: document.getElementById('ypCardCountersWrap'),
         ypCardNoteInput: document.getElementById('ypCardNoteInput'),
         ypDeleteCardBtn: document.getElementById('ypDeleteCardBtn'),
         ypDuplicateCardBtn: document.getElementById('ypDuplicateCardBtn'),
         ypCancelCardBtn: document.getElementById('ypCancelCardBtn'),
+        ypMatrixModalBackdrop: document.getElementById('ypMatrixModalBackdrop'),
+        ypCloseMatrixModalBtn: document.getElementById('ypCloseMatrixModalBtn'),
+        ypMatrixSearchInput: document.getElementById('ypMatrixSearchInput'),
+        ypMatrixStatsBadge: document.getElementById('ypMatrixStatsBadge'),
+        ypMatrixTableWrap: document.getElementById('ypMatrixTableWrap'),
+        ypDoneMatrixBtn: document.getElementById('ypDoneMatrixBtn'),
         ypCountersModalBackdrop: document.getElementById('ypCountersModalBackdrop'),
         ypCloseCountersModalBtn: document.getElementById('ypCloseCountersModalBtn'),
+        ypCountersModalHint: document.getElementById('ypCountersModalHint'),
         ypCountersList: document.getElementById('ypCountersList'),
         ypAddCounterBtn: document.getElementById('ypAddCounterBtn'),
         ypDoneCountersBtn: document.getElementById('ypDoneCountersBtn'),
@@ -35869,11 +36193,51 @@ self.addEventListener('fetch', (event) => {
         };
       }
 
-      function ypCreateEmptyPlanData(name = 'Nuevo plan anual', subtitle = '') {
+      function ypIsCustomPeriod(planOrData) {
+        const d = (planOrData && planOrData.data) ? planOrData.data : planOrData;
+        return Boolean(d && d.periodMode === 'custom' && d.periodStart && d.periodEnd);
+      }
+
+      function ypFormatShortDateES(iso) {
+        if (typeof iso !== 'string') return '';
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+        if (!m) return iso;
+        return `${m[3]}/${m[2]}/${m[1].slice(2)}`;
+      }
+
+      function ypFormatFullDateES(iso) {
+        if (typeof iso !== 'string') return '';
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+        if (!m) return iso;
+        return `${m[3]}/${m[2]}/${m[1]}`;
+      }
+
+      function ypGetPeriodLabel(planOrData, short = false) {
+        const d = (planOrData && planOrData.data) ? planOrData.data : planOrData;
+        if (!ypIsCustomPeriod(d)) return 'Año natural';
+        const s = d.periodStart <= d.periodEnd ? d.periodStart : d.periodEnd;
+        const e = d.periodStart <= d.periodEnd ? d.periodEnd : d.periodStart;
+        return short
+          ? `${ypFormatShortDateES(s)} – ${ypFormatShortDateES(e)}`
+          : `${ypFormatFullDateES(s)} – ${ypFormatFullDateES(e)}`;
+      }
+
+      function ypCreateEmptyPlanData(name = 'Nuevo plan', subtitle = '', periodCfg = null) {
+        const mode = (periodCfg && periodCfg.periodMode === 'custom' && periodCfg.periodStart && periodCfg.periodEnd)
+          ? 'custom'
+          : 'year';
+        let pStart = (mode === 'custom' && periodCfg.periodStart) ? String(periodCfg.periodStart) : '';
+        let pEnd = (mode === 'custom' && periodCfg.periodEnd) ? String(periodCfg.periodEnd) : '';
+        if (mode === 'custom' && pEnd < pStart) {
+          const tmp = pStart; pStart = pEnd; pEnd = tmp;
+        }
         return {
           version: 1,
-          name: String(name || 'Nuevo plan anual').trim() || 'Nuevo plan anual',
+          name: String(name || 'Nuevo plan').trim() || 'Nuevo plan',
           subtitle: String(subtitle || '').trim(),
+          periodMode: mode,
+          periodStart: pStart,
+          periodEnd: pEnd,
           counters: [], // Sin Viaje ni Vacaciones por defecto en planes nuevos
           items: [],
           separators: [],
@@ -35890,6 +36254,18 @@ self.addEventListener('fetch', (event) => {
           yp.name = isDefault ? 'Plan anual' : 'Plan sin título';
         }
         if (typeof yp.subtitle !== 'string') yp.subtitle = '';
+        if (yp.periodMode !== 'custom' && yp.periodMode !== 'year') yp.periodMode = 'year';
+        if (typeof yp.periodStart !== 'string') yp.periodStart = '';
+        if (typeof yp.periodEnd !== 'string') yp.periodEnd = '';
+        if (yp.periodMode === 'custom') {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(yp.periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(yp.periodEnd)) {
+            yp.periodMode = 'year';
+            yp.periodStart = '';
+            yp.periodEnd = '';
+          } else if (yp.periodEnd < yp.periodStart) {
+            const tmp = yp.periodStart; yp.periodStart = yp.periodEnd; yp.periodEnd = tmp;
+          }
+        }
         if (!Array.isArray(yp.counters)) yp.counters = isDefault ? ypCreateDefaultData().counters : [];
         if (!Array.isArray(yp.items)) yp.items = [];
         if (!Array.isArray(yp.separators)) yp.separators = [];
@@ -36216,7 +36592,61 @@ self.addEventListener('fetch', (event) => {
           return count;
         }
 
-        return { holidayDates, datesByCounterYear, sortedByCounterYear, getYearStats, getCumThrough };
+        function getRangeDates(counter, startISO, endISO) {
+          const byYear = sortedByCounterYear.get(counter.id) || new Map();
+          const out = [];
+          byYear.forEach(list => {
+            for (let i = 0; i < list.length; i++) {
+              const iso = list[i];
+              if (iso >= startISO && iso <= endISO) out.push(iso);
+            }
+          });
+          out.sort();
+          return out;
+        }
+
+        function getRangeStats(counter, startISO, endISO) {
+          const dates = getRangeDates(counter, startISO, endISO);
+          const used = dates.length;
+          const base = counter && counter.target !== null && counter.target !== undefined && counter.target !== ''
+            ? Math.round(Number(counter.target))
+            : null;
+          const hasTarget = Number.isFinite(base) && base > 0;
+          const available = hasTarget ? base : null;
+          return {
+            startISO,
+            endISO,
+            baseAllowance: hasTarget ? base : 0,
+            carryIn: 0,
+            available,
+            used,
+            remaining: hasTarget ? (base - used) : null,
+            hasTarget,
+            dates
+          };
+        }
+
+        function getRangeCumThrough(counter, startISO, throughISO) {
+          const byYear = sortedByCounterYear.get(counter.id) || new Map();
+          let count = 0;
+          byYear.forEach(list => {
+            for (let i = 0; i < list.length; i++) {
+              const iso = list[i];
+              if (iso >= startISO && iso <= throughISO) count++;
+            }
+          });
+          return count;
+        }
+
+        return {
+          holidayDates,
+          datesByCounterYear,
+          sortedByCounterYear,
+          getYearStats,
+          getCumThrough,
+          getRangeStats,
+          getRangeCumThrough
+        };
       }
 
       function ypGetYearSetting(year) {
@@ -36264,6 +36694,54 @@ self.addEventListener('fetch', (event) => {
           cursor = ypAddDays(cursor, 7);
         }
         return weeks;
+      }
+
+      function ypGetISOWeeksForRange(startISO, endISO, leadingWeeks = 0) {
+        let dStart = ypParseDateISO(startISO);
+        let dEnd = ypParseDateISO(endISO);
+        if (!dStart || !dEnd) return [];
+        if (dEnd < dStart) {
+          const tmp = dStart; dStart = dEnd; dEnd = tmp;
+        }
+        const firstInfo = getISOWeekInfo(dStart);
+        const lastInfo = getISOWeekInfo(dEnd);
+        const weeks = [];
+        const leadCount = Math.max(0, Math.min(4, Number(leadingWeeks) || 0));
+        for (let i = leadCount; i >= 1; i--) {
+          const mon = ypAddDays(firstInfo.monday, -7 * i);
+          const info = getISOWeekInfo(mon);
+          weeks.push({ ...info, isLeading: true });
+        }
+        let cursor = new Date(firstInfo.monday);
+        while (cursor <= lastInfo.monday) {
+          const info = getISOWeekInfo(cursor);
+          weeks.push({ ...info, isLeading: false });
+          cursor = ypAddDays(cursor, 7);
+        }
+        return weeks;
+      }
+
+      function ypGetLeadingWeeksForPlan(planRec, year = ypSelectedYear) {
+        const yp = planRec && planRec.data ? planRec.data : ensureYearPlanState();
+        if (ypIsCustomPeriod(yp)) {
+          return Number(yp.customLeadingWeeks) || 0;
+        }
+        const cfg = ypGetYearSetting(year);
+        return Number(cfg.leadingWeeks) || 0;
+      }
+
+      function ypGetActivePlanWeeks(planRec = null, includeLeading = true) {
+        const rec = planRec || ypGetActivePlanRecord();
+        const yp = rec.data;
+        const lead = includeLeading ? ypGetLeadingWeeksForPlan(rec, ypSelectedYear) : 0;
+        if (ypIsCustomPeriod(yp)) {
+          return ypGetISOWeeksForRange(yp.periodStart, yp.periodEnd, lead);
+        }
+        return ypGetISOWeeksForYear(ypSelectedYear, lead);
+      }
+
+      function ypGetPlanTramoKeyPrefix(yp) {
+        return ypIsCustomPeriod(yp) ? `custom_${yp.periodStart}_${yp.periodEnd}` : String(ypSelectedYear);
       }
 
       function ypJumpToCalendarDate(date, mode = 'week') {
@@ -36362,18 +36840,28 @@ self.addEventListener('fetch', (event) => {
         if (!dom.ypSheet) return;
         const planRec = ypGetActivePlanRecord();
         const yp = planRec.data;
+        const isCustom = ypIsCustomPeriod(yp);
         const year = ypSelectedYear;
-        const yearCfg = ypGetYearSetting(year);
-        const leadingWeeks = Number(yearCfg.leadingWeeks) || 0;
-        const weeks = ypGetISOWeeksForYear(year, leadingWeeks);
+        const leadingWeeks = ypGetLeadingWeeksForPlan(planRec, year);
+        const weeks = ypGetActivePlanWeeks(planRec, true);
         const counters = yp.counters;
         const todayISO = formatDateISO(new Date());
         const todayWeekCode = getISOWeekInfo(new Date()).code;
+        const keyPrefix = ypGetPlanTramoKeyPrefix(yp);
+        const periodLabel = isCustom ? ypGetPeriodLabel(yp, false) : String(year);
 
+        if (dom.ypYearNav) dom.ypYearNav.hidden = isCustom;
+        if (dom.ypPeriodRangeChip) {
+          dom.ypPeriodRangeChip.hidden = !isCustom;
+          if (isCustom) {
+            dom.ypPeriodRangeChip.textContent = ypGetPeriodLabel(yp, false);
+            dom.ypPeriodRangeChip.title = `Periodo del plan: ${periodLabel} · Clic para editar`;
+          }
+        }
         if (dom.ypYearLabel) dom.ypYearLabel.textContent = String(year);
         if (dom.ypActivePlanBadge) {
           dom.ypActivePlanBadge.textContent = planRec.name;
-          dom.ypActivePlanBadge.title = planRec.subtitle || 'Hoja en blanco independiente de tareas, notas, eventos y OneNote';
+          dom.ypActivePlanBadge.title = planRec.subtitle || (isCustom ? `Periodo: ${periodLabel}` : 'Hoja en blanco independiente de tareas, notas, eventos y OneNote');
         }
         if (dom.ypDeletePlanBtn) {
           dom.ypDeletePlanBtn.hidden = Boolean(planRec.isDefault);
@@ -36385,39 +36873,54 @@ self.addEventListener('fetch', (event) => {
           dom.ypLeadingWeeksBtn.textContent = leadingWeeks > 0 ? `+${leadingWeeks} prev.` : '+ Previas';
           dom.ypLeadingWeeksBtn.classList.toggle('active', leadingWeeks > 0);
           dom.ypLeadingWeeksBtn.title = leadingWeeks > 0
-            ? 'Ocultar semanas finales del año anterior'
-            : 'Mostrar las 2 últimas semanas del año anterior (como W52–W53)';
+            ? 'Ocultar semanas previas adicionales'
+            : 'Mostrar las 2 últimas semanas anteriores al inicio';
         }
         refreshViewsDropdownYearPlans();
 
-        // Separadores configurados por el usuario para este año
+        // Separadores configurados por el usuario para este año o rango
+        const weekCodeSet = new Set(weeks.map(w => w.code));
         const sepByWeek = new Map();
         yp.separators.forEach(sep => {
-          if (sep && sep.beforeWeekCode && Number(sep.year) === year) {
+          if (!sep || !sep.beforeWeekCode) return;
+          if (isCustom) {
+            if (weekCodeSet.has(sep.beforeWeekCode)) {
+              sepByWeek.set(sep.beforeWeekCode, sep);
+            }
+          } else if (Number(sep.year) === year) {
             sepByWeek.set(sep.beforeWeekCode, sep);
           }
         });
 
-        // Libro contable real por año natural (específico de este plan anual)
+        // Libro contable real por año natural o por periodo personalizado
         const planItems = ypGetItemsForPlan(planRec.id);
         const ledger = ypBuildCounterLedger(yp, planRec.id);
-        const yearStatsByCounter = new Map(counters.map(c => [c.id, ledger.getYearStats(c, year)]));
+        const periodStatsByCounter = new Map(counters.map(c => [
+          c.id,
+          isCustom
+            ? ledger.getRangeStats(c, yp.periodStart, yp.periodEnd)
+            : ledger.getYearStats(c, year)
+        ]));
         const counterById = new Map(counters.map(c => [c.id, c]));
 
         // Agrupar semanas en tramos para poder compactar y calcular subtotales
         const tramos = [];
         let currentTramo = null;
-        let showedMainYearBanner = false;
+        let showedMainBanner = false;
+        let prevIsoYear = null;
 
         weeks.forEach((weekInfo, idx) => {
           const customSep = sepByWeek.get(weekInfo.code);
           const isFirst = idx === 0;
-          const needAutoYearBanner = !showedMainYearBanner && !weekInfo.isLeading && !customSep;
+          const needAutoBanner = isCustom
+            ? (!showedMainBanner && !weekInfo.isLeading && !customSep)
+              || (showedMainBanner && !weekInfo.isLeading && !customSep && prevIsoYear !== null && weekInfo.isoYear !== prevIsoYear)
+            : (!showedMainBanner && !weekInfo.isLeading && !customSep);
 
           if (customSep) {
-            if (!weekInfo.isLeading) showedMainYearBanner = true;
+            if (!weekInfo.isLeading) showedMainBanner = true;
             currentTramo = {
-              key: `${year}_sep_${customSep.id}`,
+              key: `${keyPrefix}_sep_${customSep.id}`,
               label: customSep.label || `Tramo W${weekInfo.week}`,
               meta: `Desde W${weekInfo.week}`,
               color: customSep.color || '#0f172a',
@@ -36426,12 +36929,15 @@ self.addEventListener('fetch', (event) => {
               weeks: []
             };
             tramos.push(currentTramo);
-          } else if (isFirst || needAutoYearBanner) {
-            if (!weekInfo.isLeading) showedMainYearBanner = true;
-            const autoYear = weekInfo.isLeading ? weekInfo.isoYear : year;
+          } else if (isFirst || needAutoBanner) {
+            if (!weekInfo.isLeading) showedMainBanner = true;
+            const autoYear = weekInfo.isLeading ? weekInfo.isoYear : (isCustom ? weekInfo.isoYear : year);
+            const autoLabel = (isCustom && !weekInfo.isLeading && !prevIsoYear)
+              ? `${planRec.name} · ${periodLabel}`
+              : String(autoYear);
             currentTramo = {
-              key: `${year}_auto_${autoYear}_${weekInfo.isLeading ? 'lead' : 'main'}`,
-              label: String(autoYear),
+              key: `${keyPrefix}_auto_${autoYear}_${weekInfo.isLeading ? 'lead' : 'main'}`,
+              label: autoLabel,
               meta: weekInfo.isLeading ? 'Semanas previas' : '',
               color: '#0f172a',
               repeatHeader: true,
@@ -36442,8 +36948,8 @@ self.addEventListener('fetch', (event) => {
           }
           if (!currentTramo) {
             currentTramo = {
-              key: `${year}_auto_${year}`,
-              label: String(year),
+              key: `${keyPrefix}_auto_main`,
+              label: periodLabel,
               meta: '',
               color: '#0f172a',
               repeatHeader: true,
@@ -36452,6 +36958,7 @@ self.addEventListener('fetch', (event) => {
             };
             tramos.push(currentTramo);
           }
+          if (!weekInfo.isLeading) prevIsoYear = weekInfo.isoYear;
           currentTramo.weeks.push(weekInfo);
         });
 
@@ -36460,8 +36967,8 @@ self.addEventListener('fetch', (event) => {
         if (dom.ypToggleAllTramosBtn) {
           dom.ypToggleAllTramosBtn.textContent = allCollapsed ? 'Expandir' : 'Compactar';
           dom.ypToggleAllTramosBtn.title = allCollapsed
-            ? 'Expandir todos los tramos del año'
-            : 'Compactar todos los tramos del año';
+            ? 'Expandir todos los tramos del plan'
+            : 'Compactar todos los tramos del plan';
         }
 
         const sheet = dom.ypSheet;
@@ -36808,33 +37315,58 @@ self.addEventListener('fetch', (event) => {
                 const tipParts = [];
                 let anyOver = false;
 
-                yrKeys.forEach(yk => {
-                  const yrSet = yrMap.get(yk);
-                  const wCount = yrSet.size;
-                  const lastIsoInYr = [...yrSet].sort().pop();
-                  const yCum = ledger.getCumThrough(counter, yk, lastIsoInYr);
-                  const st = ledger.getYearStats(counter, yk);
-                  const target = st.available;
-                  if (target !== null && yCum > target) anyOver = true;
+                if (isCustom) {
+                  const allDatesInWeek = [];
+                  yrKeys.forEach(yk => { yrMap.get(yk).forEach(iso => allDatesInWeek.push(iso)); });
+                  allDatesInWeek.sort();
+                  const lastIso = allDatesInWeek.pop();
+                  const rCum = ledger.getRangeCumThrough(counter, yp.periodStart, lastIso);
+                  const st = periodStatsByCounter.get(counter.id);
+                  const target = st ? st.available : null;
+                  if (target !== null && rCum > target) anyOver = true;
 
                   let text = '';
                   if (counter.format === 'week') {
-                    text = String(wCount);
+                    text = String(weekTotal);
                   } else if (counter.format === 'cum') {
-                    text = target !== null ? `${yCum}/${target}` : String(yCum);
+                    text = target !== null ? `${rCum}/${target}` : String(rCum);
                   } else if (counter.format === 'week_seg') {
-                    text = target !== null ? `${wCount}/${sCum}/${target}` : `${wCount}/${sCum}`;
+                    text = target !== null ? `${weekTotal}/${sCum}/${target}` : `${weekTotal}/${sCum}`;
                   } else {
-                    text = target !== null ? `${wCount}/${yCum}/${target}` : `${wCount}/${yCum}`;
+                    text = target !== null ? `${weekTotal}/${rCum}/${target}` : `${weekTotal}/${rCum}`;
                   }
-                  const prefix = (yrKeys.length > 1 || yk !== year) ? `${String(yk).slice(2)}:` : '';
-                  lines.push(`${prefix}${text}`);
+                  lines.push(text);
+                  const availInfo = target !== null ? ` / ${target} d disp. · quedan ${target - rCum} d` : '';
+                  tipParts.push(`${periodLabel}: ${weekTotal} d sem. · ${rCum} d acum.${availInfo}`);
+                } else {
+                  yrKeys.forEach(yk => {
+                    const yrSet = yrMap.get(yk);
+                    const wCount = yrSet.size;
+                    const lastIsoInYr = [...yrSet].sort().pop();
+                    const yCum = ledger.getCumThrough(counter, yk, lastIsoInYr);
+                    const st = ledger.getYearStats(counter, yk);
+                    const target = st.available;
+                    if (target !== null && yCum > target) anyOver = true;
 
-                  const availInfo = target !== null
-                    ? ` / ${target} d disp.${st.carryIn > 0 ? ` (${st.baseAllowance} + ${st.carryIn} ant.)` : ''} · quedan ${target - yCum} d`
-                    : '';
-                  tipParts.push(`${yk}: ${wCount} d sem. · ${yCum} d acum.${availInfo}`);
-                });
+                    let text = '';
+                    if (counter.format === 'week') {
+                      text = String(wCount);
+                    } else if (counter.format === 'cum') {
+                      text = target !== null ? `${yCum}/${target}` : String(yCum);
+                    } else if (counter.format === 'week_seg') {
+                      text = target !== null ? `${wCount}/${sCum}/${target}` : `${wCount}/${sCum}`;
+                    } else {
+                      text = target !== null ? `${wCount}/${yCum}/${target}` : `${wCount}/${yCum}`;
+                    }
+                    const prefix = (yrKeys.length > 1 || yk !== year) ? `${String(yk).slice(2)}:` : '';
+                    lines.push(`${prefix}${text}`);
+
+                    const availInfo = target !== null
+                      ? ` / ${target} d disp.${st.carryIn > 0 ? ` (${st.baseAllowance} + ${st.carryIn} ant.)` : ''} · quedan ${target - yCum} d`
+                      : '';
+                    tipParts.push(`${yk}: ${wCount} d sem. · ${yCum} d acum.${availInfo}`);
+                  });
+                }
 
                 if (lines.length === 1) {
                   cell.textContent = lines[0];
@@ -36849,11 +37381,11 @@ self.addEventListener('fetch', (event) => {
                 }
 
                 if (anyOver) cell.classList.add('is-over-target');
-                const rulePart = (counter.weekdaysOnly || counter.excludeHolidays || counter.carryOver)
+                const rulePart = (counter.weekdaysOnly || counter.excludeHolidays || (!isCustom && counter.carryOver))
                   ? `\nReglas: ${[
                     counter.weekdaysOnly ? 'L–V' : '',
                     counter.excludeHolidays ? 'sin festivos' : '',
-                    counter.carryOver ? 'acumula sobrantes' : ''
+                    (!isCustom && counter.carryOver) ? 'acumula sobrantes' : ''
                   ].filter(Boolean).join(', ')}`
                   : '';
                 cell.title = `${counter.name}\n${tipParts.join('\n')}${rulePart}`;
@@ -36886,30 +37418,32 @@ self.addEventListener('fetch', (event) => {
           }
         });
 
-        // Pie de tabla con totales reales del año natural seleccionado
+        // Pie de tabla con totales reales del año natural o periodo personalizado
         const footer = document.createElement('div');
         footer.className = 'yp-grid-row yp-sheet-footer';
         const fLabel = document.createElement('div');
         fLabel.className = 'yp-footer-label';
-        fLabel.innerHTML = `<span>Total real año ${year} (independiente de semanas previas)</span><span>Clic en W# para abrir en Calendario · Clic en cualquier celda para añadir tarjeta</span>`;
+        fLabel.innerHTML = isCustom
+          ? `<span>Total periodo ${periodLabel} (independiente de semanas previas)</span><span>Clic en W# para abrir en Calendario · Clic en cualquier celda para añadir tarjeta</span>`
+          : `<span>Total real año ${year} (independiente de semanas previas)</span><span>Clic en W# para abrir en Calendario · Clic en cualquier celda para añadir tarjeta</span>`;
         footer.appendChild(fLabel);
         counters.forEach(counter => {
           const tCell = document.createElement('div');
           tCell.className = 'yp-footer-total';
-          const st = yearStatsByCounter.get(counter.id);
+          const st = periodStatsByCounter.get(counter.id);
           tCell.textContent = st.hasTarget ? `${st.used} / ${st.available}` : `${st.used} d`;
           if (st.hasTarget) {
-            tCell.title = `${counter.name} ${year}: ${st.used} usados · ${st.available} disp.${st.carryIn > 0 ? ` (${st.baseAllowance} cupo + ${st.carryIn} ant.)` : ''} · quedan ${st.remaining} d`;
+            tCell.title = `${counter.name} (${periodLabel}): ${st.used} usados · ${st.available} disp.${st.carryIn > 0 ? ` (${st.baseAllowance} cupo + ${st.carryIn} ant.)` : ''} · quedan ${st.remaining} d`;
           }
           footer.appendChild(tCell);
         });
         sheet.appendChild(footer);
 
-        // Barra resumen en la toolbar superior (año natural real)
+        // Barra resumen en la toolbar superior
         if (dom.ypSummaryBar) {
           dom.ypSummaryBar.innerHTML = '';
           counters.forEach(counter => {
-            const st = yearStatsByCounter.get(counter.id);
+            const st = periodStatsByCounter.get(counter.id);
             const pill = document.createElement('span');
             pill.className = 'yp-summary-pill';
             pill.style.background = counter.color || '#e5e7eb';
@@ -36917,7 +37451,7 @@ self.addEventListener('fetch', (event) => {
             const carryTag = st.carryIn > 0 ? ` (+${st.carryIn})` : '';
             pill.textContent = `${counter.symbol || '∑'} ${counter.name}: ${st.used}${st.hasTarget ? `/${st.available}` : ''} d${carryTag}`;
             if (st.hasTarget) {
-              pill.title = `${year}: cupo ${st.baseAllowance} d${st.carryIn > 0 ? ` + ${st.carryIn} d no consumidos previos` : ''} = ${st.available} d · Usados: ${st.used} d · Quedan: ${st.remaining} d`;
+              pill.title = `${periodLabel}: cupo ${st.baseAllowance} d${st.carryIn > 0 ? ` + ${st.carryIn} d no consumidos previos` : ''} = ${st.available} d · Usados: ${st.used} d · Quedan: ${st.remaining} d`;
             }
             dom.ypSummaryBar.appendChild(pill);
           });
@@ -36963,31 +37497,217 @@ self.addEventListener('fetch', (event) => {
         dom.ypCardColorPalette.appendChild(custom);
       }
 
-      function ypRenderCardPlanChecks(selectedPlanIds = []) {
-        if (!dom.ypCardPlansWrap) return;
+      function ypRenderCardPlanSummary(selectedPlanIds = []) {
+        if (!dom.ypCardPlansSummary) return;
         const plans = ypGetAllPlans();
         const sel = new Set(selectedPlanIds);
-        dom.ypCardPlansWrap.innerHTML = '';
-        plans.forEach(p => {
-          const lbl = document.createElement('label');
-          lbl.className = 'yp-counter-check';
-          lbl.style.background = sel.has(p.id) ? '#eff6ff' : 'var(--bg-surface)';
-          lbl.style.borderColor = sel.has(p.id) ? '#93c5fd' : 'var(--border-strong)';
-          lbl.style.color = 'var(--text-primary)';
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.value = p.id;
-          cb.checked = sel.has(p.id);
-          cb.addEventListener('change', () => {
-            lbl.style.background = cb.checked ? '#eff6ff' : 'var(--bg-surface)';
-            lbl.style.borderColor = cb.checked ? '#93c5fd' : 'var(--border-strong)';
-          });
+        dom.ypCardPlansSummary.innerHTML = '';
+        const matched = plans.filter(p => sel.has(p.id));
+        if (matched.length === 0) {
           const span = document.createElement('span');
-          span.textContent = p.name;
-          lbl.appendChild(cb);
-          lbl.appendChild(span);
-          dom.ypCardPlansWrap.appendChild(lbl);
+          span.textContent = 'Sin asignar';
+          dom.ypCardPlansSummary.appendChild(span);
+          return;
+        }
+        matched.forEach(p => {
+          const pill = document.createElement('span');
+          pill.className = 'yp-card-plan-pill';
+          pill.textContent = p.name;
+          dom.ypCardPlansSummary.appendChild(pill);
         });
+      }
+
+      /* -------------------- Modal: Matriz de tarjetas por plan -------------------- */
+      function ypRenderMatrix() {
+        if (!dom.ypMatrixTableWrap) return;
+        const plans = ypGetAllPlans();
+        const allItems = ypGetSharedItems();
+        const query = (dom.ypMatrixSearchInput && dom.ypMatrixSearchInput.value || '').trim().toLowerCase();
+
+        // Ordenar tarjetas cronológicamente por fecha de inicio, luego fecha de fin, luego título
+        const sortedItems = [...allItems].sort((a, b) => {
+          const sa = (a && a.startDate) || '';
+          const sb = (b && b.startDate) || '';
+          if (sa !== sb) return sa.localeCompare(sb);
+          const ea = (a && a.endDate) || sa;
+          const eb = (b && b.endDate) || sb;
+          if (ea !== eb) return ea.localeCompare(eb);
+          return ((a && a.title) || '').localeCompare((b && b.title) || '', 'es', { sensitivity: 'base' });
+        });
+
+        const visibleItems = query
+          ? sortedItems.filter(it => {
+            const hay = `${it.title || ''} ${it.startDate || ''} ${it.endDate || ''} ${it.note || ''}`.toLowerCase();
+            return hay.includes(query);
+          })
+          : sortedItems;
+
+        if (dom.ypMatrixStatsBadge) {
+          const shownTxt = query ? `${visibleItems.length}/${sortedItems.length}` : String(sortedItems.length);
+          dom.ypMatrixStatsBadge.textContent = `${shownTxt} tarjetas · ${plans.length} ${plans.length === 1 ? 'plan' : 'planes'}`;
+        }
+
+        dom.ypMatrixTableWrap.innerHTML = '';
+        if (sortedItems.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'yp-manage-empty';
+          empty.style.margin = '12px';
+          empty.textContent = 'Todavía no hay tarjetas en ningún plan. Crea una con «+ Tarjeta».';
+          dom.ypMatrixTableWrap.appendChild(empty);
+          return;
+        }
+        if (visibleItems.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'yp-manage-empty';
+          empty.style.margin = '12px';
+          empty.textContent = 'Ninguna tarjeta coincide con la búsqueda.';
+          dom.ypMatrixTableWrap.appendChild(empty);
+          return;
+        }
+
+        // Conteo de tarjetas por plan (para cabecera)
+        const countByPlan = new Map(plans.map(p => [p.id, 0]));
+        sortedItems.forEach(item => {
+          ypGetItemPlanIds(item).forEach(pid => {
+            if (countByPlan.has(pid)) countByPlan.set(pid, countByPlan.get(pid) + 1);
+          });
+        });
+
+        const table = document.createElement('table');
+        table.className = 'yp-matrix-table';
+
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        const cardTh = document.createElement('th');
+        cardTh.className = 'yp-matrix-col-card';
+        cardTh.textContent = 'Fecha / Tarjeta';
+        headRow.appendChild(cardTh);
+
+        const countEls = new Map();
+        plans.forEach(plan => {
+          const th = document.createElement('th');
+          const titleSpan = document.createElement('span');
+          titleSpan.textContent = plan.name;
+          th.appendChild(titleSpan);
+          const subSpan = document.createElement('span');
+          subSpan.className = 'yp-matrix-plan-sub';
+          const periodTag = ypIsCustomPeriod(plan.data) ? ypGetPeriodLabel(plan.data, true) : 'Año';
+          const cnt = countByPlan.get(plan.id) || 0;
+          subSpan.textContent = `${periodTag} · ${cnt}`;
+          th.appendChild(subSpan);
+          th.title = `${plan.name} (${ypIsCustomPeriod(plan.data) ? ypGetPeriodLabel(plan.data, false) : 'Año natural'})`;
+          countEls.set(plan.id, { el: subSpan, periodTag });
+          headRow.appendChild(th);
+        });
+        thead.appendChild(headRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        visibleItems.forEach(item => {
+          const tr = document.createElement('tr');
+          const cardTd = document.createElement('td');
+          cardTd.className = 'yp-matrix-cell-card';
+
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'yp-matrix-card-row';
+
+          const swatch = document.createElement('span');
+          swatch.className = 'yp-matrix-swatch';
+          swatch.style.background = item.color || '#93c5fd';
+          rowDiv.appendChild(swatch);
+
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'yp-matrix-card-info';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'yp-matrix-card-title';
+          titleEl.textContent = item.title || '(Sin título)';
+          titleEl.title = `${item.title || '(Sin título)'} — Clic para editar tarjeta`;
+          titleEl.addEventListener('click', () => {
+            ypOpenCardModal(item);
+          });
+          infoDiv.appendChild(titleEl);
+
+          const dateEl = document.createElement('div');
+          dateEl.className = 'yp-matrix-card-date';
+          const sameDay = !item.endDate || item.endDate === item.startDate;
+          dateEl.textContent = sameDay
+            ? ypFormatFullDateES(item.startDate)
+            : `${ypFormatFullDateES(item.startDate)} → ${ypFormatFullDateES(item.endDate)}`;
+          infoDiv.appendChild(dateEl);
+
+          rowDiv.appendChild(infoDiv);
+          cardTd.appendChild(rowDiv);
+          tr.appendChild(cardTd);
+
+          const activeSet = new Set(ypGetItemPlanIds(item));
+          plans.forEach(plan => {
+            const td = document.createElement('td');
+            td.className = 'yp-matrix-cell-check' + (activeSet.has(plan.id) ? ' is-checked' : '');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = activeSet.has(plan.id);
+            cb.setAttribute('aria-label', `Mostrar «${item.title || 'tarjeta'}» en «${plan.name}»`);
+
+            const applyToggle = (checked) => {
+              const currentIds = ypGetItemPlanIds(item);
+              const nextSet = new Set(currentIds);
+              if (checked) {
+                nextSet.add(plan.id);
+              } else {
+                if (nextSet.size <= 1 && nextSet.has(plan.id)) {
+                  cb.checked = true;
+                  if (typeof showToast === 'function') {
+                    showToast('Cada tarjeta debe aparecer en al menos un plan (o elimínala desde su ficha).', 'warning');
+                  }
+                  return;
+                }
+                nextSet.delete(plan.id);
+              }
+              const wasInPlan = currentIds.includes(plan.id);
+              item.planIds = [...nextSet];
+              const isInPlan = nextSet.has(plan.id);
+              td.classList.toggle('is-checked', isInPlan);
+              if (wasInPlan !== isInPlan) {
+                const newCount = (countByPlan.get(plan.id) || 0) + (isInPlan ? 1 : -1);
+                countByPlan.set(plan.id, Math.max(0, newCount));
+                const meta = countEls.get(plan.id);
+                if (meta && meta.el) {
+                  meta.el.textContent = `${meta.periodTag} · ${Math.max(0, newCount)}`;
+                }
+                persistState();
+                renderYearPlanView();
+              }
+            };
+
+            cb.addEventListener('change', () => applyToggle(cb.checked));
+            td.addEventListener('click', (e) => {
+              if (e.target === cb) return;
+              cb.checked = !cb.checked;
+              applyToggle(cb.checked);
+            });
+
+            td.appendChild(cb);
+            tr.appendChild(td);
+          });
+
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        dom.ypMatrixTableWrap.appendChild(table);
+      }
+
+      function ypOpenMatrixModal() {
+        if (!dom.ypMatrixModalBackdrop) return;
+        ypRenderMatrix();
+        dom.ypMatrixModalBackdrop.classList.add('open');
+        setTimeout(() => {
+          if (dom.ypMatrixSearchInput) dom.ypMatrixSearchInput.focus();
+        }, 30);
+      }
+
+      function ypCloseMatrixModal() {
+        if (dom.ypMatrixModalBackdrop) dom.ypMatrixModalBackdrop.classList.remove('open');
       }
 
       function ypRenderCardCounterChecks(selectedIds = []) {
@@ -37027,12 +37747,14 @@ self.addEventListener('fetch', (event) => {
         if (!dom.ypCardModalBackdrop) return;
         const planRec = ypGetActivePlanRecord();
         const isEdit = Boolean(data && data.id);
-        const defaultDate = formatDateISO(new Date(ypSelectedYear, new Date().getMonth(), new Date().getDate()));
+        const defaultDate = ypIsCustomPeriod(planRec.data)
+          ? planRec.data.periodStart
+          : formatDateISO(new Date(ypSelectedYear, new Date().getMonth(), new Date().getDate()));
         const startDate = data.startDate || defaultDate;
         const endDate = data.endDate || startDate;
         const color = data.color || '#93c5fd';
 
-        if (dom.ypCardModalTitle) dom.ypCardModalTitle.textContent = isEdit ? 'Editar tarjeta (Plan anual)' : 'Nueva tarjeta en Plan anual';
+        if (dom.ypCardModalTitle) dom.ypCardModalTitle.textContent = isEdit ? `Editar tarjeta (${planRec.name})` : `Nueva tarjeta en ${planRec.name}`;
         if (dom.ypCardIdInput) dom.ypCardIdInput.value = isEdit ? data.id : '';
         if (dom.ypCardTitleInput) dom.ypCardTitleInput.value = data.title || '';
         if (dom.ypCardStartInput) dom.ypCardStartInput.value = startDate;
@@ -37048,7 +37770,7 @@ self.addEventListener('fetch', (event) => {
         const selectedCounterIds = ypGetItemCounterIdsForPlan(data, planRec.id);
 
         ypRenderColorPalette(color);
-        ypRenderCardPlanChecks(selectedPlanIds);
+        ypRenderCardPlanSummary(selectedPlanIds);
         ypRenderCardCounterChecks(selectedCounterIds);
 
         dom.ypCardModalBackdrop.classList.add('open');
@@ -37071,9 +37793,6 @@ self.addEventListener('fetch', (event) => {
         let endDate = (dom.ypCardEndInput && dom.ypCardEndInput.value || '').trim();
         const color = (dom.ypCardColorInput && dom.ypCardColorInput.value || '#93c5fd').trim();
         const note = (dom.ypCardNoteInput && dom.ypCardNoteInput.value || '').trim();
-        const planIds = dom.ypCardPlansWrap
-          ? [...dom.ypCardPlansWrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value)
-          : [planRec.id];
         const activePlanCounterIds = dom.ypCardCountersWrap
           ? [...dom.ypCardCountersWrap.querySelectorAll('input[type="checkbox"]:checked')].map(el => el.value)
           : [];
@@ -37087,10 +37806,6 @@ self.addEventListener('fetch', (event) => {
           if (typeof showToast === 'function') showToast('Selecciona una fecha de inicio.', 'warning');
           return;
         }
-        if (planIds.length === 0) {
-          if (typeof showToast === 'function') showToast('Selecciona al menos un plan anual (o usa Eliminar).', 'warning');
-          return;
-        }
         if (!endDate) endDate = startDate;
         if (endDate < startDate) {
           const tmp = startDate;
@@ -37099,17 +37814,18 @@ self.addEventListener('fetch', (event) => {
         }
 
         const idx = id ? sharedItems.findIndex(x => x && x.id === id) : -1;
+        // La asignación entre planes se gestiona en la matriz; al editar se conservan los planes existentes
+        const planIds = (idx >= 0)
+          ? ypGetItemPlanIds(sharedItems[idx])
+          : [planRec.id];
+        if (!planIds.includes(planRec.id) && idx < 0) {
+          planIds.push(planRec.id);
+        }
         const prevCounterMap = (idx >= 0 && sharedItems[idx].counterIdsByPlan && typeof sharedItems[idx].counterIdsByPlan === 'object')
           ? { ...sharedItems[idx].counterIdsByPlan }
           : {};
         // Actualizar únicamente los sumatorios del plan activo; los de otros planes se preservan
         prevCounterMap[planRec.id] = activePlanCounterIds;
-
-        // Limpiar sumatorios de planes desmarcados si ya no muestran la tarjeta
-        const planSet = new Set(planIds);
-        Object.keys(prevCounterMap).forEach(pid => {
-          if (!planSet.has(pid)) delete prevCounterMap[pid];
-        });
 
         const payload = {
           id: id || ypGenId('ypi'),
@@ -37131,6 +37847,7 @@ self.addEventListener('fetch', (event) => {
         persistState();
         ypCloseCardModal();
         renderYearPlanView();
+        if (dom.ypMatrixModalBackdrop && dom.ypMatrixModalBackdrop.classList.contains('open')) ypRenderMatrix();
       }
 
       /* -------------------- Modal: Columnas contadoras (∑) -------------------- */
@@ -37194,30 +37911,44 @@ self.addEventListener('fetch', (event) => {
             renderYearPlanView();
           });
 
-          const currentYearTarget = ypGetCounterTargetForYear(counter, ypSelectedYear);
+          const isCustomPlan = ypIsCustomPeriod(yp);
+          const currentTarget = isCustomPlan
+            ? (counter.target ? Math.round(Number(counter.target)) : null)
+            : ypGetCounterTargetForYear(counter, ypSelectedYear);
           const targetInput = document.createElement('input');
           targetInput.type = 'number';
           targetInput.min = '1';
-          targetInput.max = '366';
+          targetInput.max = '9999';
           targetInput.className = 'input-control';
-          targetInput.style.width = '88px';
-          targetInput.placeholder = `Cupo ${ypSelectedYear}`;
-          targetInput.title = `Días base disponibles en ${ypSelectedYear} (independiente de otros años)`;
-          targetInput.value = currentYearTarget ? String(currentYearTarget) : '';
+          targetInput.style.width = '92px';
+          targetInput.placeholder = isCustomPlan ? 'Cupo periodo' : `Cupo ${ypSelectedYear}`;
+          targetInput.title = isCustomPlan
+            ? `Días base disponibles en el periodo (${ypGetPeriodLabel(yp, true)})`
+            : `Días base disponibles en ${ypSelectedYear} (independiente de otros años)`;
+          targetInput.value = currentTarget ? String(currentTarget) : '';
           targetInput.addEventListener('change', () => {
-            if (!counter.targetsByYear || typeof counter.targetsByYear !== 'object') {
-              counter.targetsByYear = {};
-            }
             const raw = targetInput.value.trim();
-            if (raw === '') {
-              delete counter.targetsByYear[String(ypSelectedYear)];
-            } else {
-              const n = Number(raw);
-              const clean = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
-              if (clean) {
-                counter.targetsByYear[String(ypSelectedYear)] = clean;
+            if (isCustomPlan) {
+              if (raw === '') {
+                counter.target = null;
               } else {
+                const n = Number(raw);
+                counter.target = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+              }
+            } else {
+              if (!counter.targetsByYear || typeof counter.targetsByYear !== 'object') {
+                counter.targetsByYear = {};
+              }
+              if (raw === '') {
                 delete counter.targetsByYear[String(ypSelectedYear)];
+              } else {
+                const n = Number(raw);
+                const clean = Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+                if (clean) {
+                  counter.targetsByYear[String(ypSelectedYear)] = clean;
+                } else {
+                  delete counter.targetsByYear[String(ypSelectedYear)];
+                }
               }
             }
             persistState();
@@ -37260,34 +37991,40 @@ self.addEventListener('fetch', (event) => {
           holLabel.appendChild(holCb);
           holLabel.appendChild(holTxt);
 
-          const carryLabel = document.createElement('label');
-          carryLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;';
-          const carryCb = document.createElement('input');
-          carryCb.type = 'checkbox';
-          carryCb.checked = Boolean(counter.carryOver);
-          carryCb.addEventListener('change', () => {
-            counter.carryOver = carryCb.checked;
-            persistState();
-            ypRenderCountersList();
-            renderYearPlanView();
-          });
-          const carryTxt = document.createElement('span');
-          carryTxt.textContent = 'Acumular sobrantes entre años';
-          carryLabel.appendChild(carryCb);
-          carryLabel.appendChild(carryTxt);
-
-          const stPreview = ypBuildCounterLedger(yp, activeYearPlanId).getYearStats(counter, ypSelectedYear);
+          const stLedger = ypBuildCounterLedger(yp, activeYearPlanId);
+          const stPreview = isCustomPlan
+            ? stLedger.getRangeStats(counter, yp.periodStart, yp.periodEnd)
+            : stLedger.getYearStats(counter, ypSelectedYear);
           const previewSpan = document.createElement('span');
           previewSpan.style.cssText = 'font-weight:600;color:var(--text-primary);margin-left:auto;';
           if (stPreview.hasTarget) {
-            previewSpan.textContent = stPreview.carryIn > 0
-              ? `${ypSelectedYear}: ${stPreview.baseAllowance} + ${stPreview.carryIn} ant. = ${stPreview.available} disp.`
-              : `${ypSelectedYear}: ${stPreview.available} disp. (${stPreview.remaining} rest.)`;
+            previewSpan.textContent = isCustomPlan
+              ? `Periodo: ${stPreview.available} disp. (${stPreview.remaining} rest.)`
+              : (stPreview.carryIn > 0
+                ? `${ypSelectedYear}: ${stPreview.baseAllowance} + ${stPreview.carryIn} ant. = ${stPreview.available} disp.`
+                : `${ypSelectedYear}: ${stPreview.available} disp. (${stPreview.remaining} rest.)`);
           }
 
           optsWrap.appendChild(wdLabel);
           optsWrap.appendChild(holLabel);
-          optsWrap.appendChild(carryLabel);
+          if (!isCustomPlan) {
+            const carryLabel = document.createElement('label');
+            carryLabel.style.cssText = 'display:inline-flex;align-items:center;gap:4px;cursor:pointer;';
+            const carryCb = document.createElement('input');
+            carryCb.type = 'checkbox';
+            carryCb.checked = Boolean(counter.carryOver);
+            carryCb.addEventListener('change', () => {
+              counter.carryOver = carryCb.checked;
+              persistState();
+              ypRenderCountersList();
+              renderYearPlanView();
+            });
+            const carryTxt = document.createElement('span');
+            carryTxt.textContent = 'Acumular sobrantes entre años';
+            carryLabel.appendChild(carryCb);
+            carryLabel.appendChild(carryTxt);
+            optsWrap.appendChild(carryLabel);
+          }
           if (stPreview.hasTarget) optsWrap.appendChild(previewSpan);
 
           const upBtn = document.createElement('button');
@@ -37348,7 +38085,9 @@ self.addEventListener('fetch', (event) => {
       /* -------------------- Modal: Separadores / Tramos -------------------- */
       function ypAddSeparatorAtWeek(weekCode, label = '') {
         const yp = ensureYearPlanState();
-        const existing = yp.separators.find(s => Number(s.year) === ypSelectedYear && s.beforeWeekCode === weekCode);
+        const planRec = ypGetActivePlanRecord();
+        const isCustom = ypIsCustomPeriod(planRec.data);
+        const existing = yp.separators.find(s => s && s.beforeWeekCode === weekCode && (isCustom || Number(s.year) === ypSelectedYear));
         if (!existing) {
           yp.separators.push({
             id: ypGenId('yps'),
@@ -37383,22 +38122,27 @@ self.addEventListener('fetch', (event) => {
 
       function ypRenderSeparatorsList() {
         if (!dom.ypSeparatorsList) return;
-        const yp = ensureYearPlanState();
-        const weeks = ypGetISOWeeksForYear(ypSelectedYear, 0);
+        const planRec = ypGetActivePlanRecord();
+        const yp = planRec.data;
+        const isCustom = ypIsCustomPeriod(yp);
+        const weeks = ypGetActivePlanWeeks(planRec, false);
+        const weekCodeSet = new Set(weeks.map(w => w.code));
         if (dom.ypNewSepWeekSelect) {
           const currentVal = dom.ypNewSepWeekSelect.value;
           const fallbackCode = weeks[Math.min(12, weeks.length - 1)] ? weeks[Math.min(12, weeks.length - 1)].code : '';
           ypPopulateSeparatorWeekOptions(dom.ypNewSepWeekSelect, weeks, currentVal && weeks.some(w => w.code === currentVal) ? currentVal : fallbackCode);
         }
         const yearSeps = yp.separators
-          .filter(s => Number(s.year) === ypSelectedYear)
+          .filter(s => s && s.beforeWeekCode && (isCustom ? weekCodeSet.has(s.beforeWeekCode) : Number(s.year) === ypSelectedYear))
           .sort((a, b) => (a.beforeWeekCode || '').localeCompare(b.beforeWeekCode || ''));
 
         dom.ypSeparatorsList.innerHTML = '';
         if (yearSeps.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'yp-manage-empty';
-          empty.textContent = `No hay separadores personalizados en ${ypSelectedYear}. Elige entre qué semanas colocarlo arriba y pulsa «Añadir separador».`;
+          empty.textContent = isCustom
+            ? `No hay separadores personalizados en este periodo (${ypGetPeriodLabel(yp, true)}). Elige entre qué semanas colocarlo arriba y pulsa «Añadir separador».`
+            : `No hay separadores personalizados en ${ypSelectedYear}. Elige entre qué semanas colocarlo arriba y pulsa «Añadir separador».`;
           dom.ypSeparatorsList.appendChild(empty);
           return;
         }
@@ -37478,7 +38222,7 @@ self.addEventListener('fetch', (event) => {
 
       function ypOpenSeparatorsModal(defaultWeekCode = '') {
         if (!dom.ypSeparatorsModalBackdrop) return;
-        const weeks = ypGetISOWeeksForYear(ypSelectedYear, 0);
+        const weeks = ypGetActivePlanWeeks(ypGetActivePlanRecord(), false);
         if (dom.ypNewSepWeekSelect) {
           const fallbackCode = defaultWeekCode || (weeks[Math.min(12, weeks.length - 1)] ? weeks[Math.min(12, weeks.length - 1)].code : '');
           ypPopulateSeparatorWeekOptions(dom.ypNewSepWeekSelect, weeks, fallbackCode);
@@ -37492,14 +38236,58 @@ self.addEventListener('fetch', (event) => {
       }
 
       /* -------------------- Modal: Crear / Editar Plan anual -------------------- */
+      function ypSyncPlanPeriodUI() {
+        const isCustom = Boolean(dom.ypPlanPeriodCustomRadio && dom.ypPlanPeriodCustomRadio.checked);
+        if (dom.ypPlanCustomDatesWrap) dom.ypPlanCustomDatesWrap.hidden = !isCustom;
+        if (isCustom) {
+          if (dom.ypPlanStartInput && !dom.ypPlanStartInput.value) {
+            dom.ypPlanStartInput.value = `${ypSelectedYear}-09-01`;
+          }
+          if (dom.ypPlanEndInput && !dom.ypPlanEndInput.value) {
+            dom.ypPlanEndInput.value = `${ypSelectedYear + 1}-06-30`;
+          }
+        }
+      }
+
+      function ypApplyPeriodPreset(preset) {
+        if (!dom.ypPlanStartInput || !dom.ypPlanEndInput) return;
+        const y = ypSelectedYear;
+        let s = '';
+        let e = '';
+        switch (preset) {
+          case 'course': s = `${y}-09-01`; e = `${y + 1}-06-30`; break;
+          case 'q1': s = `${y}-01-01`; e = `${y}-03-31`; break;
+          case 'q2': s = `${y}-04-01`; e = `${y}-06-30`; break;
+          case 'q3': s = `${y}-07-01`; e = `${y}-09-30`; break;
+          case 'q4': s = `${y}-10-01`; e = `${y}-12-31`; break;
+          case 'h1': s = `${y}-01-01`; e = `${y}-06-30`; break;
+          case 'h2': s = `${y}-07-01`; e = `${y}-12-31`; break;
+          default: return;
+        }
+        dom.ypPlanStartInput.value = s;
+        dom.ypPlanEndInput.value = e;
+        if (dom.ypPlanPeriodCustomRadio) dom.ypPlanPeriodCustomRadio.checked = true;
+        ypSyncPlanPeriodUI();
+      }
+
       function ypOpenPlanModal(mode = 'create') {
         if (!dom.ypPlanModalBackdrop) return;
         const isEdit = mode === 'edit';
         const activeRec = ypGetActivePlanRecord();
+        const isCustom = isEdit && ypIsCustomPeriod(activeRec.data);
         if (dom.ypPlanModeInput) dom.ypPlanModeInput.value = isEdit ? 'edit' : 'create';
-        if (dom.ypPlanModalTitle) dom.ypPlanModalTitle.textContent = isEdit ? 'Editar plan anual' : 'Nuevo plan anual';
+        if (dom.ypPlanModalTitle) dom.ypPlanModalTitle.textContent = isEdit ? 'Editar plan' : 'Nuevo plan';
         if (dom.ypPlanNameInput) dom.ypPlanNameInput.value = isEdit ? (activeRec.name || '') : '';
         if (dom.ypPlanSubtitleInput) dom.ypPlanSubtitleInput.value = isEdit ? (activeRec.subtitle || '') : '';
+        if (dom.ypPlanPeriodYearRadio) dom.ypPlanPeriodYearRadio.checked = !isCustom;
+        if (dom.ypPlanPeriodCustomRadio) dom.ypPlanPeriodCustomRadio.checked = isCustom;
+        if (dom.ypPlanStartInput) {
+          dom.ypPlanStartInput.value = isCustom ? activeRec.data.periodStart : `${ypSelectedYear}-09-01`;
+        }
+        if (dom.ypPlanEndInput) {
+          dom.ypPlanEndInput.value = isCustom ? activeRec.data.periodEnd : `${ypSelectedYear + 1}-06-30`;
+        }
+        ypSyncPlanPeriodUI();
         if (dom.ypPlanCreateHint) dom.ypPlanCreateHint.hidden = isEdit;
         if (dom.ypSavePlanBtn) dom.ypSavePlanBtn.textContent = isEdit ? 'Guardar cambios' : 'Crear plan';
         dom.ypPlanModalBackdrop.classList.add('open');
@@ -37517,15 +38305,31 @@ self.addEventListener('fetch', (event) => {
         const mode = (dom.ypPlanModeInput && dom.ypPlanModeInput.value) || 'create';
         const name = (dom.ypPlanNameInput && dom.ypPlanNameInput.value || '').trim();
         const subtitle = (dom.ypPlanSubtitleInput && dom.ypPlanSubtitleInput.value || '').trim();
+        const periodMode = (dom.ypPlanPeriodCustomRadio && dom.ypPlanPeriodCustomRadio.checked) ? 'custom' : 'year';
+        let periodStart = (dom.ypPlanStartInput && dom.ypPlanStartInput.value || '').trim();
+        let periodEnd = (dom.ypPlanEndInput && dom.ypPlanEndInput.value || '').trim();
         if (!name) {
-          if (typeof showToast === 'function') showToast('Escribe un nombre para el plan anual.', 'warning');
+          if (typeof showToast === 'function') showToast('Escribe un nombre para el plan.', 'warning');
           if (dom.ypPlanNameInput) dom.ypPlanNameInput.focus();
           return;
         }
+        if (periodMode === 'custom') {
+          if (!periodStart || !periodEnd) {
+            if (typeof showToast === 'function') showToast('Indica la fecha de inicio y de fin del periodo.', 'warning');
+            return;
+          }
+          if (periodEnd < periodStart) {
+            const tmp = periodStart; periodStart = periodEnd; periodEnd = tmp;
+          }
+        }
+        const periodCfg = { periodMode, periodStart: periodMode === 'custom' ? periodStart : '', periodEnd: periodMode === 'custom' ? periodEnd : '' };
         if (mode === 'edit') {
           const rec = ypGetActivePlanRecord();
           rec.data.name = name;
           rec.data.subtitle = subtitle;
+          rec.data.periodMode = periodCfg.periodMode;
+          rec.data.periodStart = periodCfg.periodStart;
+          rec.data.periodEnd = periodCfg.periodEnd;
           persistState();
           ypClosePlanModal();
           refreshViewsDropdownYearPlans();
@@ -37533,7 +38337,7 @@ self.addEventListener('fetch', (event) => {
           if (typeof showToast === 'function') showToast(`Plan «${name}» actualizado.`, 'success');
         } else {
           if (!Array.isArray(state.yearPlans)) state.yearPlans = [];
-          const newPlan = ypCreateEmptyPlanData(name, subtitle);
+          const newPlan = ypCreateEmptyPlanData(name, subtitle, periodCfg);
           newPlan.id = ypGenId('yp');
           state.yearPlans.push(newPlan);
           activeYearPlanId = newPlan.id;
@@ -37546,7 +38350,7 @@ self.addEventListener('fetch', (event) => {
             activeView = 'yearplan';
             renderActiveView();
           }
-          if (typeof showToast === 'function') showToast(`Plan anual «${name}» creado en blanco.`, 'success');
+          if (typeof showToast === 'function') showToast(`Plan «${name}» creado en blanco.`, 'success');
         }
       }
 
@@ -37556,7 +38360,7 @@ self.addEventListener('fetch', (event) => {
           if (typeof showToast === 'function') showToast('El plan principal no se puede eliminar.', 'warning');
           return;
         }
-        if (!confirm(`¿Eliminar el plan anual «${rec.name}»? Las tarjetas compartidas con otros planes se conservarán en ellos.`)) {
+        if (!confirm(`¿Eliminar el plan «${rec.name}»? Las tarjetas compartidas con otros planes se conservarán en ellos.`)) {
           return;
         }
         // Quitar este plan de las tarjetas compartidas; borrar solo las que queden sin ningún plan
@@ -37578,30 +38382,38 @@ self.addEventListener('fetch', (event) => {
       }
 
       function ypToggleAllTramos() {
-        const yp = ensureYearPlanState();
+        const planRec = ypGetActivePlanRecord();
+        const yp = planRec.data;
+        const isCustom = ypIsCustomPeriod(yp);
         const year = ypSelectedYear;
-        const yearCfg = ypGetYearSetting(year);
-        const leadingWeeks = Number(yearCfg.leadingWeeks) || 0;
-        const weeks = ypGetISOWeeksForYear(year, leadingWeeks);
+        const weeks = ypGetActivePlanWeeks(planRec, true);
+        const weekCodeSet = new Set(weeks.map(w => w.code));
+        const keyPrefix = ypGetPlanTramoKeyPrefix(yp);
         const sepByWeek = new Map();
         yp.separators.forEach(sep => {
-          if (sep && sep.beforeWeekCode && Number(sep.year) === year) {
+          if (!sep || !sep.beforeWeekCode) return;
+          if (isCustom ? weekCodeSet.has(sep.beforeWeekCode) : Number(sep.year) === year) {
             sepByWeek.set(sep.beforeWeekCode, sep);
           }
         });
         const keys = [];
         let showedMain = false;
+        let prevIsoYear = null;
         weeks.forEach((w, idx) => {
           const customSep = sepByWeek.get(w.code);
-          const needAuto = !showedMain && !w.isLeading && !customSep;
+          const needAuto = isCustom
+            ? (!showedMain && !w.isLeading && !customSep)
+              || (showedMain && !w.isLeading && !customSep && prevIsoYear !== null && w.isoYear !== prevIsoYear)
+            : (!showedMain && !w.isLeading && !customSep);
           if (customSep) {
             if (!w.isLeading) showedMain = true;
-            keys.push(`${year}_sep_${customSep.id}`);
+            keys.push(`${keyPrefix}_sep_${customSep.id}`);
           } else if (idx === 0 || needAuto) {
             if (!w.isLeading) showedMain = true;
-            const autoYear = w.isLeading ? w.isoYear : year;
-            keys.push(`${year}_auto_${autoYear}_${w.isLeading ? 'lead' : 'main'}`);
+            const autoYear = w.isLeading ? w.isoYear : (isCustom ? w.isoYear : year);
+            keys.push(`${keyPrefix}_auto_${autoYear}_${w.isLeading ? 'lead' : 'main'}`);
           }
+          if (!w.isLeading) prevIsoYear = w.isoYear;
         });
         if (!yp.collapsedTramos || typeof yp.collapsedTramos !== 'object') yp.collapsedTramos = {};
         const allCollapsed = keys.length > 0 && keys.every(k => Boolean(yp.collapsedTramos[k]));
@@ -37636,30 +38448,61 @@ self.addEventListener('fetch', (event) => {
           ypSelectedYear += 1;
           renderYearPlanView();
         });
+        if (dom.ypPeriodRangeChip) dom.ypPeriodRangeChip.addEventListener('click', () => ypOpenPlanModal('edit'));
+        if (dom.ypPlanPeriodYearRadio) dom.ypPlanPeriodYearRadio.addEventListener('change', ypSyncPlanPeriodUI);
+        if (dom.ypPlanPeriodCustomRadio) dom.ypPlanPeriodCustomRadio.addEventListener('change', ypSyncPlanPeriodUI);
+        document.querySelectorAll('[data-yp-preset]').forEach(btn => {
+          btn.addEventListener('click', () => ypApplyPeriodPreset(btn.getAttribute('data-yp-preset')));
+        });
         if (dom.ypTodayBtn) dom.ypTodayBtn.addEventListener('click', () => {
           ypSelectedYear = new Date().getFullYear();
           ypScrollToTodayPending = true;
           renderYearPlanView();
         });
         if (dom.ypLeadingWeeksBtn) dom.ypLeadingWeeksBtn.addEventListener('click', () => {
-          const cfg = ypGetYearSetting(ypSelectedYear);
-          cfg.leadingWeeks = (Number(cfg.leadingWeeks) || 0) > 0 ? 0 : 2;
+          const yp = ensureYearPlanState();
+          if (ypIsCustomPeriod(yp)) {
+            yp.customLeadingWeeks = (Number(yp.customLeadingWeeks) || 0) > 0 ? 0 : 2;
+          } else {
+            const cfg = ypGetYearSetting(ypSelectedYear);
+            cfg.leadingWeeks = (Number(cfg.leadingWeeks) || 0) > 0 ? 0 : 2;
+          }
           persistState();
           renderYearPlanView();
         });
         if (dom.ypAddCardBtn) dom.ypAddCardBtn.addEventListener('click', () => {
+          const yp = ensureYearPlanState();
           const today = new Date();
-          const base = ypSelectedYear === today.getFullYear() ? today : new Date(ypSelectedYear, 0, 1);
-          const iso = formatDateISO(base);
+          const todayISO = formatDateISO(today);
+          let iso = todayISO;
+          if (ypIsCustomPeriod(yp)) {
+            iso = (todayISO >= yp.periodStart && todayISO <= yp.periodEnd) ? todayISO : yp.periodStart;
+          } else {
+            const base = ypSelectedYear === today.getFullYear() ? today : new Date(ypSelectedYear, 0, 1);
+            iso = formatDateISO(base);
+          }
           ypOpenCardModal({ startDate: iso, endDate: iso });
         });
         if (dom.ypCountersBtn) dom.ypCountersBtn.addEventListener('click', ypOpenCountersModal);
         if (dom.ypSeparatorsBtn) dom.ypSeparatorsBtn.addEventListener('click', ypOpenSeparatorsModal);
+        if (dom.ypMatrixBtn) dom.ypMatrixBtn.addEventListener('click', ypOpenMatrixModal);
+
+        // Modal Matriz de tarjetas por plan
+        if (dom.ypCloseMatrixModalBtn) dom.ypCloseMatrixModalBtn.addEventListener('click', ypCloseMatrixModal);
+        if (dom.ypDoneMatrixBtn) dom.ypDoneMatrixBtn.addEventListener('click', ypCloseMatrixModal);
+        if (dom.ypMatrixModalBackdrop) dom.ypMatrixModalBackdrop.addEventListener('click', (e) => {
+          if (e.target === dom.ypMatrixModalBackdrop) ypCloseMatrixModal();
+        });
+        if (dom.ypMatrixSearchInput) dom.ypMatrixSearchInput.addEventListener('input', ypRenderMatrix);
 
         // Modal Tarjeta
         if (dom.ypCardForm) dom.ypCardForm.addEventListener('submit', ypSaveCardFromModal);
         if (dom.ypCloseCardModalBtn) dom.ypCloseCardModalBtn.addEventListener('click', ypCloseCardModal);
         if (dom.ypCancelCardBtn) dom.ypCancelCardBtn.addEventListener('click', ypCloseCardModal);
+        if (dom.ypCardOpenMatrixBtn) dom.ypCardOpenMatrixBtn.addEventListener('click', () => {
+          ypCloseCardModal();
+          ypOpenMatrixModal();
+        });
         if (dom.ypCardModalBackdrop) dom.ypCardModalBackdrop.addEventListener('click', (e) => {
           if (e.target === dom.ypCardModalBackdrop) ypCloseCardModal();
         });
@@ -37671,6 +38514,7 @@ self.addEventListener('fetch', (event) => {
           persistState();
           ypCloseCardModal();
           renderYearPlanView();
+          if (dom.ypMatrixModalBackdrop && dom.ypMatrixModalBackdrop.classList.contains('open')) ypRenderMatrix();
         });
         if (dom.ypDuplicateCardBtn) dom.ypDuplicateCardBtn.addEventListener('click', () => {
           const id = (dom.ypCardIdInput && dom.ypCardIdInput.value || '').trim();
@@ -37716,8 +38560,10 @@ self.addEventListener('fetch', (event) => {
         });
         if (dom.ypAddSeparatorForm) dom.ypAddSeparatorForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const yp = ensureYearPlanState();
-          const weeks = ypGetISOWeeksForYear(ypSelectedYear, 0);
+          const planRec = ypGetActivePlanRecord();
+          const yp = planRec.data;
+          const isCustom = ypIsCustomPeriod(yp);
+          const weeks = ypGetActivePlanWeeks(planRec, false);
           const beforeWeekCode = (dom.ypNewSepWeekSelect && dom.ypNewSepWeekSelect.value) || (weeks[0] && weeks[0].code);
           if (!beforeWeekCode) return;
           const color = (dom.ypNewSepColorInput && dom.ypNewSepColorInput.value) || '#0f172a';
@@ -37726,7 +38572,7 @@ self.addEventListener('fetch', (event) => {
           const defaultLabel = weekObj ? `Tramo desde W${weekObj.week}` : `Tramo (${beforeWeekCode})`;
           const label = (dom.ypNewSepLabelInput && dom.ypNewSepLabelInput.value.trim()) || defaultLabel;
 
-          const existing = yp.separators.find(s => Number(s.year) === ypSelectedYear && s.beforeWeekCode === beforeWeekCode);
+          const existing = yp.separators.find(s => s && s.beforeWeekCode === beforeWeekCode && (isCustom || Number(s.year) === ypSelectedYear));
           if (existing) {
             existing.label = label;
             existing.color = color;
@@ -37753,6 +38599,7 @@ self.addEventListener('fetch', (event) => {
         document.addEventListener('keydown', (e) => {
           if (e.key !== 'Escape') return;
           if (dom.ypCardModalBackdrop && dom.ypCardModalBackdrop.classList.contains('open')) ypCloseCardModal();
+          else if (dom.ypMatrixModalBackdrop && dom.ypMatrixModalBackdrop.classList.contains('open')) ypCloseMatrixModal();
           if (dom.ypCountersModalBackdrop && dom.ypCountersModalBackdrop.classList.contains('open')) ypCloseCountersModal();
           if (dom.ypSeparatorsModalBackdrop && dom.ypSeparatorsModalBackdrop.classList.contains('open')) ypCloseSeparatorsModal();
           if (dom.ypPlanModalBackdrop && dom.ypPlanModalBackdrop.classList.contains('open')) ypClosePlanModal();
